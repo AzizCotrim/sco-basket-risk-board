@@ -36,7 +36,7 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 - [ ] Evaluation with answer key: about 10 humidity scenarios and 10 lot queries, expected results recorded before running and checked by independent SQL; results in the README
 - [ ] Install from a clean clone with `docker compose up` in at most 3 commands, no API key
 - [ ] Judge-facing README: tagline, TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes", demo script, criteria → evidence table, mandatory Bonus Table
-- [ ] Online demo (read-only user, replay mode) on a cheap VPS with own domain; becomes optional if there is no server by 2026-12-15
+- [ ] Online demo, mandatory (apps without one are not approved by the experts): built and tested locally first (read-only user, replay mode), then moved to a cheap VPS with own domain; it does not need to be public from the start
 
 ### Out of Scope
 
@@ -79,7 +79,7 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 | "Today" configurable, default 2026-12-11 | Dataset is a Friday snapshot | — Pending |
 | `packable` counts only good stock (not expired, not expiring within 21 days, not in a zone with an open issue); discounting open orders is optional | Matches the Monday-morning question | — Pending |
 | KPIs: "promised late" (committed after requested) and "overdue" (committed date passed without delivery); expiring = quantity within 21 days; supplier on time = against committed date | Two distinct late notions | — Pending |
-| Online demo on a cheap VPS with own domain, sized with `docker stats` locally | Demo allowed on the CE image | — Pending |
+| Online demo is mandatory, not optional: built locally first, deployed to a VPS later (own domain), sized with `docker stats` locally | Apps without a demo are not approved by the experts; demo is allowed on the CE image | — Pending |
 
 ## Evolution
 

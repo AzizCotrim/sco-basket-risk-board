@@ -1,0 +1,112 @@
+# Requirements: Basket Risk Board
+
+**Defined:** 2026-11-30
+**Core Value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why.
+
+## v1 Requirements
+
+Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each maps to a roadmap phase.
+
+### SCO Spike
+
+- [ ] **SPK-01**: Developer can create, update and close an SCO issue from ObjectScript code, with the issue fields recorded
+- [ ] **SPK-02**: Developer can read lots (`SC_Data.ProductInventory`) and the BOM (`SC_Data.BOM`) from ObjectScript code
+- [ ] **SPK-03**: Dataset loads into SCO with no silent column loss (remap checked against the real `SC_Data` schema, row counts compared with the CSVs)
+
+### Humidity Pipeline
+
+- [ ] **HUM-01**: `BasketRisk.Humidity.Service` reads hourly weather from a recorded replay by default (Open-Meteo history, 2026-11-20 to 2026-12-11)
+- [ ] **HUM-02**: The service can read the live Open-Meteo forecast instead, selected by an environment variable, with no API key
+- [ ] **HUM-03**: `BasketRisk.Humidity.Risk` (Embedded Python) returns the estimated in-zone RH from outside dew point, zone temperature and zone draft factor
+- [ ] **HUM-04**: `BasketRisk.Humidity.Process` flags a zone as alert at RH ≥ 50% and critical at RH ≥ 60% after 2 consecutive hours above the limit (duration adjustable)
+- [ ] **HUM-05**: "Today" is configurable and defaults to 2026-12-11
+
+### Zones and Data
+
+- [ ] **ZONE-01**: A zone dataset (3-4 zones with draft factor) exists as `data/zones.csv` and as a custom object in the SCO data model
+- [ ] **ZONE-02**: Synthetic sensor readings (`data/sensor-readings.csv`) are produced by a generator in `scripts/` and loaded
+- [ ] **ZONE-03**: Each lot is linked to a zone; December-peak overflow of soft items sits in the most exposed zone (dock), and the rule is documented
+- [ ] **ZONE-04**: The soft-product list is PART001, PART003, PART004, PART005, PART006 and is the only set humidity applies to
+
+### Issues and Impact
+
+- [ ] **ISS-01**: `BasketRisk.Issue.Operation` opens one SCO issue per zone when that zone is at risk
+- [ ] **ISS-02**: The issue severity rises in the same issue (alert → critical), never a second issue for the same zone
+- [ ] **ISS-03**: The issue lists exposed soft-product lots → baskets that depend on them (via BOM) → affected open sales orders
+- [ ] **ISS-04**: The issue closes when the zone normalises (time below the limit: value to be defined by the author)
+
+### Lot API
+
+- [ ] **LOT-01**: `GET /lots/next?item=` returns the earliest-expiring lot for an item, skipping expired lots and lots expiring within 21 days
+- [ ] **LOT-02**: `GET /baskets/{id}/packable` returns the lot used for each component and how many baskets can be assembled today
+- [ ] **LOT-03**: `packable` counts only good stock; lots in a zone with an open issue are excluded
+- [ ] **LOT-04**: Business rules live in service classes, not in the REST layer; SQL is parameterized
+
+### Monday Briefing
+
+- [ ] **BRF-01**: `web/index.html` is served by IRIS and shows 4 KPIs
+- [ ] **BRF-02**: KPI on-time delivery per supplier (against committed date), via an analytics cube and an SCO KPI
+- [ ] **BRF-03**: KPIs "promised late" (committed after requested) and "overdue" (committed date passed without delivery) are shown as separate numbers
+- [ ] **BRF-04**: KPI % of stock expiring (quantity within 21 days) and KPI open issues are shown
+- [ ] **BRF-05**: Each KPI points to the affected baskets
+
+### Evaluation
+
+- [ ] **EVAL-01**: About 10 humidity scenarios have the expected result recorded before running and are checked by independent SQL
+- [ ] **EVAL-02**: About 10 lot queries have the expected result recorded before running and are checked by independent SQL
+- [ ] **EVAL-03**: Evaluation results are published in the README
+
+### Packaging and Delivery
+
+- [ ] **PKG-01**: A clean clone runs end to end with `docker compose up` in at most 3 commands, with no API key, including the dataset remap and load
+- [ ] **PKG-02**: README opens with tagline, TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes" and a demo script
+- [ ] **PKG-03**: README has the criteria → evidence table and the mandatory Bonus Table
+- [ ] **PKG-04**: README declares all new data as synthetic and cites that Open-Meteo free use is non-commercial
+- [ ] **PKG-05**: The app is published on Open Exchange and submitted by 2026-12-18 (internal delivery), with a demo video by 2026-12-19
+
+### Online Demo
+
+Mandatory: apps without an online demo are not approved by the experts. Built and tested locally first (not public yet), then moved to a VPS.
+
+- [ ] **DEMO-01**: The app runs locally in demo mode (read-only user, replay mode, "today" fixed) and is packaged so it can be moved to a server unchanged
+- [ ] **DEMO-02**: The demo is deployed to a VPS with its own domain and a read-only user, sized from `docker stats` measured locally
+
+## v2 Requirements
+
+Deferred. Optional, only by points per effort once the MVP is done.
+
+### Optional
+
+- **OPT-01**: IPM package (`module.xml`)
+- **OPT-02**: "Find a bug" in SCO or the template
+- **OPT-03**: Risk of open POs from supplier history
+- **OPT-04**: Implement Community Idea
+- **OPT-05**: `packable` discounts open sales orders
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| LLM / AI Hub | Not needed for the core value; adds risk to the "no API key" rule |
+| Front end in C#/.NET | The briefing is a static page served by IRIS |
+| Demand forecasting | Outside Sam's three problems |
+| Multiple warehouses | The dataset has a single warehouse |
+| Workbench dashboard as main deliverable | The briefing page is the deliverable |
+| Real sensors | All new data is synthetic and declared |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| (filled by roadmapper) | | Pending |
+
+**Coverage:**
+- v1 requirements: 35 total
+- Mapped to phases: 0
+- Unmapped: 35 ⚠️
+
+---
+*Requirements defined: 2026-11-30*
+*Last updated: 2026-11-30 after initial definition*
