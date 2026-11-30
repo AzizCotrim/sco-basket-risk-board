@@ -6,7 +6,7 @@ that do not match the SC_Data columns, so the Workbench loader drops them or rej
 whole files. This script writes a copy of every CSV with SCO headers.
 
 Usage:
-    python3 scripts/remap_dataset.py dataset "sco-workbench/SampleData/CrunchCo Holiday Rush"
+    python3 scripts/remap_dataset.py dataset build/dataset_sco
 """
 import csv
 import sys
