@@ -1,6 +1,13 @@
 ---
-gsd_state_version: '1.0'
+gsd_state_version: "1.0"
+current_phase: 1
+current_phase_name: SCO Spike
 status: planning
+stopped_at: Phase 1 context gathered
+last_updated: "2026-11-30T21:17:13.946Z"
+last_activity: 2026-11-30
+last_activity_desc: Roadmap created (6 phases, 35/35 v1 requirements mapped)
+state_head: fa6be15cf507498f841f1a5bdbc51676fe5b51e8
 progress:
   total_phases: 6
   completed_phases: 0
@@ -81,6 +88,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30
-Stopped at: Roadmap and state initialised; ready to plan Phase 1
-Resume file: None
+Last session: 2026-11-30T21:17:13.914Z
+Stopped at: Phase 1 context gathered
+Resume file: .planning/phases/01-sco-spike/01-CONTEXT.md
