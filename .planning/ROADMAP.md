@@ -44,7 +44,14 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. One ObjectScript call creates an SCO issue, a second call updates it and a third closes it, each change visible in SCO, and the issue fields used are written down for Phase 2 to design from
   2. From ObjectScript the developer can list lots from `SC_Data.ProductInventory` and components from `SC_Data.BOM`, and the counts match the CSVs
   3. After loading the remapped dataset, every `SC_Data` table has the same row count as its CSV and no column was silently dropped (remap checked against the real schema)
-**Plans**: TBD
+**Plans**: 5 plans in 3 waves
+
+Plans:
+- [ ] 01-01-PLAN.md — Tracer: ObjectScript creates, SCO and Workbench show, and deletes an SCO issue; then the full lifecycle (update, sync, close by two routes, reopen, delete, cube) (wave 1)
+- [ ] 01-02-PLAN.md — Issue field acceptance, severity/urgency bands, payload size and format (D-03), 21-column field table (D-04), cleanup to 0 rows (wave 2)
+- [ ] 01-03-PLAN.md — Lots and BOM read from ObjectScript with counts against the CSVs, D-11 integrity report, Embedded Python probe (D-10) (wave 2)
+- [ ] 01-04-PLAN.md — Dataset verifier (CSV vs remapped vs live schema and counts), drops list, HEADER_MAP fix loop (wave 2)
+- [ ] 01-05-PLAN.md — Load from build/sco-data through a Workbench override, wipe only if the map changed (D-08), phase handoff and open questions (wave 3)
 **Notes**:
   - Read the Workbench skills listed in `CLAUDE.md` (kpi, data-model, manage-production, data-integration) before touching SCO APIs; if still unknown, ask instead of inventing.
   - Whether coding before 2026-12-07 is allowed is an open contest question (no answer as of 2026-11-30). Until the author decides, keep spike output as notes under `.planning/` rather than committed `src/` code.
