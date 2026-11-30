@@ -1,0 +1,11 @@
+{
+  "files.watcherExclude": {
+    "**/sco-ce-setup/external/**": true,
+    "**/sco-workbench/**": true
+  },
+  "search.exclude": {
+    "**/sco-ce-setup/external/**": true,
+    "**/sco-workbench/**": true
+  },
+  "git.repositoryScanIgnoredFolders": ["sco-ce-setup", "sco-workbench"]
+}
