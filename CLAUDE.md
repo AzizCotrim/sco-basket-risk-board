@@ -102,3 +102,18 @@ Coding starts 2026-12-07 · MVP end-to-end 12-13 · feature freeze 12-14 · inte
 **last commit 2026-12-20 23:59 ET**. Repo stays private until the contest starts.
 README must open with tagline, identical TL;DR (GitHub = Open Exchange), "For judges: two minutes",
 criteria → evidence table and the mandatory Bonus Table.
+
+<!-- GSD:workflow-start source:GSD defaults -->
+
+## GSD Workflow Enforcement
+
+Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.
+
+Use these entry points:
+- `/gsd-fast` for a trivial task inline, with no subagents and no PLAN.md
+- `/gsd-quick` for small fixes, doc updates, and ad-hoc tasks
+- `/gsd-debug` for investigation and bug fixing
+- `/gsd-execute-phase` for planned phase work
+
+Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
+<!-- GSD:workflow-end -->
