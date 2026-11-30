@@ -100,13 +100,49 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (filled by roadmapper) | | Pending |
+| SPK-01 | Phase 1 | Pending |
+| SPK-02 | Phase 1 | Pending |
+| SPK-03 | Phase 1 | Pending |
+| HUM-01 | Phase 2 | Pending |
+| HUM-02 | Phase 2 | Pending |
+| HUM-03 | Phase 2 | Pending |
+| HUM-04 | Phase 2 | Pending |
+| HUM-05 | Phase 2 | Pending |
+| ISS-01 | Phase 2 | Pending |
+| ISS-02 | Phase 2 | Pending |
+| ISS-04 | Phase 2 | Pending |
+| ZONE-01 | Phase 3 | Pending |
+| ZONE-02 | Phase 3 | Pending |
+| ZONE-03 | Phase 3 | Pending |
+| ZONE-04 | Phase 3 | Pending |
+| ISS-03 | Phase 3 | Pending |
+| LOT-01 | Phase 4 | Pending |
+| LOT-02 | Phase 4 | Pending |
+| LOT-03 | Phase 4 | Pending |
+| LOT-04 | Phase 4 | Pending |
+| EVAL-02 | Phase 4 | Pending |
+| BRF-01 | Phase 5 | Pending |
+| BRF-02 | Phase 5 | Pending |
+| BRF-03 | Phase 5 | Pending |
+| BRF-04 | Phase 5 | Pending |
+| BRF-05 | Phase 5 | Pending |
+| EVAL-01 | Phase 6 | Pending |
+| EVAL-03 | Phase 6 | Pending |
+| PKG-01 | Phase 6 | Pending |
+| PKG-02 | Phase 6 | Pending |
+| PKG-03 | Phase 6 | Pending |
+| PKG-04 | Phase 6 | Pending |
+| PKG-05 | Phase 6 | Pending |
+| DEMO-01 | Phase 6 | Pending |
+| DEMO-02 | Phase 6 | Pending |
 
 **Coverage:**
 - v1 requirements: 35 total
-- Mapped to phases: 0
-- Unmapped: 35 ⚠️
+- Mapped to phases: 35 ✓
+- Unmapped: 0
+
+Per phase: Phase 1 = 3, Phase 2 = 8, Phase 3 = 5, Phase 4 = 5, Phase 5 = 5, Phase 6 = 9.
 
 ---
 *Requirements defined: 2026-11-30*
-*Last updated: 2026-11-30 after initial definition*
+*Last updated: 2026-11-30 after roadmap creation (traceability filled)*

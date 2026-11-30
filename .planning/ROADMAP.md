@@ -1,0 +1,160 @@
+# Roadmap: Basket Risk Board
+
+## Overview
+
+Basket Risk Board turns Sam's three problems (late suppliers, expiring stock, humidity ruining soft products) into one question: which gift baskets and which open store orders are at risk this week. The journey follows the author's plan in `docs/contest-brief.md` (section 4): first learn the SCO APIs by spiking them (Phase 1), then build the humidity pipeline that opens one SCO issue per warehouse zone (Phase 2), give those issues a synthetic zone dataset and the lots → baskets → orders impact list (Phase 3), expose the lot API (Phase 4), put the four KPIs on a Monday briefing page (Phase 5), and finally package everything for judges: evaluation with answer key, clean-clone install, README, Open Exchange submission and the mandatory online demo (Phase 6).
+
+**Key dates (ET):**
+
+| Date | Milestone |
+|------|-----------|
+| 2026-12-07 | Coding starts |
+| 2026-12-13 | MVP end-to-end |
+| 2026-12-14 | Feature freeze |
+| 2026-12-18 | Internal delivery (publish on Open Exchange and submit) |
+| 2026-12-19 | Demo video |
+| 2026-12-20 23:59 | Last commit (voting 12-21 to 12-27: article and video can still be added, code cannot) |
+
+"Today" in the app is fixed at 2026-12-11 (the dataset is a Friday snapshot) and configurable.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: SCO Spike** - Create, update and close an SCO issue and read lots and BOM from code; dataset loads with no column loss (12-02 to 12-03)
+- [ ] **Phase 2: Humidity Pipeline** - Service → Process → Operation in replay mode, one SCO issue per zone, alert to critical (discuss 12-04 to 12-06, build 12-07 to 12-08)
+- [ ] **Phase 3: Zones and Impact** - Own zone and sensor dataset, lot → zone link, issue lists lots → baskets → open orders (12-09 to 12-10)
+- [ ] **Phase 4: Lot API** - `/lots/next` and `/baskets/{id}/packable` with the answer key for 10 lot queries (12-11 to 12-13)
+- [ ] **Phase 5: Monday Briefing** - `web/index.html` with 4 KPIs, cube + SCO KPI, each KPI pointing to affected baskets (12-12 to 12-13)
+- [ ] **Phase 6: Packaging and Demo** - Clean-clone install, local demo mode, humidity evaluation, README, Open Exchange submission, VPS demo (12-14 to 12-18)
+
+## Phase Details
+
+### Phase 1: SCO Spike
+**Goal:** As the developer, I want to drive SCO issues, lots and BOM from ObjectScript, so that later phases build on verified SCO APIs.
+**Mode:** mvp
+**Window (ET)**: 2026-12-02 to 2026-12-03
+**Depends on**: Nothing (first phase)
+**Requirements**: SPK-01, SPK-02, SPK-03
+**Success Criteria** (what must be TRUE):
+  1. One ObjectScript call creates an SCO issue, a second call updates it and a third closes it, each change visible in SCO, and the issue fields used are written down for Phase 2 to design from
+  2. From ObjectScript the developer can list lots from `SC_Data.ProductInventory` and components from `SC_Data.BOM`, and the counts match the CSVs
+  3. After loading the remapped dataset, every `SC_Data` table has the same row count as its CSV and no column was silently dropped (remap checked against the real schema)
+**Plans**: TBD
+**Notes**:
+  - Read the Workbench skills listed in `CLAUDE.md` (kpi, data-model, manage-production, data-integration) before touching SCO APIs; if still unknown, ask instead of inventing.
+  - Whether coding before 2026-12-07 is allowed is an open contest question (no answer as of 2026-11-30). Until the author decides, keep spike output as notes under `.planning/` rather than committed `src/` code.
+  - How the clean-clone bootstrap is run (password expiry fix, `external/` permission, dataset remap) is pending the author's community question; SPK-03 only verifies the remap against the real schema, it does not decide the bootstrap.
+
+### Phase 2: Humidity Pipeline
+**Goal:** As Sam, I want one SCO issue per warehouse zone that turns critical when humidity stays high, so that I see problem zones early.
+**Mode:** mvp
+**Window (ET)**: discuss 2026-12-04 to 2026-12-06, build 2026-12-07 to 2026-12-08
+**Depends on**: Phase 1
+**Requirements**: HUM-01, HUM-02, HUM-03, HUM-04, HUM-05, ISS-01, ISS-02, ISS-04
+**Success Criteria** (what must be TRUE):
+  1. With no environment variable set, the production reads the recorded hourly weather (Open-Meteo history, 2026-11-20 to 2026-12-11) and flags a zone as alert when its estimated RH is at or above 50% for 2 consecutive hours and as critical at or above 60% (the 2-hour duration is adjustable)
+  2. Setting the environment variable makes the service read the live Open-Meteo forecast instead, with no API key, and unsetting it returns to replay
+  3. The estimated in-zone RH is computed by `BasketRisk.Humidity.Risk` in Embedded Python from outside dew point, zone temperature and zone draft factor, and identical inputs always give the same value
+  4. An at-risk zone has exactly one SCO issue: its severity rises from alert to critical in that same issue (never a second issue for the zone), and it closes when the zone normalises
+  5. "Today" defaults to 2026-12-11 and can be changed by configuration, and the pipeline evaluates the weather relative to it
+**Plans**: TBD
+**Notes**:
+  - Decisions to carry into this phase's discuss (from the brief, section 5): 1 (humidity rule), 4 (issue design), 5 (weather source), 6 ("today"). Decision 2 (soft-product list) is already fixed in the brief and is applied in Phase 3.
+  - Pending from the author: the "time below the limit" that closes an issue (ISS-04). Never invent it.
+  - First task: confirm Embedded Python runs inside the SCO CE image with a one-line call. If it does not, the fallback (index in ObjectScript) is the author's decision.
+  - Input dependency: the index needs zone temperature and draft factor, but the zone decision (brief decision 3) is scheduled for Phase 3's discuss on 12-09, after this phase's build on 12-07 to 12-08. The author must supply provisional zone values (and the temperature source) at this phase's discuss, or pull decision 3 forward. Read zone inputs through one lookup so Phase 3 can back it with the real zone dataset.
+
+### Phase 3: Zones and Impact
+**Goal:** As Sam, I want each humidity issue to list exposed lots, the baskets using them and the open orders hit, so that I know what is at risk.
+**Mode:** mvp
+**Window (ET)**: 2026-12-09 to 2026-12-10
+**Depends on**: Phase 2
+**Requirements**: ZONE-01, ZONE-02, ZONE-03, ZONE-04, ISS-03
+**Success Criteria** (what must be TRUE):
+  1. `data/zones.csv` defines 3 to 4 zones with a draft factor, and the same zones exist as a custom object in the SCO data model
+  2. Running the generator in `scripts/` produces `data/sensor-readings.csv`, and the readings are loaded and available to the pipeline
+  3. Every lot is linked to a zone, the December-peak overflow of soft items sits in the dock (the most exposed zone), and that rule is documented
+  4. Humidity applies only to PART001, PART003, PART004, PART005 and PART006: a zone issue lists only lots of those items as exposed
+  5. An open zone issue shows exposed soft-product lots → the baskets that depend on them (via BOM) → the affected open sales orders
+**Plans**: TBD
+**Notes**:
+  - Pending from the author (brief decision 3): number of zones, draft factors, zone temperatures and the overflow rule details. Never invent them.
+  - All new data is synthetic and must be declared as such in the README (PKG-04).
+  - Use the data-model skill (scmodel API is create-only) for the custom zone object.
+
+### Phase 4: Lot API
+**Goal:** As Sam, I want to ask which lot to use next and how many baskets I can pack today, so that I ship good stock first.
+**Mode:** mvp
+**Window (ET)**: 2026-12-11 to 2026-12-13 (overlaps Phase 5)
+**Depends on**: Phase 3
+**Requirements**: LOT-01, LOT-02, LOT-03, LOT-04, EVAL-02
+**Success Criteria** (what must be TRUE):
+  1. `GET /lots/next?item=` returns the earliest-expiring lot of the item, skipping expired lots and lots expiring within 21 days
+  2. `GET /baskets/{id}/packable` returns the lot used for each component and how many baskets can be assembled today
+  3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
+  4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
+  5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
+**Plans**: TBD
+**Notes**:
+  - Brief decision 7: `packable` counts only good stock; discounting open sales orders is optional (OPT-05, v2).
+  - Natural test case from the brief: Candy Canes have 70 units against a minimum of 700, and the Peppermint Lovers Basket uses 2 per basket (cap of 35 on total stock; `packable` counts good stock only, so it can be lower).
+  - EVAL-02 sits here because the brief puts the answer key for the lot task in this phase; results are published in the README in Phase 6 (EVAL-03).
+  - Business rules live in service classes (`BasketRisk.API.Lots` stays a thin REST layer).
+
+### Phase 5: Monday Briefing
+**Goal:** As Sam, I want one Monday briefing page with 4 KPIs that point to affected baskets, so that I see this week's risk at a glance.
+**Mode:** mvp
+**Window (ET)**: 2026-12-12 to 2026-12-13 (MVP end-to-end on 12-13)
+**Depends on**: Phase 3
+**Requirements**: BRF-01, BRF-02, BRF-03, BRF-04, BRF-05
+**Success Criteria** (what must be TRUE):
+  1. Opening `web/index.html` served by IRIS shows 4 KPIs
+  2. On-time delivery per supplier (against the committed date) is shown for each supplier, fed by an analytics cube and an SCO KPI
+  3. "Promised late" (committed after requested) and "overdue" (committed date passed without delivery) appear as two separate numbers
+  4. The share of stock expiring (quantity within 21 days) and the count of open issues are shown
+  5. Each KPI points to the baskets it affects, so Sam can see which baskets sit behind each number
+**Plans**: TBD
+**UI hint**: yes
+**Notes**:
+  - KPI definitions are brief decision 8 and are not changed here: "promised late", "overdue", expiring = quantity within 21 days, supplier on time = against committed date.
+  - Read the cube and kpi Workbench skills before planning.
+  - Can run in parallel with Phase 4 (both need only Phase 3); the MVP end-to-end checkpoint is 12-13, feature freeze 12-14.
+
+### Phase 6: Packaging and Demo
+**Goal:** As a judge, I want to run the app from a clean clone and read the evidence, so that I can score it and try the online demo.
+**Mode:** mvp
+**Window (ET)**: 2026-12-14 to 2026-12-18 (submitted by 12-18, video 12-19, last commit 12-20 23:59)
+**Depends on**: Phase 4, Phase 5
+**Requirements**: EVAL-01, EVAL-03, PKG-01, PKG-02, PKG-03, PKG-04, PKG-05, DEMO-01, DEMO-02
+**Success Criteria** (what must be TRUE):
+  1. From a clean clone, `docker compose up` brings the app to a working state in at most 3 commands with no API key (dataset remapped and loaded, replay mode on), and the same package runs locally in demo mode (read-only user, replay mode, "today" fixed) so it can move to a server unchanged
+  2. About 10 humidity scenarios have their expected result recorded before running and match independent SQL, and the humidity and lot evaluation results are published in the README
+  3. The README opens with the tagline, the TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes" and a demo script, followed by the criteria → evidence table and the mandatory Bonus Table, and declares all new data as synthetic and Open-Meteo free use as non-commercial
+  4. The app is published on Open Exchange and submitted by 2026-12-18, with the demo video by 2026-12-19
+  5. The online demo is reachable on its own domain with a read-only user, sized from `docker stats` measured locally, and its deployment does not block the clean-clone, README or submission work
+**Plans**: TBD
+**Notes**:
+  - Suggested order inside the phase: PKG-01 (clean clone) → DEMO-01 (local demo mode, measure `docker stats`) → EVAL-01 and EVAL-03 → PKG-02 to PKG-04 (README) → PKG-05 (publish and submit) → DEMO-02 (VPS) last. DEMO-02 only depends on DEMO-01 being tested locally, so it can run in parallel with the README work but must never gate PKG-01 to PKG-05.
+  - The demo is mandatory (PROJECT.md): apps without an online demo are not approved by the experts. This supersedes the brief's older clause "demo becomes optional if no server by 12-15". The demo URL must be in the README before the last commit (2026-12-20 23:59 ET).
+  - PKG-01 depends on how judges run the project (clean clone with `setup.sh`, or an already running SCO). The author is asking the community; do not decide the bootstrap (`scripts/bootstrap.sh` vs documenting prerequisites) before the answer arrives.
+  - EVAL-01 expected results must be recorded before the scenarios run; they can be written as soon as Phase 3 is done.
+  - Candidate cuts if time runs short, in the order the codebase map suggests: OPTIONAL items first, then the `packable` open-order discount; the demo is not on the cut list.
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5 may overlap)
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. SCO Spike | 0/0 | Not started | - |
+| 2. Humidity Pipeline | 0/0 | Not started | - |
+| 3. Zones and Impact | 0/0 | Not started | - |
+| 4. Lot API | 0/0 | Not started | - |
+| 5. Monday Briefing | 0/0 | Not started | - |
+| 6. Packaging and Demo | 0/0 | Not started | - |
