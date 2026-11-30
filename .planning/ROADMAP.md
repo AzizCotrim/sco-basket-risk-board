@@ -47,10 +47,15 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 5 plans in 3 waves
 
 Plans:
+**Wave 1**
 - [ ] 01-01-PLAN.md — Tracer: ObjectScript creates, SCO and Workbench show, and deletes an SCO issue; then the full lifecycle (update, sync, close by two routes, reopen, delete, cube) (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-02-PLAN.md — Issue field acceptance, severity/urgency bands, payload size and format (D-03), 21-column field table (D-04), cleanup to 0 rows (wave 2)
 - [ ] 01-03-PLAN.md — Lots and BOM read from ObjectScript with counts against the CSVs, D-11 integrity report, Embedded Python probe (D-10) (wave 2)
 - [ ] 01-04-PLAN.md — Dataset verifier (CSV vs remapped vs live schema and counts), drops list, HEADER_MAP fix loop (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 01-05-PLAN.md — Load from build/sco-data through a Workbench override, wipe only if the map changed (D-08), phase handoff and open questions (wave 3)
 **Notes**:
   - Read the Workbench skills listed in `CLAUDE.md` (kpi, data-model, manage-production, data-integration) before touching SCO APIs; if still unknown, ask instead of inventing.
