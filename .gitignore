@@ -2,3 +2,5 @@ sco-workbench/
 sco-ce-setup/
 .DS_Store
 __pycache__/
+.env
+build/
