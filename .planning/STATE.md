@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Humidity Pipeline
 status: executing
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-12-01T21:50:19.131Z"
+stopped_at: Completed 02-05-PLAN.md
+last_updated: "2026-12-01T21:55:24.013Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 02 execution started
-state_head: 453c432bf8f7459219ac7243c473fcfe488666a0
+state_head: 129c908e044bc2edf487b30bd8fe8bc20fd9db27
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 13
-  completed_plans: 9
+  completed_plans: 10
   percent: 17
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-30)
 ## Current Position
 
 Phase: 02 (Humidity Pipeline) — EXECUTING
-Plan: 5 of 8
+Plan: 6 of 8
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 02 execution started
 
@@ -65,6 +65,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 02 P02 | 9 min | 2 tasks | 7 files |
 | Phase 02 P03 | 15min | 3 tasks | 2 files |
 | Phase 02 P04 | 30min | 2 tasks | 4 files |
+| Phase 02 P05 | 7min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,7 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-03: Workbench bands 1 Low, 2 Medium, 3 High, 5 High, so alert = severity 2 / urgency 2 and critical = severity 3 / urgency 3
 - [Phase 02]: 02-03: author answered GRACE=keep (issue keeps its level until the close) and LOT=today (earliest-expiring soft-list lot at the Today setting) on 2026-12-01
 - [Phase 02]: 02-04: oracle measures streaks by look-back, Rule keeps running counters; Rule throws on an unsupported grace value, GRACE=keep recorded
+- [Phase 02]: 02-05: open, raise and lower share one read-then-write path in Issue.Operation (create when absent, reopen when closed, else partial update); only LOT=today is coded
 
 ### Pending Todos
 
@@ -113,6 +115,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T21:50:19.067Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-12-01T21:55:23.953Z
+Stopped at: Completed 02-05-PLAN.md
 Resume file: None
