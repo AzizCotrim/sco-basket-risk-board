@@ -74,7 +74,24 @@ Plans:
   3. The estimated in-zone RH is computed by `BasketRisk.Humidity.Risk` in Embedded Python from outside dew point, zone temperature and zone draft factor, and identical inputs always give the same value
   4. An at-risk zone has exactly one SCO issue: its severity rises from alert to critical in that same issue (never a second issue for the zone), and it closes when the zone normalises
   5. "Today" defaults to 2026-12-11 and can be changed by configuration, and the pipeline evaluates the weather relative to it
-**Plans**: TBD
+**Plans**: 8 plans in 4 waves
+
+Plans:
+**Wave 1**
+- [ ] 02-01-PLAN.md — Tracer: record the replay once (2025 replayed as 2026), serve it from weather-mock on the SCO network, read it from the SCO container; host unittest (wave 1)
+- [ ] 02-02-PLAN.md — Tracer: Embedded Python RH index compiled through LoadDir (D-26) with the provisional zone lookup; answer-key unit tests; IRIS compile/test scripts (wave 1)
+- [ ] 02-03-PLAN.md — Severity direction check in the Workbench (D-01); author decision on the grace level and the impacted lot; 02-NOTES.md (wave 1, checkpoint)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 02-04-PLAN.md — Event rule (alert/critical/close) with an independent oracle answer key committed before the rule runs (wave 2)
+- [ ] 02-05-PLAN.md — Issue Operation: one SCO issue per zone that opens, rises, lowers, closes with read-back, reopens, and a fenced reset (wave 2)
+- [ ] 02-06-PLAN.md — Weather reader in IRIS: replay/live base URL, coordinates from SC_Data.Location, Today cut, validation, verified TLS (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 02-07-PLAN.md — Service, Process, ZoneState and idempotent installer; offline end-to-end chain; three hosts added disabled (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 02-08-PLAN.md — check script and README section; author approves enabling; replays to 2026-11-26 and 2026-12-11 match the answer key; live switch and back (wave 4, checkpoint)
 **Notes**:
   - Decisions to carry into this phase's discuss (from the brief, section 5): 1 (humidity rule), 4 (issue design), 5 (weather source), 6 ("today"). Decision 2 (soft-product list) is already fixed in the brief and is applied in Phase 3.
   - Pending from the author: the "time below the limit" that closes an issue (ISS-04). Never invent it.
@@ -165,7 +182,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
-| 2. Humidity Pipeline | 0/0 | Not started | - |
+| 2. Humidity Pipeline | 0/8 | Planned | - |
 | 3. Zones and Impact | 0/0 | Not started | - |
 | 4. Lot API | 0/0 | Not started | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
