@@ -1,0 +1,123 @@
+Include Ensemble
+
+/// The humidity business process: one hourly sample in, one decision per zone out (D-24).
+///
+/// For every zone it computes the estimated RH with the Embedded Python index (BasketRisk.Humidity.Risk),
+/// applies the event rule (BasketRisk.Humidity.Rule), keeps the counters in BasketRisk.Humidity.ZoneState
+/// (D-22) and sends BasketRisk.Issue.Operation only state changes: open, raise, lower or close.
+///
+/// The rule decides the desired level, but the action is computed from the applied level, which moves
+/// only after the Operation answered OK. A failed call therefore leaves the applied level alone and the
+/// next hour sends the same action again (D-05, D-20). A sample whose hour is not later than the zone's
+/// last hour changes nothing, so a live poll that sees the same hour twice counts it once
+/// (RESEARCH Pitfall 6).
+///
+/// Thresholds and durations are host settings, editable in the Portal without recompiling (D-23). The
+/// defaults are the author's decided values and no other (D-10, D-08).
+Class BasketRisk.Humidity.Process Extends Ens.BusinessProcess
+{
+
+Parameter SETTINGS = "AlertThreshold:Basic,CriticalThreshold:Basic,ConsecutiveHours:Basic,HoursToClose:Basic,TargetConfigName:Basic";
+
+/// Relative humidity in percent at or above which a zone is at alert.
+Property AlertThreshold As %Numeric [ InitialExpression = 50 ];
+
+/// Relative humidity in percent at or above which a zone is critical.
+Property CriticalThreshold As %Numeric [ InitialExpression = 60 ];
+
+/// Consecutive hours at or above a threshold before the level is reached.
+Property ConsecutiveHours As %Integer [ InitialExpression = 2 ];
+
+/// Consecutive hours below the alert threshold before the issue closes.
+Property HoursToClose As %Integer [ InitialExpression = 2 ];
+
+/// The host that writes the SCO issues.
+Property TargetConfigName As Ens.DataType.ConfigName [ InitialExpression = "BasketRisk.Issue.Operation" ];
+
+/// One sample: optional reset, then every zone in order.
+Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens.Response) As %Status
+{
+    set pResponse=##class(Ens.Response).%New()
+    if pRequest.Reset {
+        set reset=##class(BasketRisk.Issue.Request).%New()
+        set reset.Action="reset"
+        set sc=..SendRequestSync(..TargetConfigName,reset,.answer)
+        if $$$ISERR(sc) quit sc
+        if '$isobject(answer)||('answer.Ok) {
+            quit $$$ERROR($$$GeneralError,"Issue reset failed: "_$select($isobject(answer):answer.Message,1:"no answer"))
+        }
+        set sc=..ResetState()
+        if $$$ISERR(sc) quit sc
+    }
+    set zones=##class(BasketRisk.Humidity.Zones).List()
+    for i=1:1:$listlength(zones) {
+        set zone=$list(zones,i)
+        if '##class(BasketRisk.Humidity.Zones).Get(zone,.tZone,.tdBase,.factor) continue
+        set sc=..Step(zone,tZone,tdBase,factor,pRequest.Hour,pRequest.DewPointOut,..AlertThreshold,..CriticalThreshold,..ConsecutiveHours,..HoursToClose,pRequest.AsOf,.req)
+        if $$$ISERR(sc) {
+            $$$LOGERROR("Zone "_zone_" at "_pRequest.Hour_": "_$system.Status.GetErrorText(sc))
+            continue
+        }
+        if '$isobject(req) continue
+        set sc=..SendRequestSync(..TargetConfigName,req,.resp)
+        if $$$ISOK(sc),$isobject(resp),resp.Ok {
+            set sc=..MarkApplied(zone,req.Level,resp.Uid)
+            if $$$ISERR(sc) $$$LOGERROR("Zone "_zone_": could not save the applied level: "_$system.Status.GetErrorText(sc))
+            continue
+        }
+        set why=$select($$$ISERR(sc):$system.Status.GetErrorText(sc),$isobject(resp):resp.Message,1:"no answer")
+        $$$LOGERROR("Zone "_zone_" action "_req.Action_" failed, the next hour retries: "_why)
+    }
+    quit $$$OK
+}
+
+/// One zone, one hour. Updates and saves the ZoneState and returns in request the Issue.Request to
+/// send, or "" when nothing must be sent. The applied level is NOT touched here (see MarkApplied).
+ClassMethod Step(zoneId As %String, tZone As %Double, tdBase As %Double, factor As %Double, hour As %String, tdOut As %Double, alertTh As %Double, critTh As %Double, hours As %Integer, hoursToClose As %Integer, asOf As %String, Output request As BasketRisk.Issue.Request) As %Status
+{
+    set request=""
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(zoneId)
+    // an hour that is not later than the last one changes nothing (Pitfall 6)
+    if (state.LastHour'="")&&('(hour]state.LastHour)) quit $$$OK
+    set rh=##class(BasketRisk.Humidity.Risk).Rh(tdOut,tZone,factor,tdBase)
+    set ha=+state.HoursAlert,hc=+state.HoursCritical,hb=+state.HoursBelow
+    set old=state.Level
+    set new=##class(BasketRisk.Humidity.Rule).Evaluate(rh,old,.ha,.hc,.hb,alertTh,critTh,hours,hoursToClose,##class(BasketRisk.Humidity.Rule).Grace())
+    set state.HoursAlert=ha,state.HoursCritical=hc,state.HoursBelow=hb
+    if (old="")&&(new'="") set state.Since=hour
+    set since=state.Since
+    set state.LastHour=hour
+    set state.LastRh=rh
+    set state.Level=new
+    if new="" set state.Since=""
+    set action=##class(BasketRisk.Humidity.Rule).Action(state.AppliedLevel,new)
+    if action'="" {
+        set request=##class(BasketRisk.Issue.Request).%New()
+        set request.Action=action
+        set request.ZoneId=zoneId
+        set request.Level=new
+        set request.Rh=rh
+        set request.Hour=hour
+        set request.Since=since
+        set request.AsOf=asOf
+    }
+    quit state.%Save()
+}
+
+/// Records that SCO now shows level (empty after a close) for the zone. Called only after the
+/// Operation answered OK.
+ClassMethod MarkApplied(zoneId As %String, level As %String, uid As %String) As %Status
+{
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(zoneId)
+    set state.AppliedLevel=level
+    set state.IssueUid=uid
+    quit state.%Save()
+}
+
+/// Clears the state of every zone (a replay restart, D-21).
+ClassMethod ResetState() As %Status
+{
+    quit ##class(BasketRisk.Humidity.ZoneState).%DeleteExtent()
+}
+
+}

@@ -1,0 +1,199 @@
+/// The chain from a recorded weather hour to one SCO issue, offline: Weather -> Process.Step (Zones,
+/// Embedded Python Risk, Rule, ZoneState) -> Operation. The test zone TESTZONE uses the DOCK inputs and
+/// the test issue prefix, so no real zone state and no real humidity issue is touched. Settings are the
+/// decided ones (50 / 60 / 2 / 2) and are passed explicitly.
+///
+/// DOCK RH by outside dew point (14 / 5 / 0.8): 3 -> 48.83, 6 -> 57.74, 7 -> 61.02.
+Class BasketRisk.Test.PipelineTest Extends %UnitTest.TestCase
+{
+
+Parameter PREFIX = "BasketRisk-test-humidity-";
+
+Parameter SOURCE = "BasketRisk-test";
+
+Parameter ZONE = "TESTZONE";
+
+Parameter ASOF = "2026-12-11";
+
+/// Answer key written by plan 02-04 (copied into the container by scripts/run_tests.sh).
+Parameter KEY = "/tmp/basketrisk-data/humidity-expected.json";
+
+Method OnBeforeAllTests() As %Status
+{
+    do ..Clean()
+    quit $$$OK
+}
+
+Method OnAfterAllTests() As %Status
+{
+    do ..Clean()
+    quit $$$OK
+}
+
+Method OnBeforeOneTest(testname As %String) As %Status
+{
+    do ..Clean()
+    quit $$$OK
+}
+
+/// Removes the TESTZONE state row (by the unique index only) and every test issue.
+ClassMethod Clean()
+{
+    do ##class(BasketRisk.Humidity.ZoneState).ZoneIdIdxDelete(..#ZONE)
+    set req=##class(BasketRisk.Issue.Request).%New()
+    set req.Action="reset"
+    do ##class(BasketRisk.Issue.Operation).Apply(req,.resp,..#PREFIX,..#SOURCE)
+}
+
+/// One Step for the test zone with the DOCK inputs and the decided settings.
+ClassMethod Step(hour As %String, tdOut As %Double, Output request As BasketRisk.Issue.Request) As %Status
+{
+    do ##class(BasketRisk.Humidity.Zones).Get("DOCK",.tZone,.tdBase,.factor)
+    quit ##class(BasketRisk.Humidity.Process).Step(..#ZONE,tZone,tdBase,factor,hour,tdOut,50,60,2,2,..#ASOF,.request)
+}
+
+/// Step, then apply the request through the Operation with the test prefix and mark it applied when
+/// the Operation answered Ok. Returns the action sent, or "none".
+ClassMethod Feed(hour As %String, tdOut As %Double, Output resp As BasketRisk.Issue.Response) As %String
+{
+    set resp=""
+    set sc=..Step(hour,tdOut,.request)
+    if $$$ISERR(sc) quit "error: "_$system.Status.GetErrorText(sc)
+    if '$isobject(request) quit "none"
+    do ##class(BasketRisk.Issue.Operation).Apply(request,.resp,..#PREFIX,..#SOURCE)
+    if resp.Ok do ##class(BasketRisk.Humidity.Process).MarkApplied(..#ZONE,request.Level,resp.Uid)
+    quit request.Action
+}
+
+/// Number of SC_Data.Issue rows for a uid; severity, urgency and status of the first row land in row().
+ClassMethod Rows(uid As %String, Output row) As %Integer
+{
+    kill row
+    set statement=##class(%SQL.Statement).%New()
+    set sc=statement.%Prepare("SELECT severity, urgency, status FROM SC_Data.Issue WHERE uid = ?")
+    set rs=statement.%Execute(uid)
+    set n=0
+    while rs.%Next() {
+        set n=n+1
+        if n=1 {
+            set row("severity")=rs.%Get("severity")
+            set row("urgency")=rs.%Get("urgency")
+            set row("status")=rs.%Get("status")
+        }
+    }
+    quit n
+}
+
+/// The first DOCK transition of the run for today = 2026-12-11 in the answer key, as $listbuild(hour, action, level).
+ClassMethod FirstDockTransition() As %List
+{
+    set stream=##class(%Stream.FileCharacter).%New()
+    set sc=stream.LinkToFile(..#KEY)
+    if $$$ISERR(sc) quit ""
+    set key={}.%FromJSON(stream)
+    set runs=key.runs.%GetIterator()
+    while runs.%GetNext(,.run) {
+        if run.today'=..#ASOF continue
+        set items=run.transitions.%GetIterator()
+        while items.%GetNext(,.item) {
+            if item.zone="DOCK" return $listbuild(item.hour,item.action,item.level)
+        }
+    }
+    quit ""
+}
+
+/// A recorded hour read over HTTP from weather-mock reaches SCO as one issue at the answer key's hour.
+Method TestTracerWeatherToIssue()
+{
+    set expected=..FirstDockTransition()
+    do $$$AssertTrue(expected'="","the answer key has a DOCK transition for 2026-12-11")
+    set sc=##class(BasketRisk.Humidity.Weather).Coordinates(.lat,.lon)
+    do $$$AssertEquals($$$ISOK(sc),1,"coordinates are read")
+    set sc=##class(BasketRisk.Humidity.Weather).Fetch(##class(BasketRisk.Humidity.Weather).#MOCKURL,lat,lon,"",.hourly)
+    do $$$AssertEquals($$$ISOK(sc),1,"the recorded weather is fetched from the mock: "_$select($$$ISERR(sc):$system.Status.GetErrorText(sc),1:"ok"))
+    if ($$$ISERR(sc))||(expected="") quit
+    set found=0
+    set size=hourly.time.%Size()
+    for cursor=0:1:size-1 {
+        set sc=##class(BasketRisk.Humidity.Weather).Sample(hourly,cursor,.hour,.tempOut,.dewOut)
+        set action=..Feed(hour,dewOut,.resp)
+        if action="none" continue
+        set found=1
+        do $$$AssertEquals(hour,$listget(expected,1),"the first request is at the answer key's hour")
+        do $$$AssertEquals(action,"open","the first action is open")
+        do $$$AssertEquals(action,$listget(expected,2),"the action matches the answer key")
+        do $$$AssertEquals(resp.Ok,1,"the Operation answers Ok: "_resp.Message)
+        quit
+    }
+    do $$$AssertTrue(found,"a request appeared in the recorded hours")
+    set uid=..#PREFIX_..#ZONE
+    do $$$AssertEquals(..Rows(uid,.r),1,"exactly one issue for the test zone")
+    do $$$AssertEquals(r("severity"),2,"alert severity")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.AppliedLevel,$listget(expected,3),"the applied level is the key's level")
+    do $$$AssertEquals(state.IssueUid,uid,"the state remembers the issue uid")
+}
+
+/// Open, raise, lower and close on one issue, with the Operation's severity at each step.
+Method TestSyntheticSequence()
+{
+    set uid=..#PREFIX_..#ZONE
+    set hours=$listbuild("2030-01-01T00:00","2030-01-01T01:00","2030-01-01T02:00","2030-01-01T03:00","2030-01-01T04:00","2030-01-01T05:00","2030-01-01T06:00")
+    set dews=$listbuild(6,6,7,7,6,3,3)
+    set actions=$listbuild("none","open","none","raise","lower","none","close")
+    set severities=$listbuild("",2,2,3,2,2,2)
+    for i=1:1:7 {
+        set got=..Feed($list(hours,i),$list(dews,i),.resp)
+        do $$$AssertEquals(got,$list(actions,i),"hour "_(i-1)_" action")
+        if got'="none" do $$$AssertEquals(resp.Ok,1,"hour "_(i-1)_" Ok: "_resp.Message)
+        set n=..Rows(uid,.r)
+        if i=1 {
+            do $$$AssertEquals(n,0,"no issue before the event")
+            continue
+        }
+        do $$$AssertEquals(n,1,"one issue after hour "_(i-1))
+        do $$$AssertEquals(r("severity"),$list(severities,i),"severity after hour "_(i-1))
+        do $$$AssertEquals(r("urgency"),$list(severities,i),"urgency after hour "_(i-1))
+    }
+    do $$$AssertEquals(r("status"),"closed","the issue is closed at the end")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.AppliedLevel,"","the applied level is empty after the close")
+}
+
+/// A second Step with the same hour sends nothing and leaves the counters alone.
+Method TestRepeatedHourIgnored()
+{
+    do ..Step("2030-01-01T00:00",6,.request)
+    do ..Step("2030-01-01T01:00",6,.request)
+    do $$$AssertTrue($isobject(request),"the second hour opens")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    set before=state.HoursAlert
+    set sc=..Step("2030-01-01T01:00",6,.again)
+    do $$$AssertEquals($$$ISOK(sc),1,"the repeated hour is accepted")
+    do $$$AssertEquals($isobject(again),0,"the repeated hour sends nothing")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.HoursAlert,before,"the counter did not move")
+    set sc=..Step("2030-01-01T00:00",6,.older)
+    do $$$AssertEquals($isobject(older),0,"an earlier hour sends nothing")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.HoursAlert,before,"an earlier hour does not move the counter")
+}
+
+/// Without MarkApplied the next hour sends the same action again.
+Method TestFailedApplyIsRetried()
+{
+    do ..Step("2030-01-01T00:00",6,.request)
+    do $$$AssertEquals($isobject(request),0,"the first hour is only a streak of one")
+    do ..Step("2030-01-01T01:00",6,.request)
+    do $$$AssertEquals($isobject(request),1,"the second hour asks to open")
+    do $$$AssertEquals(request.Action,"open","action open")
+    // no MarkApplied: the Operation "failed"
+    do ..Step("2030-01-01T02:00",6,.again)
+    do $$$AssertEquals($isobject(again),1,"the next hour asks again")
+    do $$$AssertEquals(again.Action,"open","action open again")
+    do ##class(BasketRisk.Humidity.Process).MarkApplied(..#ZONE,again.Level,"x")
+    do ..Step("2030-01-01T03:00",6,.after)
+    do $$$AssertEquals($isobject(after),0,"nothing to send once applied")
+}
+
+}
