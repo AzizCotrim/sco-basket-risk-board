@@ -90,3 +90,74 @@ HEADER_MAP changed: no
 
 1. `ImageUrl` in `products.csv` holds `USD` in all 24 rows. Should it be mapped to `Product.costCurrency` instead of being dropped? It was not applied; the drop stays until the author decides.
 2. `salesOrders.csv` `Type` (always `Sales`) has no destination column. Confirm that dropping it is acceptable.
+
+## Load path
+
+Date of run: 2026-11-30 (plan 01-05, D-08). The Workbench loader reads the remapped set from the repo-owned `build/sco-data` through a compose override kept outside `sco-workbench/`. Nothing inside the clone changed.
+
+Override file `build/workbench.override.yml` (gitignored, D-09; the host path is absolute because a relative path would resolve against `sco-workbench/`):
+
+```yaml
+services:
+  workbench:
+    environment:
+      SAMPLE_DATA_DIR: /sample-data
+    volumes:
+      - <repo>/build/sco-data:/sample-data:ro
+```
+
+Commands (from the repo root):
+
+```bash
+docker compose -f sco-workbench/docker-compose.yml -f build/workbench.override.yml up -d --no-build workbench
+bash build/spike/load-sample-data.sh        # fetches the token from /config.json per run, never prints or stores it
+python3 build/spike/verify_dataset.py build/sco-data/basketrisk
+```
+
+Which way worked: the first way (compose override). The fallback (`docker cp` into the container) was not needed.
+
+Observations after the recreate (`docker ps`, `docker volume ls`, `docker inspect`; `docker compose config` was not used because it renders `.env` values):
+
+- Compose project name stayed `sco-workbench`; the volume `sco-workbench_workbench-data` was reused (RESEARCH A9 confirmed).
+- The container mounts that volume at `/data` read-write and `<repo>/build/sco-data` at `/sample-data` with `rw=false`.
+- The `basketrisk` folder was listed by `GET /api/sample-data/folders` with no restart beyond the recreate. The only folder listed is `basketrisk`: with `SAMPLE_DATA_DIR` set, the image's built-in `CrunchCo Holiday Rush` set is no longer offered (it is still in the clone at `sco-workbench/SampleData/` and in the container image).
+
+Gate output (`build/spike/out/load-sample-data.log`, last line `LOAD-OK`):
+
+```
+folders HTTP 200
+@@FOLDERS basketrisk
+load HTTP 200
+@@LOAD file=carriers.csv table=Carrier rows=0 skippedRows=3 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=locations.csv table=Location rows=0 skippedRows=17 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=customers.csv table=Customer rows=0 skippedRows=10 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=products.csv table=Product rows=0 skippedRows=24 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=BOM.csv table=BOM rows=0 skippedRows=39 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=demandPlan.csv table=DemandPlan rows=0 skippedRows=38 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=inventoryThresholds.csv table=InventoryThreshold rows=0 skippedRows=24 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=productInventory.csv table=ProductInventory rows=0 skippedRows=120 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=salesOrders.csv table=SalesOrder rows=0 skippedRows=3620 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=salesOrderLines.csv table=SalesOrderLine rows=0 skippedRows=7161 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=salesShipments.csv table=SalesShipment rows=0 skippedRows=4204 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=salesShipmentLines.csv table=SalesShipmentLine rows=0 skippedRows=6625 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=suppliers.csv table=Supplier rows=0 skippedRows=6 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=purchaseOrders.csv table=PurchaseOrder rows=0 skippedRows=1510 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=purchaseOrderLines.csv table=PurchaseOrderLine rows=0 skippedRows=2974 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=supplyShipments.csv table=SupplyShipment rows=0 skippedRows=1777 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD file=supplyShipmentLines.csv table=SupplyShipmentLine rows=0 skippedRows=2786 orphanRows=0 ignoredHeaders=[] ok=True
+@@LOAD-FILES count=17
+LOAD-OK
+```
+
+Reading the output:
+
+- All 17 files report `ok=True`, `orphanRows=0` and an empty `ignoredHeaders`. The two dropped headers (`ImageUrl`, `Type`) are already removed by the remap, so the loader never sees them; the gate would still accept them as the only allowed ignored headers.
+- `rows=0` for every file, `skippedRows` equal to the CSV row count: the data was already in `SC_Data`, so every row was skipped because its `uid` exists (RESEARCH Pitfall 8). This run proves the load path (listing, parsing, header pairing, orphan check), not an insert into empty tables.
+- `git -C sco-workbench status --porcelain` before and after are identical (one pre-existing untracked entry, `SampleData/CrunchCo Holiday Rush/`).
+- Verifier after the load, last line: `VERIFY-OK tables=17`.
+
+Revert command (puts the Workbench back to its stock configuration; the volume is kept):
+
+```bash
+docker compose -f sco-workbench/docker-compose.yml up -d --no-build workbench
+```
