@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: SCO Spike
-status: executing
-stopped_at: Completed 01-04-PLAN.md
-last_updated: "2026-12-01T00:18:21.314Z"
+status: verifying
+stopped_at: Completed 01-05-PLAN.md
+last_updated: "2026-12-01T00:21:24.201Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 01 execution started
-state_head: 3280cd9cd94b2fd0844133f07b846e25a826ee79
+state_head: 0c934bb9fb40b5b82d6299da99e51dc035e43583
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 5
-  completed_plans: 4
+  completed_plans: 5
   percent: 0
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-30)
 
 Phase: 01 (SCO Spike) — EXECUTING
 Plan: 5 of 5
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-30 — Phase 01 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -60,6 +60,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P02 | 30min | 3 tasks | 2 files |
 | Phase 01 P03 | 15min | 2 tasks | 2 files |
 | Phase 01 P04 | 15min | 2 tasks | 1 files |
+| Phase 01 P05 | 25min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -78,6 +79,7 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-03: Embedded Python works in the SCO container (3.12.3); no ObjectScript fallback needed for the zone RH index
 - [Phase 01]: 01-03: BOM has 39 rows over 8 baskets and 16 components, no orphans; CONTEXT '8 x 16' is a wording slip
 - [Phase 01]: 01-04: HEADER_MAP changed: no; remap verified against live SC_Data for 17 tables, ImageUrl stays dropped (author question open)
+- [Phase 01]: 01-05: no wipe of SC_Data (HEADER_MAP unchanged, D-08); load path proven via compose override build/workbench.override.yml, empty-table load not exercised
 
 ### Pending Todos
 
@@ -102,6 +104,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T00:18:21.272Z
-Stopped at: Completed 01-04-PLAN.md
+Last session: 2026-12-01T00:21:24.162Z
+Stopped at: Completed 01-05-PLAN.md
 Resume file: None

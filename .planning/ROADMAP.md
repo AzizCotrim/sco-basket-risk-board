@@ -44,7 +44,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. One ObjectScript call creates an SCO issue, a second call updates it and a third closes it, each change visible in SCO, and the issue fields used are written down for Phase 2 to design from
   2. From ObjectScript the developer can list lots from `SC_Data.ProductInventory` and components from `SC_Data.BOM`, and the counts match the CSVs
   3. After loading the remapped dataset, every `SC_Data` table has the same row count as its CSV and no column was silently dropped (remap checked against the real schema)
-**Plans**: 4/5 plans executed in 3 waves
+**Plans**: 5/5 plans executed in 3 waves
 
 Plans:
 **Wave 1**
@@ -56,7 +56,7 @@ Plans:
 - [x] 01-04-PLAN.md — Dataset verifier (CSV vs remapped vs live schema and counts), drops list, HEADER_MAP fix loop (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 01-05-PLAN.md — Load from build/sco-data through a Workbench override, wipe only if the map changed (D-08), phase handoff and open questions (wave 3)
+- [x] 01-05-PLAN.md — Load from build/sco-data through a Workbench override, wipe only if the map changed (D-08), phase handoff and open questions (wave 3)
 **Notes**:
   - Read the Workbench skills listed in `CLAUDE.md` (kpi, data-model, manage-production, data-integration) before touching SCO APIs; if still unknown, ask instead of inventing.
   - Whether coding before 2026-12-07 is allowed is an open contest question (no answer as of 2026-11-30). Until the author decides, keep spike output as notes under `.planning/` rather than committed `src/` code.
@@ -164,7 +164,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. SCO Spike | 4/5 | In Progress | - |
+| 1. SCO Spike | 5/5 | In Progress | - |
 | 2. Humidity Pipeline | 0/0 | Not started | - |
 | 3. Zones and Impact | 0/0 | Not started | - |
 | 4. Lot API | 0/0 | Not started | - |
