@@ -1,6 +1,6 @@
 # Contest brief: InterSystems Programming Contest 50, Holiday Rush Supply Chain
 
-Entrada para o `new-project` do GSD. Junta a análise e o plano do contest (versão de 30/11/2026).
+Entrada para o `new-project` do GSD. Junta a análise e o plano do contest (versão de 01/12/2026, com as respostas da InterSystems).
 - Análise completa: https://claude.ai/artifact/Apw6PBNEykSseZLDCk4msP
 - Plano completo: https://claude.ai/artifact/Y1PQMR9wA2zLr6fNGj2ogt
 
@@ -50,7 +50,7 @@ Cada problema do Sam vira "quais cestas e quais pedidos de loja estão em risco 
 
 ### MVP
 1. **Humidity pipeline (tarefa 3):**
-   - `BasketRisk.Humidity.Service` lê a previsão de umidade numa API sem chave ou num replay gravado; o replay é o padrão;
+   - `BasketRisk.Humidity.Service` busca a umidade por HTTP numa fonte externa ao IRIS: o container `weather-mock` (replay gravado, padrão) ou a Open-Meteo real, trocados por variável de ambiente;
    - `BasketRisk.Humidity.Process` aplica a regra de risco por zona, usando o índice calculado em Embedded Python (`BasketRisk.Humidity.Risk`);
    - `BasketRisk.Issue.Operation` abre, atualiza e fecha a issue no SCO.
 2. **Impacto:** a issue lista os lotes moles expostos → as cestas que dependem deles (BOM) → os pedidos de venda abertos afetados.
@@ -61,7 +61,11 @@ Cada problema do Sam vira "quais cestas e quais pedidos de loja estão em risco 
 5. **Monday briefing:** `web/index.html` servido pelo IRIS, com 4 KPIs (entrega no prazo por fornecedor via cubo + KPI do SCO, % de estoque vencendo, pedidos atrasados, issues abertas), cada um apontando para as cestas afetadas.
 6. **"Hoje"** fixo em 11/12/2026, configurável.
 7. **Avaliação com gabarito:** cerca de 10 cenários de umidade + 10 consultas de lote, com o esperado registrado antes de rodar e conferido por SQL independente. Resultado no README.
-8. **Instalação:** `docker compose up` a partir de clone limpo, em até 3 comandos, sem chave de API.
+8. **Instalação:** `docker compose up` a partir de clone limpo num container novo, em até 3 comandos, sem chave de API. Regras confirmadas em 01/12:
+   - o script de setup baixa e carrega o dataset da CrunchCo (dos artifacts), **sem CSVs no repo**, para não estourar o tamanho do IPM;
+   - o dataset próprio é gerado pelo script, não versionado;
+   - o setup sobe o `weather-mock`;
+   - passos com sudo e requisitos de plataforma ficam destacados no README.
 9. **README para jurados:** tagline, TL;DR, "For judges: two minutes", roteiro de demo, tabela critério → evidência, Bonus Table.
 10. **Demo online:** usuário somente leitura e replay. Se não houver servidor até 15/12, vira opcional.
 
@@ -100,7 +104,7 @@ Levar estas decisões para o discuss de cada fase. Só os itens marcados "a defi
 | 2 | Componentes "moles" | 2 | Cookies + candy canes: PART003 Butter Sugar Cookies, PART004 Gingerbread Cookies, PART005 Gingerbread House Kit, PART006 Shortbread Tin, PART001 Candy Canes |
 | 3 | Zonas | 3 | 3 a 4 zonas com fator de corrente de ar. O excedente do pico de dezembro dos itens moles fica na zona mais exposta (doca), por falta de espaço; regra documentada no README |
 | 4 | Issue | 2 | Uma issue por zona, listando lotes → cestas → pedidos. A severidade sobe na mesma issue (alerta → crítico). Fecha quando normaliza (tempo abaixo do limite: a definir). Campos conforme a Fase 1 |
-| 5 | Fonte de clima | 2 | Replay como padrão, gravado da API de histórico da Open-Meteo (20/11–11/12); ao vivo pela API de previsão, por variável de ambiente. Sem chave; o README cita que o uso gratuito é não comercial |
+| 5 | Fonte de clima | 2 | A fonte **tem de ser externa ao IRIS** (confirmado pela InterSystems em 01/12). Replay como padrão, servido por um container `weather-mock` com dados gravados da API de histórico da Open-Meteo (20/11–11/12) no mesmo formato da API. O `Humidity.Service` sempre chama HTTP; uma variável de ambiente troca a URL entre o mock e a Open-Meteo real. Sem chave; o README cita que o uso gratuito é não comercial |
 | 6 | "Hoje" | 2 | Configurável, padrão 11/12/2026 |
 | 7 | `packable` | 4 | Só o estoque bom (sem vencidos nem lotes que vencem em até 21 dias). Lotes em zona com issue aberta saem do estoque bom. Descontar pedidos abertos é [opcional] |
 | 8 | KPIs | 5 | Dois KPIs de atraso: "prometido tarde" (comprometida depois da pedida) e "vencido" (comprometida já passou sem entrega). Vencendo = quantidade em até 21 dias. Fornecedor no prazo = contra a data comprometida |
@@ -117,9 +121,22 @@ Achado para a demo: as Candy Canes têm só 70 unidades em estoque, contra um m�
 - A regra de risco e o desenho da issue são decisões do Aziz (seção 5). O agente não inventa limites nem muda os já decididos.
 - Embedded Python só no cálculo do índice; o resto em ObjectScript.
 
-## 7. Perguntas pendentes (comentários do anúncio)
+## 7. Respostas da InterSystems (01/12) e pendências
 
-Sem resposta até 30/11:
+Respondidas por Irène Mykhailova nos comentários do anúncio:
+- o post de Technology Bonuses sai esta semana e é a referência oficial;
+- pode criar ou estender o dataset;
+- a fonte de clima tem de ser externa ao IRIS, e um container que simula a fonte é aceito;
+- pode usar o Workbench;
+- 11/12/2026 é o "hoje";
+- LLM/AI Hub é permitido (fica fora do escopo mesmo assim);
+- os jurados rodam a partir de um clone limpo num container novo;
+- o README pode ser editado a qualquer momento do contest;
+- o foco é resolver os 3 problemas do cenário.
+
+Ainda em aberto: se pode programar antes de 07/12, e quais bônus valem (sai no post de bônus).
+
+Histórico, só para registro (estas foram as perguntas de 30/11):
 - pontos dos bônus e lista final (13 no Open Exchange × 4 no `CONTEST_DESCRIPTION.md`);
 - se o dataset próprio pode estender o da CrunchCo;
 - fonte de clima e se o replay é aceito;
