@@ -89,3 +89,5 @@ End-of-phase human check (D-03: how the SCO UI shows the payload). The demo issu
 2. Open http://localhost:3000 and go to Issue Management. Find `BasketRisk-spike-payload-demo` in the list and open it.
 3. Read its description, `issueData` and severity in the list and in the detail pane. Compare the lengths with the table in `## Size cases` (120 and 500 are the longest accepted values observed for these two fields). Note wrapping, scrolling and any cut in the UI.
 4. Run `bash build/spike/issue-final-gate.sh` to delete the demo issue and leave `SC_Data.Issue` at 0 rows.
+
+Status of this check in the run that wrote these notes: steps 1 and 4 were run by the executor. Right after step 1 the issue read back through SCO REST and the Workbench API with `dlen=120 ilen=500` and severity `High` (severity 3), matching the table above, and step 4 ended with `ISSUE-GATE-OK` and 0 rows. The visual part (steps 2 and 3: how the Issue Management page wraps, scrolls or cuts a 500-character `issueData`) was **not** looked at by the executor and is still open for the author; the demo issue is gone, so rerun step 1, look, then run step 4.
