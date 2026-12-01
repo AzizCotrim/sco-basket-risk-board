@@ -17,7 +17,7 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 - [ ] **HUM-01**: `BasketRisk.Humidity.Service` reads hourly weather from a recorded replay by default (Open-Meteo history, 2026-11-20 to 2026-12-11)
 - [ ] **HUM-02**: The service can read the live Open-Meteo forecast instead, selected by an environment variable, with no API key
-- [ ] **HUM-03**: `BasketRisk.Humidity.Risk` (Embedded Python) returns the estimated in-zone RH from outside dew point, zone temperature and zone draft factor
+- [x] **HUM-03**: `BasketRisk.Humidity.Risk` (Embedded Python) returns the estimated in-zone RH from outside dew point, zone temperature and zone draft factor
 - [ ] **HUM-04**: `BasketRisk.Humidity.Process` flags a zone as alert at RH ≥ 50% and critical at RH ≥ 60% after 2 consecutive hours above the limit (duration adjustable)
 - [ ] **HUM-05**: "Today" is configurable and defaults to 2026-12-11
 
@@ -105,7 +105,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SPK-03 | Phase 1 | Complete |
 | HUM-01 | Phase 2 | Pending |
 | HUM-02 | Phase 2 | Pending |
-| HUM-03 | Phase 2 | Pending |
+| HUM-03 | Phase 2 | Complete |
 | HUM-04 | Phase 2 | Pending |
 | HUM-05 | Phase 2 | Pending |
 | ISS-01 | Phase 2 | Pending |
