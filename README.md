@@ -26,6 +26,68 @@ The default `.env` values are SCO user `superuser` with password `SYS` and names
 To stop everything:
 
 ```bash
-docker compose -f sco-ce-setup/docker-compose.yml down
+docker compose -f sco-ce-setup/docker-compose.yml -f docker-compose.basketrisk.yml down
 (cd sco-workbench && docker compose down)
 ```
+
+## Humidity pipeline
+
+One SCO issue per warehouse zone (DOCK, RECEIVING, STORAGE, PICKING) that rises from alert (relative humidity of 50% or more) to critical (60% or more) when the humidity stays high, and closes when the zone normalises. The zone humidity index is computed in Embedded Python (`BasketRisk.Humidity.Risk`); the production is `BasketRisk.Humidity.Service` -> `BasketRisk.Humidity.Process` -> `BasketRisk.Issue.Operation`. Replay mode is the default.
+
+### Start
+
+```bash
+bash scripts/weather_up.sh                    # weather source: the weather-mock container (replay)
+bash scripts/compile.sh                       # load and compile the BasketRisk classes
+bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).Install()'      # adds the three hosts, disabled
+bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).Enable(1)'      # enables them
+bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).Status()'       # hosts, settings, running state
+```
+
+`weather_up.sh` starts `sco-ce-setup/docker-compose.yml` together with `docker-compose.basketrisk.yml`; the first run recreates the `sco` container once (SCO data is durable and the production autostarts).
+
+### Settings
+
+Set in the Management Portal (Interoperability, Configure, Production) or with `BasketRisk.Setup.Production.SetSetting`.
+
+| Host | Setting | Default |
+|---|---|---|
+| `BasketRisk.Humidity.Service` | Today | 2026-12-11 |
+| `BasketRisk.Humidity.Service` | CallInterval (adapter) | 30 s |
+| `BasketRisk.Humidity.Service` | LivePollSeconds | 3600 |
+| `BasketRisk.Humidity.Process` | AlertThreshold | 50 |
+| `BasketRisk.Humidity.Process` | CriticalThreshold | 60 |
+| `BasketRisk.Humidity.Process` | ConsecutiveHours | 2 |
+| `BasketRisk.Humidity.Process` | HoursToClose | 2 |
+
+Changing a Service setting restarts the Service, which restarts the replay from 2026-11-20 and deletes only the `BasketRisk-humidity-*` issues; issues that are not ours are never touched. For a demo, a faster CallInterval shows DOCK going alert -> critical -> closed within minutes, for example:
+
+```bash
+bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).SetSetting("BasketRisk.Humidity.Service","CallInterval",1,"Adapter")'
+```
+
+Set it back to 30 the same way.
+
+### Replay and live
+
+```bash
+BASKETRISK_WEATHER_URL=https://api.open-meteo.com bash scripts/weather_up.sh   # live Open-Meteo forecast
+bash scripts/weather_up.sh                                                      # back to replay
+```
+
+Both commands recreate the `sco` container while SCO data persists, and the Service restarts with the new source. The Service logs `mode=replay host=weather-mock` or `mode=live host=api.open-meteo.com` at start.
+
+### Check
+
+```bash
+bash scripts/check_humidity.sh --today 2026-12-11 --wait 1200
+```
+
+Compares the running production with the answer key `data/humidity-expected.json` (requests received, zone state, one issue per zone, status and severity) and prints `CHECK-HUMIDITY-OK` or the differences.
+
+### What the data is
+
+- **Replay.** The replay is Open-Meteo archive weather of 2025-11-20 to 2025-12-11 for the CrunchCo warehouse, replayed with its dates moved to 2026 (2026-11-20 to 2026-12-11).
+- **Synthetic zone values.** Zone temperatures, base dew points and draft factors are synthetic, provisional values; the thresholds are the project author's decisions.
+- **Live mode** is opt-in and not deterministic: it reads the current forecast, so two runs differ. The phase and the demo default to replay.
+- **Open-Meteo** is used without an API key under its free, non-commercial terms (https://open-meteo.com/en/terms).
