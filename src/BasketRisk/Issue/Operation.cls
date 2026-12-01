@@ -1,0 +1,261 @@
+Include Ensemble
+
+/// The one writer of humidity issues: one SCO issue per zone, uid = prefix + zone id (D-03).
+///
+/// Apply turns one BasketRisk.Issue.Request into create or partial update calls through
+/// BasketRisk.Issue.Api. It never writes a uid that does not start with the prefix it was given,
+/// and the prefix itself must start with BasketRisk- and end with a hyphen (T-02-14).
+/// Severity and urgency come from the author's mapping in 02-NOTES.md (D-01): alert 2 / 2,
+/// critical 3 / 3, a higher number is worse in the Workbench.
+Class BasketRisk.Issue.Operation Extends Ens.BusinessOperation
+{
+
+Parameter INVOCATION = "Queue";
+
+/// Every humidity issue uid starts with this prefix (D-03).
+Parameter UIDPREFIX = "BasketRisk-humidity-";
+
+/// Value of the issue field source (D-07).
+Parameter SOURCE = "BasketRisk-humidity";
+
+Parameter ALERTSEVERITY = 2;
+
+Parameter CRITICALSEVERITY = 3;
+
+Parameter ALERTURGENCY = 2;
+
+Parameter CRITICALURGENCY = 3;
+
+/// Message map: one request type, one handler.
+XData MessageMap
+{
+<MapItems>
+  <MapItem MessageType="BasketRisk.Issue.Request">
+    <Method>OnMessage</Method>
+  </MapItem>
+</MapItems>
+}
+
+/// Applies the request and returns $$$OK so the Process reads resp.Ok; a failure is logged here.
+Method OnMessage(pRequest As BasketRisk.Issue.Request, Output pResponse As BasketRisk.Issue.Response) As %Status
+{
+    set sc=..Apply(pRequest,.pResponse,..#UIDPREFIX,..#SOURCE)
+    if $$$ISOK(sc),'pResponse.Ok {
+        $$$LOGERROR("Issue "_pRequest.Action_" "_pRequest.ZoneId_" failed: "_pResponse.Message)
+    }
+    quit sc
+}
+
+/// The whole action table. Always returns $$$OK; the outcome is resp.Ok and resp.Message.
+/// uidPrefix and source have no defaults on purpose: the caller says which issues it owns.
+ClassMethod Apply(req As BasketRisk.Issue.Request, Output resp As BasketRisk.Issue.Response, uidPrefix As %String, source As %String) As %Status
+{
+    set resp=##class(BasketRisk.Issue.Response).%New()
+    set resp.Ok=0
+    try {
+        do ..Run(req,resp,$get(uidPrefix),$get(source))
+    } catch ex {
+        do ..Fail(resp,"exception: "_ex.DisplayString())
+    }
+    quit $$$OK
+}
+
+/// Validation and dispatch.
+ClassMethod Run(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Response, uidPrefix As %String, source As %String)
+{
+    if '..ValidPrefix(uidPrefix) {
+        do ..Fail(resp,"invalid uid prefix, it must start with BasketRisk- and end with a hyphen")
+        quit
+    }
+    set action=req.Action
+    if action="reset" {
+        do ..DoReset(resp,uidPrefix)
+        quit
+    }
+    if (action'="open") {
+        do ..Fail(resp,"action '"_action_"' is not supported")
+        quit
+    }
+    if source="" {
+        do ..Fail(resp,"source is required")
+        quit
+    }
+    set zone=req.ZoneId
+    if '(zone?1.32(1U,1N,1"_")) {
+        do ..Fail(resp,"invalid zone id, use 1 to 32 upper-case letters, digits or underscore")
+        quit
+    }
+    set uid=uidPrefix_zone
+    set resp.Uid=uid
+    do ..Upsert(req,resp,uid,source)
+}
+
+/// 1 when the prefix starts with BasketRisk-, ends with a hyphen and has at least 12 characters.
+ClassMethod ValidPrefix(prefix As %String) As %Boolean
+{
+    if $length(prefix)<12 quit 0
+    if $extract(prefix,1,11)'="BasketRisk-" quit 0
+    quit ($extract(prefix,$length(prefix))="-")
+}
+
+/// Sets Ok=0 and the message.
+ClassMethod Fail(resp As BasketRisk.Issue.Response, message As %String)
+{
+    set resp.Ok=0
+    set resp.Message=$extract(message,1,512)
+}
+
+/// severity for a level (the author's mapping).
+ClassMethod Severity(level As %String) As %Integer
+{
+    quit $case(level,"alert":..#ALERTSEVERITY,"critical":..#CRITICALSEVERITY,:"")
+}
+
+/// urgency for a level (the author's mapping).
+ClassMethod Urgency(level As %String) As %Integer
+{
+    quit $case(level,"alert":..#ALERTURGENCY,"critical":..#CRITICALURGENCY,:"")
+}
+
+/// Builds the description (at most 128 characters) and the issueData JSON (at most 512).
+/// RH is rounded to one decimal here and nowhere else (RESEARCH Pitfall 10).
+/// data comes back empty when it would not fit.
+ClassMethod Texts(req As BasketRisk.Issue.Request, Output description As %String, Output data As %String)
+{
+    set rh=$justify(req.Rh,0,1)
+    set description=$extract("Humidity "_req.Level_" in zone "_req.ZoneId_": estimated RH "_rh_"% at "_req.Hour_"Z",1,128)
+    set since=$select(req.Since="":req.Hour,1:req.Since)
+    set json={}
+    set json.zone=req.ZoneId
+    set json.level=req.Level
+    do json.%Set("rh",rh,"number")
+    set json.since=since_"Z"
+    set json.hour=req.Hour_"Z"
+    set data=json.%ToJSON()
+    if $length(data)>512 set data=""
+}
+
+/// open: create the issue, or update the one that exists (reopening it when it is not open).
+ClassMethod Upsert(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Response, uid As %String, source As %String)
+{
+    if (req.Level'="alert")&&(req.Level'="critical") {
+        do ..Fail(resp,"level alert or critical is required")
+        quit
+    }
+    if '$isvalidnum(req.Rh) {
+        do ..Fail(resp,"rh is required")
+        quit
+    }
+    if req.Hour="" {
+        do ..Fail(resp,"hour is required")
+        quit
+    }
+    do ..Texts(req,.description,.data)
+    if data="" {
+        do ..Fail(resp,"issueData would be longer than 512 characters")
+        quit
+    }
+    set issue=##class(BasketRisk.Issue.Api).Get(uid,.code)
+    if code=404 {
+        do ..CreateNew(req,resp,uid,source,description,data)
+        quit
+    }
+    if (code'=200)||('$isobject(issue)) {
+        do ..Fail(resp,"read of "_uid_" answered "_code)
+        quit
+    }
+    set reopen=(issue.%Get("status")'="open")
+    set body={}
+    if reopen {
+        // D-04: a reopened issue must not look resolved, so the close data is cleared
+        set body.status="open"
+        set body.resolutionNote=""
+        set body.resolutionType=""
+    }
+    do body.%Set("severity",..Severity(req.Level),"number")
+    do body.%Set("urgency",..Urgency(req.Level),"number")
+    set body.description=description
+    set body.issueData=data
+    set result=##class(BasketRisk.Issue.Api).Update(uid,body,.ucode)
+    if ucode=404 {
+        // the issue vanished between the read and the write (RESEARCH Pitfall 9)
+        do ..CreateNew(req,resp,uid,source,description,data)
+        quit
+    }
+    if ucode'=200 {
+        do ..Fail(resp,"update of "_uid_" answered "_ucode_" "_..MessageOf(result))
+        quit
+    }
+    set resp.Ok=1
+    set resp.Message=$select(reopen:"reopened",1:"updated")
+}
+
+/// Creates the issue with the full D-07 body and the lot chosen by the author's rule.
+ClassMethod CreateNew(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Response, uid As %String, source As %String, description As %String, data As %String)
+{
+    set asOf=req.AsOf
+    if '(asOf?4N1"-"2N1"-"2N) {
+        do ..Fail(resp,"asOf (yyyy-mm-dd) is required to pick the impacted lot")
+        quit
+    }
+    set sc=##class(BasketRisk.Humidity.Exposure).MostExposedLot(req.ZoneId,asOf,.lot)
+    if $$$ISERR(sc) {
+        do ..Fail(resp,"no impacted lot: "_$system.Status.GetErrorText(sc))
+        quit
+    }
+    set body={}
+    set body.uid=uid
+    set body.impactedObjectType="ProductInventory"
+    set body.impactedObjectId=lot
+    do body.%Set("severity",..Severity(req.Level),"number")
+    do body.%Set("urgency",..Urgency(req.Level),"number")
+    set body.description=description
+    set body.issueData=data
+    set body.source=source
+    set body.issueRegion=req.ZoneId
+    set body.triggerType="API"
+    set result=##class(BasketRisk.Issue.Api).Create(body,.code)
+    if code'=201 {
+        do ..Fail(resp,"create of "_uid_" answered "_code_" "_..MessageOf(result))
+        quit
+    }
+    set resp.Ok=1
+    set resp.Message="created"
+}
+
+/// The Message of an SCO answer object, or "".
+ClassMethod MessageOf(result As %DynamicObject) As %String
+{
+    if '$isobject(result) quit ""
+    quit result.%Get("Message")
+}
+
+/// reset: delete every issue whose uid starts with uidPrefix and nothing else (D-21).
+/// Ok=1 only when every delete answered 200.
+ClassMethod DoReset(resp As BasketRisk.Issue.Response, uidPrefix As %String)
+{
+    set sc=##class(BasketRisk.Issue.Api).ListUids(uidPrefix,.uids)
+    if $$$ISERR(sc) {
+        do ..Fail(resp,"listing failed: "_$system.Status.GetErrorText(sc))
+        quit
+    }
+    set deleted=0,failed=0
+    set iterator=uids.%GetIterator()
+    while iterator.%GetNext(,.uid) {
+        // the SQL prefix match may be looser than a plain string compare, so check each uid again
+        if $extract(uid,1,$length(uidPrefix))'=uidPrefix {
+            set failed=failed+1
+            continue
+        }
+        do ##class(BasketRisk.Issue.Api).Delete(uid,.code)
+        if code=200 {
+            set deleted=deleted+1
+        } else {
+            set failed=failed+1
+        }
+    }
+    set resp.Ok=(failed=0)
+    set resp.Message="deleted "_deleted_", failed "_failed
+}
+
+}
