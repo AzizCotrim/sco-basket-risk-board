@@ -11,7 +11,7 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 - [x] **SPK-01**: Developer can create, update and close an SCO issue from ObjectScript code, with the issue fields recorded
 - [x] **SPK-02**: Developer can read lots (`SC_Data.ProductInventory`) and the BOM (`SC_Data.BOM`) from ObjectScript code
-- [ ] **SPK-03**: Dataset loads into SCO with no silent column loss (remap checked against the real `SC_Data` schema, row counts compared with the CSVs)
+- [x] **SPK-03**: Dataset loads into SCO with no silent column loss (remap checked against the real `SC_Data` schema, row counts compared with the CSVs)
 
 ### Humidity Pipeline
 
@@ -102,7 +102,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | SPK-01 | Phase 1 | Complete |
 | SPK-02 | Phase 1 | Complete |
-| SPK-03 | Phase 1 | Pending |
+| SPK-03 | Phase 1 | Complete |
 | HUM-01 | Phase 2 | Pending |
 | HUM-02 | Phase 2 | Pending |
 | HUM-03 | Phase 2 | Pending |
