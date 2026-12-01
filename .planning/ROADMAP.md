@@ -25,7 +25,7 @@ Basket Risk Board turns Sam's three problems (late suppliers, expiring stock, hu
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: SCO Spike** - Create, update and close an SCO issue and read lots and BOM from code; dataset loads with no column loss (12-02 to 12-03)
+- [x] **Phase 1: SCO Spike** - Create, update and close an SCO issue and read lots and BOM from code; dataset loads with no column loss (12-02 to 12-03) (completed 2026-11-30)
 - [ ] **Phase 2: Humidity Pipeline** - Service → Process → Operation in replay mode, one SCO issue per zone, alert to critical (discuss 12-04 to 12-06, build 12-07 to 12-08)
 - [ ] **Phase 3: Zones and Impact** - Own zone and sensor dataset, lot → zone link, issue lists lots → baskets → open orders (12-09 to 12-10)
 - [ ] **Phase 4: Lot API** - `/lots/next` and `/baskets/{id}/packable` with the answer key for 10 lot queries (12-11 to 12-13)
@@ -44,7 +44,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. One ObjectScript call creates an SCO issue, a second call updates it and a third closes it, each change visible in SCO, and the issue fields used are written down for Phase 2 to design from
   2. From ObjectScript the developer can list lots from `SC_Data.ProductInventory` and components from `SC_Data.BOM`, and the counts match the CSVs
   3. After loading the remapped dataset, every `SC_Data` table has the same row count as its CSV and no column was silently dropped (remap checked against the real schema)
-**Plans**: 5/5 plans executed in 3 waves
+**Plans**: 5/5 plans complete in 3 waves
 
 Plans:
 **Wave 1**
@@ -164,7 +164,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. SCO Spike | 5/5 | In Progress | - |
+| 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
 | 2. Humidity Pipeline | 0/0 | Not started | - |
 | 3. Zones and Impact | 0/0 | Not started | - |
 | 4. Lot API | 0/0 | Not started | - |
