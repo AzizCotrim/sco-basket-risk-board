@@ -36,3 +36,26 @@ SEVERITY_CRITICAL=3
 URGENCY_ALERT=2
 URGENCY_CRITICAL=3
 ```
+
+## Author decisions (open questions 1 and 2)
+
+Date: 2026-12-01. The author answered the Task 2 decision checkpoint of plan 02-03 through the orchestrator's question dialog. Reply, verbatim:
+
+- Rule A: "A-keep (Recomendado)"
+- Rule B: "B-today (Recomendado)"
+
+```
+GRACE=keep
+LOT=today
+```
+
+- **GRACE=keep** (open question 1): while RH is below the alert threshold but fewer than "hours to close" (2) hours have passed, the issue keeps its current level until the close. 02-04 implements this in `BasketRisk.Humidity.Rule` and in the oracle `scripts/humidity_oracle.py` (answer key `data/humidity-expected.json`, transition table as in RESEARCH: DOCK 10, RECEIVING 6, STORAGE 2, PICKING 0 at default settings); the rule never lowers a level during the close wait.
+- **LOT=today** (open question 2): the impacted object of every zone's issue is the earliest-expiring soft-list lot (PART001, PART003, PART004, PART005, PART006) with quantity above 0 and `expirationDate` on or after the Today setting; same lot for every zone. 02-05 implements this in `BasketRisk.Humidity.Exposure`; Phase 3 replaces it with the zone-to-lot link. Expected lot for the dataset at the default Today 2026-12-11, for 02-05's test to assert: `d9abe5f0-6cc5-4c2d-afac-3991f6893ea7` (PART003, 1690 units, expires 2026-12-14).
+
+## Status of the other open items
+
+- Close time: 2 hours below the alert threshold, as an own setting "hours to close" (D-08, author's answer 2026-12-01). The STATE.md blocker "time below the limit is still to be defined" is outdated.
+- Replay pace and live pace: `CallInterval` 30 s by default for the replay, live 1 h through its own setting (D-21). Zone inputs: the D-14 table, read through `BasketRisk.Humidity.Zones` (no new decision needed).
+- Coordinates (D-16, adjusted): `SC_Data.Location.latitude` and `longitude` are empty, so the coordinates are read from the `coordinates` column of the Active Warehouse row with bound SQL (RESEARCH Pitfall 2).
+- All issues closed at the default Today: at Today 2026-12-11 every humidity issue of the replay is closed (RESEARCH Open Question 3). To raise at the Phase 3 discuss.
+- Weather file: D-18 commits `data/weather-replay.json`, while brief section 3 item 8 says the own dataset is generated and not versioned. The author may want to confirm that the weather file is the exception.
