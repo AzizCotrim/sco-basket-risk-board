@@ -74,7 +74,7 @@ Plans:
   3. The estimated in-zone RH is computed by `BasketRisk.Humidity.Risk` in Embedded Python from outside dew point, zone temperature and zone draft factor, and identical inputs always give the same value
   4. An at-risk zone has exactly one SCO issue: its severity rises from alert to critical in that same issue (never a second issue for the zone), and it closes when the zone normalises
   5. "Today" defaults to 2026-12-11 and can be changed by configuration, and the pipeline evaluates the weather relative to it
-**Plans**: 6/8 plans executed in 4 waves
+**Plans**: 7/8 plans executed in 4 waves
 
 Plans:
 **Wave 1**
@@ -88,7 +88,7 @@ Plans:
 - [x] 02-06-PLAN.md — Weather reader in IRIS: replay/live base URL, coordinates from SC_Data.Location, Today cut, validation, verified TLS (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 02-07-PLAN.md — Service, Process, ZoneState and idempotent installer; offline end-to-end chain; three hosts added disabled (wave 3)
+- [x] 02-07-PLAN.md — Service, Process, ZoneState and idempotent installer; offline end-to-end chain; three hosts added disabled (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 02-08-PLAN.md — check script and README section; author approves enabling; replays to 2026-11-26 and 2026-12-11 match the answer key; live switch and back (wave 4, checkpoint)
@@ -182,7 +182,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
-| 2. Humidity Pipeline | 6/8 | In Progress | - |
+| 2. Humidity Pipeline | 7/8 | In Progress | - |
 | 3. Zones and Impact | 0/0 | Not started | - |
 | 4. Lot API | 0/0 | Not started | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
