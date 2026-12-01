@@ -1,13 +1,13 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 2
+current_phase: 02
 current_phase_name: Humidity Pipeline
 status: executing
 stopped_at: Phase 2 context gathered
-last_updated: "2026-12-01T20:52:38.707Z"
-last_activity: 2026-11-30
-last_activity_desc: Phase 01 complete, transitioned to Phase 2
-state_head: 36a468a61966ea56b61991f3c8829ab36ae2d5cf
+last_updated: "2026-12-01T21:00:26.973Z"
+last_activity: 2026-12-01
+last_activity_desc: Phase 02 execution started
+state_head: 0ce57f6ff962a2d20d19003eb046cb4d26bdaf56
 progress:
   total_phases: 6
   completed_phases: 1
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-30)
 
 **Core value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why (humidity, expiring lots, late supply).
-**Current focus:** Phase 01 — SCO Spike
+**Current focus:** Phase 02 — Humidity Pipeline
 
 ## Current Position
 
-Phase: 2 (Humidity Pipeline) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-30 — Phase 01 complete, transitioned to Phase 2
+Phase: 02 (Humidity Pipeline) — EXECUTING
+Plan: 1 of 8
+Status: Executing Phase 02
+Last activity: 2026-12-01 — Phase 02 execution started
 
 Progress: [██░░░░░░░░] 17%
 
@@ -87,7 +87,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- [Phase 1]: Whether coding before 2026-12-07 is allowed is unanswered; keep spike output as notes until the author decides
+- [Phase 1]: Author go-ahead (2026-12-01): code may be written and committed before 2026-12-07, at the author's own risk; revisit if the organizers answer that early coding is not allowed
 - [Phase 2]: Embedded Python is unverified in the SCO CE image; the fallback (index in ObjectScript) is the author's call
 - [Phase 2]: Zone temperature, draft factors and the zone-to-lot rule are needed at Phase 2 build (12-07/08) but brief decision 3 is scheduled for Phase 3's discuss (12-09); the author must supply them earlier or pull the decision forward
 - [Phase 2]: "Time below the limit" that closes an issue (ISS-04) is still to be defined by the author

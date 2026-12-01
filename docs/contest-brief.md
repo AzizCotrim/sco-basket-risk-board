@@ -145,3 +145,4 @@ Histórico, só para registro (estas foram as perguntas de 30/11):
 - LLM.
 
 Além dessas: se pode programar antes de 07/12 e qual versão é julgada.
+**Decisão do autor (2026-12-01):** o Aziz autorizou programar e commitar antes de 07/12, por conta e risco dele, sem esperar a resposta dos organizadores. Se os organizadores responderem que não pode, a decisão é revista.
