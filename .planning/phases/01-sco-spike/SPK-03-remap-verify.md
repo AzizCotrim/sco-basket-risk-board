@@ -161,3 +161,25 @@ Revert command (puts the Workbench back to its stock configuration; the volume i
 ```bash
 docker compose -f sco-workbench/docker-compose.yml up -d --no-build workbench
 ```
+
+## Wipe and reload (D-08)
+
+Branch taken: no wipe was performed.
+
+Why: the `HEADER_MAP changed:` line above reads `no`. D-08 allows a wipe and reload of local dev data only when a corrected map requires it. No corrected map exists, and the verifier already shows the live `SC_Data` equal to the `build/sco-data` output column by column, so a wipe would only prove the loader on empty tables. `build/spike/wipe-sc-data.cos` was therefore not created, `SC_Data.Issue` and every other table were not touched, and there are no `@@WIPED` lines.
+
+What this leaves unproven: a load from an empty `SC_Data` out of `build/sco-data` was not exercised in this phase. The Task 1 load skipped every row because the `uid` values already existed. Whether to exercise it now or leave it to Phase 6's bootstrap is an open question for the author (see `SPK-handoff.md`).
+
+Final checks on the unchanged data after the Workbench recreate:
+
+```
+$ python3 build/spike/verify_dataset.py build/sco-data/basketrisk
+VERIFY-OK tables=17
+
+$ bash build/spike/lots-bom-check.sh
+CHECK ProductInventory db=120 csv=120 ok
+CHECK BOM db=39 csv=39 ok
+CHECK lots PART001 db=8 csv=8 ok
+CHECK bom PROD002 db=4 csv=4 ok
+SPK-02-OK
+```
