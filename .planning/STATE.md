@@ -97,7 +97,7 @@ None yet.
 - [Phase 1]: Author go-ahead (2026-12-01): code may be written and committed before 2026-12-07, at the author's own risk; revisit if the organizers answer that early coding is not allowed
 - [Phase 2]: Embedded Python is unverified in the SCO CE image; the fallback (index in ObjectScript) is the author's call
 - [Phase 2]: Zone temperature, draft factors and the zone-to-lot rule are needed at Phase 2 build (12-07/08) but brief decision 3 is scheduled for Phase 3's discuss (12-09); the author must supply them earlier or pull the decision forward
-- [Phase 2]: "Time below the limit" that closes an issue (ISS-04) is still to be defined by the author
+- [Phase 2]: Close time for ISS-04 settled by the author: 2 hours below the alert threshold (D-08, 2026-12-01), own setting "hours to close"
 - [Phase 6]: Clean-clone bootstrap (`setup.sh` gaps: `external/` ownership, password expiry, dataset remap) is pending the author's community question about how judges run the project
 - [Project]: Contest questions unanswered as of 2026-11-30: bonus list (13 vs 4), own dataset extending CrunchCo's, replay weather accepted, Workbench use, 12-11 as "today", LLM, which version is judged
 
