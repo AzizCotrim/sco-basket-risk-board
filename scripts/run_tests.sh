@@ -97,16 +97,18 @@ if [ "$DOCKER_RC" -ne 0 ]; then
 fi
 
 RC=0
-if ! printf '%s\n' "$OUT" | grep -q 'All PASSED'; then
+# here-strings, not pipes: under pipefail a "grep -q" that exits early makes printf die of SIGPIPE
+# and the pipeline reports failure on large outputs even when the text is there
+if ! grep -q 'All PASSED' <<<"$OUT"; then
   echo "run_tests.sh: 'All PASSED' not in the output" >&2
   RC=1
 fi
-if printf '%s\n' "$OUT" | grep -q 'FAILED'; then
+if grep -q 'FAILED' <<<"$OUT"; then
   echo "run_tests.sh: 'FAILED' in the output" >&2
   RC=1
 fi
 for n in "${NAMES[@]}"; do
-  if ! printf '%s\n' "$OUT" | grep -q "BasketRisk\.Test\.$n"; then
+  if ! grep -q "BasketRisk\.Test\.$n" <<<"$OUT"; then
     echo "run_tests.sh: BasketRisk.Test.$n not in the output (vacuous pass?)" >&2
     RC=1
   fi
