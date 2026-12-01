@@ -72,7 +72,7 @@ ClassMethod Run(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Respon
         do ..DoReset(resp,uidPrefix)
         quit
     }
-    if (action'="open") {
+    if $find(",open,raise,lower,close,",","_action_",")=0 {
         do ..Fail(resp,"action '"_action_"' is not supported")
         quit
     }
@@ -87,6 +87,12 @@ ClassMethod Run(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Respon
     }
     set uid=uidPrefix_zone
     set resp.Uid=uid
+    if action="close" {
+        do ..DoClose(req,resp,uid)
+        quit
+    }
+    // open, raise and lower share one path: the issue is created when it is absent, reopened when
+    // it is closed, and updated in place otherwise, so a zone never has two issues (ISS-02)
     do ..Upsert(req,resp,uid,source)
 }
 
@@ -135,7 +141,7 @@ ClassMethod Texts(req As BasketRisk.Issue.Request, Output description As %String
     if $length(data)>512 set data=""
 }
 
-/// open: create the issue, or update the one that exists (reopening it when it is not open).
+/// open, raise, lower: create the issue, or update the one that exists (reopening it when it is not open).
 ClassMethod Upsert(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Response, uid As %String, source As %String)
 {
     if (req.Level'="alert")&&(req.Level'="critical") {
@@ -221,6 +227,54 @@ ClassMethod CreateNew(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.
     }
     set resp.Ok=1
     set resp.Message="created"
+}
+
+/// close: an absent or already closed issue is a success; otherwise close with a short comment and
+/// read the issue back (D-05). Ok=0 when the issue is still open, so the caller retries next cycle.
+ClassMethod DoClose(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Response, uid As %String)
+{
+    set issue=##class(BasketRisk.Issue.Api).Get(uid,.code)
+    if code=404 {
+        set resp.Ok=1
+        set resp.Message="absent"
+        quit
+    }
+    if (code'=200)||('$isobject(issue)) {
+        do ..Fail(resp,"read of "_uid_" answered "_code)
+        quit
+    }
+    if issue.%Get("status")="closed" {
+        set resp.Ok=1
+        set resp.Message="already closed"
+        quit
+    }
+    set comment=$extract("Zone "_req.ZoneId_" normalised at "_req.Hour_"Z, estimated RH "_$justify(+req.Rh,0,1)_"%",1,199)
+    set sc=..CloseAndConfirm(uid,comment)
+    if $$$ISERR(sc) {
+        do ..Fail(resp,$system.Status.GetErrorText(sc))
+        quit
+    }
+    set resp.Ok=1
+    set resp.Message="closed"
+}
+
+/// Closes the issue and reads it back. Error status when the issue is not closed afterwards: SCO
+/// answers success and leaves the issue open when the comment is over 512 characters (D-05).
+/// A 400 "already closed" answer counts only because the read-back shows closed.
+ClassMethod CloseAndConfirm(uid As %String, comment As %String) As %Status
+{
+    set result=##class(BasketRisk.Issue.Api).Close(uid,comment,.code)
+    if (code'=200)&&(code'=400) {
+        quit $$$ERROR($$$GeneralError,"close of "_uid_" answered "_code_" "_..MessageOf(result))
+    }
+    set issue=##class(BasketRisk.Issue.Api).Get(uid,.readCode)
+    if (readCode'=200)||('$isobject(issue)) {
+        quit $$$ERROR($$$GeneralError,"read-back of "_uid_" after the close answered "_readCode)
+    }
+    if issue.%Get("status")'="closed" {
+        quit $$$ERROR($$$GeneralError,"close reported success but issue "_uid_" is still open")
+    }
+    quit $$$OK
 }
 
 /// The Message of an SCO answer object, or "".
