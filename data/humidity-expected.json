@@ -1,0 +1,345 @@
+{
+ "generated_by": "scripts/humidity_oracle.py",
+ "weather_file": "data/weather-replay.json",
+ "settings": {
+  "alert_threshold": 50.0,
+  "critical_threshold": 60.0,
+  "consecutive_hours": 2,
+  "hours_to_close": 2,
+  "grace": "keep"
+ },
+ "zones": [
+  {
+   "id": "DOCK",
+   "t_zone": 14.0,
+   "td_base": 5.0,
+   "factor": 0.8
+  },
+  {
+   "id": "RECEIVING",
+   "t_zone": 16.0,
+   "td_base": 6.0,
+   "factor": 0.5
+  },
+  {
+   "id": "STORAGE",
+   "t_zone": 18.0,
+   "td_base": 6.0,
+   "factor": 0.25
+  },
+  {
+   "id": "PICKING",
+   "t_zone": 20.0,
+   "td_base": 7.0,
+   "factor": 0.1
+  }
+ ],
+ "runs": [
+  {
+   "today": "2026-11-26",
+   "first_hour": "2026-11-20T00:00",
+   "last_hour": "2026-11-26T23:00",
+   "hours": 168,
+   "transitions": [
+    {
+     "hour": "2026-11-21T03:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 50.22598247330551
+    },
+    {
+     "hour": "2026-11-21T16:00",
+     "zone": "RECEIVING",
+     "action": "open",
+     "level": "alert",
+     "rh": 51.65662471819882
+    },
+    {
+     "hour": "2026-11-21T20:00",
+     "zone": "DOCK",
+     "action": "raise",
+     "level": "critical",
+     "rh": 61.3546467500742
+    },
+    {
+     "hour": "2026-11-22T17:00",
+     "zone": "DOCK",
+     "action": "lower",
+     "level": "alert",
+     "rh": 56.477572869390684
+    },
+    {
+     "hour": "2026-11-22T19:00",
+     "zone": "RECEIVING",
+     "action": "close",
+     "level": "",
+     "rh": 48.029752564111995
+    },
+    {
+     "hour": "2026-11-22T21:00",
+     "zone": "DOCK",
+     "action": "close",
+     "level": "",
+     "rh": 49.94420005384707
+    },
+    {
+     "hour": "2026-11-23T17:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 52.53135534681614
+    },
+    {
+     "hour": "2026-11-23T19:00",
+     "zone": "DOCK",
+     "action": "close",
+     "level": "",
+     "rh": 43.09197370768538
+    },
+    {
+     "hour": "2026-11-25T19:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 61.01830273250973
+    },
+    {
+     "hour": "2026-11-25T20:00",
+     "zone": "DOCK",
+     "action": "raise",
+     "level": "critical",
+     "rh": 62.373526828815244
+    },
+    {
+     "hour": "2026-11-25T20:00",
+     "zone": "RECEIVING",
+     "action": "open",
+     "level": "alert",
+     "rh": 54.02122265916547
+    },
+    {
+     "hour": "2026-11-26T17:00",
+     "zone": "RECEIVING",
+     "action": "raise",
+     "level": "critical",
+     "rh": 64.03151463742093
+    },
+    {
+     "hour": "2026-11-26T17:00",
+     "zone": "STORAGE",
+     "action": "open",
+     "level": "alert",
+     "rh": 50.61616829032202
+    },
+    {
+     "hour": "2026-11-26T20:00",
+     "zone": "RECEIVING",
+     "action": "lower",
+     "level": "alert",
+     "rh": 59.039027369332686
+    },
+    {
+     "hour": "2026-11-26T20:00",
+     "zone": "STORAGE",
+     "action": "close",
+     "level": "",
+     "rh": 48.58234799072903
+    },
+    {
+     "hour": "2026-11-26T23:00",
+     "zone": "DOCK",
+     "action": "lower",
+     "level": "alert",
+     "rh": 51.079787874895636
+    }
+   ],
+   "final": [
+    {
+     "zone": "DOCK",
+     "status": "open",
+     "level": "alert",
+     "issue_level": "alert"
+    },
+    {
+     "zone": "RECEIVING",
+     "status": "open",
+     "level": "alert",
+     "issue_level": "alert"
+    },
+    {
+     "zone": "STORAGE",
+     "status": "closed",
+     "level": "",
+     "issue_level": "alert"
+    },
+    {
+     "zone": "PICKING",
+     "status": "none",
+     "level": "",
+     "issue_level": ""
+    }
+   ]
+  },
+  {
+   "today": "2026-12-11",
+   "first_hour": "2026-11-20T00:00",
+   "last_hour": "2026-12-11T23:00",
+   "hours": 528,
+   "transitions": [
+    {
+     "hour": "2026-11-21T03:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 50.22598247330551
+    },
+    {
+     "hour": "2026-11-21T16:00",
+     "zone": "RECEIVING",
+     "action": "open",
+     "level": "alert",
+     "rh": 51.65662471819882
+    },
+    {
+     "hour": "2026-11-21T20:00",
+     "zone": "DOCK",
+     "action": "raise",
+     "level": "critical",
+     "rh": 61.3546467500742
+    },
+    {
+     "hour": "2026-11-22T17:00",
+     "zone": "DOCK",
+     "action": "lower",
+     "level": "alert",
+     "rh": 56.477572869390684
+    },
+    {
+     "hour": "2026-11-22T19:00",
+     "zone": "RECEIVING",
+     "action": "close",
+     "level": "",
+     "rh": 48.029752564111995
+    },
+    {
+     "hour": "2026-11-22T21:00",
+     "zone": "DOCK",
+     "action": "close",
+     "level": "",
+     "rh": 49.94420005384707
+    },
+    {
+     "hour": "2026-11-23T17:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 52.53135534681614
+    },
+    {
+     "hour": "2026-11-23T19:00",
+     "zone": "DOCK",
+     "action": "close",
+     "level": "",
+     "rh": 43.09197370768538
+    },
+    {
+     "hour": "2026-11-25T19:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 61.01830273250973
+    },
+    {
+     "hour": "2026-11-25T20:00",
+     "zone": "DOCK",
+     "action": "raise",
+     "level": "critical",
+     "rh": 62.373526828815244
+    },
+    {
+     "hour": "2026-11-25T20:00",
+     "zone": "RECEIVING",
+     "action": "open",
+     "level": "alert",
+     "rh": 54.02122265916547
+    },
+    {
+     "hour": "2026-11-26T17:00",
+     "zone": "RECEIVING",
+     "action": "raise",
+     "level": "critical",
+     "rh": 64.03151463742093
+    },
+    {
+     "hour": "2026-11-26T17:00",
+     "zone": "STORAGE",
+     "action": "open",
+     "level": "alert",
+     "rh": 50.61616829032202
+    },
+    {
+     "hour": "2026-11-26T20:00",
+     "zone": "RECEIVING",
+     "action": "lower",
+     "level": "alert",
+     "rh": 59.039027369332686
+    },
+    {
+     "hour": "2026-11-26T20:00",
+     "zone": "STORAGE",
+     "action": "close",
+     "level": "",
+     "rh": 48.58234799072903
+    },
+    {
+     "hour": "2026-11-26T23:00",
+     "zone": "DOCK",
+     "action": "lower",
+     "level": "alert",
+     "rh": 51.079787874895636
+    },
+    {
+     "hour": "2026-11-27T00:00",
+     "zone": "RECEIVING",
+     "action": "close",
+     "level": "",
+     "rh": 46.70848281724775
+    },
+    {
+     "hour": "2026-11-27T01:00",
+     "zone": "DOCK",
+     "action": "close",
+     "level": "",
+     "rh": 46.93566247014932
+    }
+   ],
+   "final": [
+    {
+     "zone": "DOCK",
+     "status": "closed",
+     "level": "",
+     "issue_level": "alert"
+    },
+    {
+     "zone": "RECEIVING",
+     "status": "closed",
+     "level": "",
+     "issue_level": "alert"
+    },
+    {
+     "zone": "STORAGE",
+     "status": "closed",
+     "level": "",
+     "issue_level": "alert"
+    },
+    {
+     "zone": "PICKING",
+     "status": "none",
+     "level": "",
+     "issue_level": ""
+    }
+   ]
+  }
+ ]
+}
