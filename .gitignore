@@ -4,3 +4,6 @@ sco-ce-setup/
 __pycache__/
 .env
 build/
+
+# GSD generated snapshot of STATE.md/ROADMAP.md
+.planning/state.json
