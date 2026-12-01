@@ -51,4 +51,125 @@ Method TestModeReplayWhenUnset()
     }
 }
 
+/// Today 2026-11-26: the last sample is 2026-11-26T23:00 (cursor 167), nothing at cursor 168.
+Method TestReplayIndexToday()
+{
+    set h=..Recording()
+    quit:'$isobject(h)
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,167,"2026-11-26",.hour),1,"cursor 167 is inside Today 2026-11-26")
+    do $$$AssertEquals(hour,"2026-11-26T23:00","cursor 167 is 2026-11-26T23:00")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,168,"2026-11-26",.hour),0,"cursor 168 is after Today")
+    do $$$AssertEquals(hour,"","no hour after Today")
+}
+
+/// Today before the first recorded hour gives no sample at all.
+Method TestTodayBeforeStart()
+{
+    set h=..Recording()
+    quit:'$isobject(h)
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,0,"2026-11-19",.hour),0,"Today 2026-11-19 gives no sample at cursor 0")
+}
+
+/// Today after the file end stops at the last array element.
+Method TestTodayAfterEnd()
+{
+    set h=..Recording()
+    quit:'$isobject(h)
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,527,"2026-12-31",.hour),1,"cursor 527 is a sample")
+    do $$$AssertEquals(hour,"2026-12-11T23:00","cursor 527 is the last recorded hour")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,528,"2026-12-31",.hour),0,"cursor 528 is past the end")
+}
+
+Method TestValidToday()
+{
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ValidToday("2026-12-11"),1,"2026-12-11 is valid")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ValidToday("2026-13-01"),0,"2026-13-01 is invalid")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ValidToday("11/12/2026"),0,"11/12/2026 is invalid")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ValidToday(""),0,"empty is invalid")
+}
+
+/// Only http and https are accepted: no data and no exception for anything else.
+Method TestRejectsBadScheme()
+{
+    set sc=##class(BasketRisk.Humidity.Weather).Fetch("ftp://weather-mock:8080",40,-76,"BasketRisk.OpenMeteo",.h)
+    do $$$AssertTrue($$$ISERR(sc),"ftp scheme returns an error status")
+    do $$$AssertEquals($isobject(h),0,"no data for a bad scheme")
+}
+
+/// Nothing listens on port 9: an error status within the timeout, never an exception.
+Method TestUnreachableIsError()
+{
+    set sc=##class(BasketRisk.Humidity.Weather).Fetch("http://127.0.0.1:9",40,-76,"BasketRisk.OpenMeteo",.h)
+    do $$$AssertTrue($$$ISERR(sc),"unreachable host returns an error status")
+    do $$$AssertEquals($isobject(h),0,"no data when unreachable")
+}
+
+/// Each bad payload is an error status and no data.
+Method TestValidateRejects()
+{
+    set good={"hourly":{"time":["2026-11-20T00:00","2026-11-20T01:00"],"temperature_2m":[10,11],"dew_point_2m":[5,6]}}
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.Weather).Validate(good,.h),"a good payload validates")
+    do $$$AssertEquals($isobject(h),1,"a good payload returns the hourly object")
+
+    set bad={"hourly":{"time":["2026-11-20T00:00","2026-11-20T01:00"],"temperature_2m":[10,11],"dew_point_2m":[5,null]}}
+    do $$$AssertTrue($$$ISERR(##class(BasketRisk.Humidity.Weather).Validate(bad,.h)),"a null dew point is rejected")
+    do $$$AssertEquals($isobject(h),0,"no data for a null dew point")
+
+    set bad={"hourly":{"time":["2026-11-20T00:00","2026-11-20T01:00"],"temperature_2m":[10],"dew_point_2m":[5,6]}}
+    do $$$AssertTrue($$$ISERR(##class(BasketRisk.Humidity.Weather).Validate(bad,.h)),"unequal array lengths are rejected")
+
+    set bad={"hourly":{"time":["2026-11-20T00:00","2026-11-20T01:00"],"temperature_2m":[10,75],"dew_point_2m":[5,6]}}
+    do $$$AssertTrue($$$ISERR(##class(BasketRisk.Humidity.Weather).Validate(bad,.h)),"a temperature of 75 is rejected")
+
+    set bad={"hourly":{"time":["2026-11-20 00:00","2026-11-20T01:00"],"temperature_2m":[10,11],"dew_point_2m":[5,6]}}
+    do $$$AssertTrue($$$ISERR(##class(BasketRisk.Humidity.Weather).Validate(bad,.h)),"an hour with a space instead of T is rejected")
+
+    set bad={"hourly":{"time":[],"temperature_2m":[],"dew_point_2m":[]}}
+    do $$$AssertTrue($$$ISERR(##class(BasketRisk.Humidity.Weather).Validate(bad,.h)),"empty arrays are rejected")
+
+    set bad={"hourly":{"time":["2026-11-20T00:00"],"temperature_2m":["10"],"dew_point_2m":[5]}}
+    do $$$AssertTrue($$$ISERR(##class(BasketRisk.Humidity.Weather).Validate(bad,.h)),"a temperature given as text is rejected")
+
+    set bad={"daily":{}}
+    do $$$AssertTrue($$$ISERR(##class(BasketRisk.Humidity.Weather).Validate(bad,.h)),"a payload without hourly is rejected")
+}
+
+Method TestIndexOfAndCurrentHour()
+{
+    set h=..Recording()
+    quit:'$isobject(h)
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).IndexOf(h,"2026-11-21T03:00"),27,"IndexOf finds 2026-11-21T03:00 at 27")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).IndexOf(h,"2027-01-01T00:00"),-1,"IndexOf gives -1 for an absent hour")
+    do $$$AssertTrue(##class(BasketRisk.Humidity.Weather).CurrentHourUtc()?4N1"-"2N1"-"2N1"T"2N1":00","CurrentHourUtc matches YYYY-MM-DDTHH:00")
+}
+
+/// The client TLS config verifies the peer and Ensure() can run twice.
+Method TestSslConfigVerifiesPeer()
+{
+    do $$$AssertStatusOK(##class(BasketRisk.Setup.SSL).Ensure(),"Ensure creates the config")
+    do $$$AssertStatusOK(##class(BasketRisk.Setup.SSL).Ensure(),"Ensure is idempotent")
+    set found=..SslProps()
+    do $$$AssertEquals($listget(found,1),1,"the config can be read")
+    do $$$AssertEquals($listget(found,2),1,"peer verification is on")
+    do $$$AssertEquals($listget(found,3),0,"it is a client config")
+}
+
+/// $lb(readable, VerifyPeer, Type) of the config, read in %SYS (the assertions stay in the test namespace).
+ClassMethod SslProps() As %List
+{
+    new $namespace
+    set $namespace="%SYS"
+    set sc=##class(Security.SSLConfigs).Get("BasketRisk.OpenMeteo",.props)
+    quit $listbuild($$$ISOK(sc),$get(props("VerifyPeer")),$get(props("Type")))
+}
+
+/// The recorded file as a %DynamicObject "hourly" (the same shape Fetch returns).
+ClassMethod Recording() As %DynamicObject
+{
+    set file=##class(%Stream.FileCharacter).%New()
+    set sc=file.LinkToFile("/tmp/basketrisk-data/weather-replay.json")
+    quit:$$$ISERR(sc) ""
+    quit {}.%FromJSON(file).hourly
+}
+
 }
