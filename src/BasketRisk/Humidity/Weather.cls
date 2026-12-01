@@ -178,9 +178,28 @@ ClassMethod ReplayIndex(hourly As %DynamicObject, cursor As %Integer, today As %
     if (cursor'?1.N) quit 0
     if cursor>=hourly.time.%Size() quit 0
     set candidate=hourly.time.%Get(cursor)
-    if candidate]today_"T23:00" quit 0
+    if candidate](today_"T23:00") quit 0
     set hour=candidate
     quit 1
+}
+
+/// Array index of an hour text such as 2026-11-21T03:00, or -1 when it is absent.
+ClassMethod IndexOf(hourly As %DynamicObject, hour As %String) As %Integer
+{
+    if '$isobject($get(hourly)) quit -1
+    set time=hourly.time
+    if '$isobject(time) quit -1
+    for i=0:1:time.%Size()-1 {
+        if time.%Get(i)=$get(hour) return i
+    }
+    quit -1
+}
+
+/// The current UTC hour as YYYY-MM-DDTHH:00. Live mode uses the real clock (D-19).
+ClassMethod CurrentHourUtc() As %String
+{
+    set stamp=$ztimestamp
+    quit $zdate($piece(stamp,",",1),3)_"T"_$extract($ztime($piece(stamp,",",2),1),1,2)_":00"
 }
 
 /// Reads the hour, the temperature (C) and the dew point (C) at an array index.
