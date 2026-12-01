@@ -1,0 +1,20 @@
+# Compose override for Basket Risk Board: the weather source of the humidity pipeline.
+#
+#   docker compose -f sco-ce-setup/docker-compose.yml -f docker-compose.basketrisk.yml up -d
+#   (or: bash scripts/weather_up.sh)
+#
+# Relative paths below resolve against sco-ce-setup/ (the first -f file), hence ../data and ../scripts.
+#
+# BASKETRISK_WEATHER_URL empty (default) = replay from the weather-mock container.
+# BASKETRISK_WEATHER_URL=https://api.open-meteo.com = live Open-Meteo forecast (no API key).
+# weather-mock publishes no host port: it is reachable only inside the compose network.
+services:
+  sco:
+    environment:
+      - BASKETRISK_WEATHER_URL=${BASKETRISK_WEATHER_URL:-}
+  weather-mock:
+    image: python:3.12-alpine
+    volumes:
+      - ../data:/data:ro
+      - ../scripts/weather_mock.py:/app/weather_mock.py:ro
+    command: ["python", "/app/weather_mock.py"]
