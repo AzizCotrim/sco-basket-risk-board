@@ -59,3 +59,9 @@ LOT=today
 - Coordinates (D-16, adjusted): `SC_Data.Location.latitude` and `longitude` are empty, so the coordinates are read from the `coordinates` column of the Active Warehouse row with bound SQL (RESEARCH Pitfall 2).
 - All issues closed at the default Today: at Today 2026-12-11 every humidity issue of the replay is closed (RESEARCH Open Question 3). To raise at the Phase 3 discuss.
 - Weather file: D-18 commits `data/weather-replay.json`, while brief section 3 item 8 says the own dataset is generated and not versioned. The author may want to confirm that the weather file is the exception.
+
+## Author approval: enable the BasketRisk hosts (02-08 Task 2)
+
+APPROVED_ENABLE_HOSTS=yes
+
+On 2026-12-01 the author (Aziz) answered "Approved" to the checkpoint "Aprovo habilitar os 3 hosts BasketRisk (Service, Process, Operation) na produção do SCO e rodar a verificação em execução (Task 3)?", given in the orchestrator session's question dialog. The three hosts BasketRisk.Humidity.Service, BasketRisk.Humidity.Process and BasketRisk.Issue.Operation may be enabled and Task 3 may run.
