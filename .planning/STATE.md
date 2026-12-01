@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: SCO Spike
 status: executing
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-12-01T00:13:04.321Z"
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-12-01T00:15:41.049Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 01 execution started
-state_head: 166b2d15ef10e9452dd2eb3c4932814bef6ee3fe
+state_head: 798130f0d19e766140a5472b400315a8f478d1b1
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 5
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-30)
 ## Current Position
 
 Phase: 01 (SCO Spike) — EXECUTING
-Plan: 3 of 5
+Plan: 4 of 5
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 01 execution started
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 |------|----------|-------|-------|
 | Phase 01 P01 | 21 min | 2 tasks | 1 files |
 | Phase 01 P02 | 30min | 3 tasks | 2 files |
+| Phase 01 P03 | 15min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -73,6 +74,8 @@ Recent decisions affecting current work:
 - [Phase 01]: Issue lifecycle: rung 1 (direct SC.Core.API ClassMethods with stubs) covers create/update/sync/close/reopen/delete; CreateIssue requires an existing impacted object
 - [Phase 01]: 01-02: no alert/critical mapping or impact-list storage chosen; recorded as evidence for Phase 2 and 3
 - [Phase 01]: 01-02: over-limit issue text is rejected (400, ERROR #9406), never truncated; CloseIssue with a comment over 512 chars returns success but leaves the issue open
+- [Phase 01]: 01-03: Embedded Python works in the SCO container (3.12.3); no ObjectScript fallback needed for the zone RH index
+- [Phase 01]: 01-03: BOM has 39 rows over 8 baskets and 16 components, no orphans; CONTEXT '8 x 16' is a wording slip
 
 ### Pending Todos
 
@@ -97,6 +100,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T00:13:04.283Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-12-01T00:15:41.008Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None
