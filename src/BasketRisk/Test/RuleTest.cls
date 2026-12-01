@@ -90,4 +90,96 @@ Method TestAnswerKeyZonesMatchLookup()
     do $$$AssertEquals(key.%Get("settings").%Get("grace"),##class(BasketRisk.Humidity.Rule).Grace(),"grace of the key equals Rule.Grace()")
 }
 
+/// Feeds a $listbuild of RH values through Evaluate for one zone, applying every desired level
+/// at once (as the Process does after the Operation answers OK), and returns the $listbuild of
+/// levels after each sample. The settings are arguments, exactly as in production.
+ClassMethod Feed(values As %List, alertTh As %Double, critTh As %Double, hours As %Integer, toClose As %Integer, grace As %String) As %List
+{
+    set (ha,hc,hb)=0,level="",out=""
+    for i=1:1:$listlength(values) {
+        set level=##class(BasketRisk.Humidity.Rule).Evaluate($listget(values,i),level,.ha,.hc,.hb,alertTh,critTh,hours,toClose,grace)
+        set out=out_$listbuild(level)
+    }
+    quit out
+}
+
+/// RH exactly at the threshold counts as at or above it; 49.99 does not.
+Method TestBoundaryInclusive()
+{
+    do $$$AssertEquals(..Feed($listbuild(49.99,50,50),50,60,2,2,"keep"),$listbuild("","","alert"),"49.99, 50.0, 50.0 gives none, none, alert")
+}
+
+/// A zone that jumps straight to the critical band opens directly at critical.
+Method TestDirectCritical()
+{
+    do $$$AssertEquals(..Feed($listbuild(45,61,62),50,60,2,2,"keep"),$listbuild("","","critical"),"45, 61, 62 gives none, none, critical")
+}
+
+/// Critical lowers to alert as soon as the critical streak breaks while RH stays at or above 50.
+Method TestCriticalLowersToAlert()
+{
+    do $$$AssertEquals(..Feed($listbuild(61,61,55),50,60,2,2,"keep"),$listbuild("","critical","alert"),"61, 61, 55 gives none, critical, alert")
+}
+
+/// An alert closes at the second hour below the alert threshold.
+Method TestCloseAfterHoursBelow()
+{
+    do $$$AssertEquals(..Feed($listbuild(52,52,49,49),50,60,2,2,"keep"),$listbuild("","alert","alert",""),"52, 52, 49, 49 gives none, alert, alert, none")
+}
+
+/// One hour back at or above 50 resets the below-50 streak.
+Method TestBelowStreakResets()
+{
+    do $$$AssertEquals(..Feed($listbuild(52,52,49,52,49,49),50,60,2,2,"keep"),$listbuild("","alert","alert","alert","alert",""),"52, 52, 49, 52, 49, 49 stays alert until the last value")
+}
+
+/// During the close wait the level follows the grace mode. The recorded class answer is keep
+/// (02-NOTES.md, GRACE=keep); both modes are asserted through the argument.
+Method TestGraceLevel()
+{
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Rule).Grace(),"keep","the class records the author's GRACE=keep answer")
+    do $$$AssertEquals(..Feed($listbuild(61,61,45),50,60,2,2,"keep"),$listbuild("","critical","critical"),"grace keep: critical stays critical at 45")
+    do $$$AssertEquals(..Feed($listbuild(61,61,45),50,60,2,2,"alert"),$listbuild("","critical","alert"),"grace alert: critical drops to alert at 45")
+}
+
+/// After a close the same zone opens again and Action says open.
+Method TestReopenIsOpen()
+{
+    do $$$AssertEquals(..Feed($listbuild(52,52,49,49,51,51),50,60,2,2,"keep"),$listbuild("","alert","alert","","","alert"),"after a close, 51, 51 gives alert")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Rule).Action("","alert"),"open","Action(none, alert) is open")
+}
+
+/// The number of consecutive hours is an argument.
+Method TestHoursAdjustable()
+{
+    do $$$AssertEquals(..Feed($listbuild(51,51,51),50,60,3,2,"keep"),$listbuild("","","alert"),"hours 3: the third 51 gives alert")
+}
+
+/// The thresholds are arguments.
+Method TestThresholdsAreArguments()
+{
+    do $$$AssertEquals(..Feed($listbuild(54,54),55,60,2,2,"keep"),$listbuild("",""),"alertTh 55: RH 54 twice stays none")
+    do $$$AssertEquals(..Feed($listbuild(54,54),50,60,2,2,"keep"),$listbuild("","alert"),"alertTh 50: the same RH values give alert")
+    do $$$AssertEquals(..Feed($listbuild(61,61),50,65,2,2,"keep"),$listbuild("","alert"),"critTh 65: RH 61 twice gives alert, not critical")
+}
+
+/// The close time is an argument of its own.
+Method TestHoursToCloseAdjustable()
+{
+    do $$$AssertEquals(..Feed($listbuild(52,52,49,49,49),50,60,2,3,"keep"),$listbuild("","alert","alert","alert",""),"hoursToClose 3: closes at the third hour below 50")
+}
+
+/// The seven (applied, desired) pairs.
+Method TestActionTable()
+{
+    set rule="BasketRisk.Humidity.Rule"
+    do $$$AssertEquals($classmethod(rule,"Action","",""),"","none to none")
+    do $$$AssertEquals($classmethod(rule,"Action","","alert"),"open","none to alert")
+    do $$$AssertEquals($classmethod(rule,"Action","","critical"),"open","none to critical")
+    do $$$AssertEquals($classmethod(rule,"Action","alert","critical"),"raise","alert to critical")
+    do $$$AssertEquals($classmethod(rule,"Action","critical","alert"),"lower","critical to alert")
+    do $$$AssertEquals($classmethod(rule,"Action","alert",""),"close","alert to none")
+    do $$$AssertEquals($classmethod(rule,"Action","critical",""),"close","critical to none")
+}
+
 }
