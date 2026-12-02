@@ -15,6 +15,8 @@ ClassMethod Load(name As %String) As %DynamicObject
 
 /// Replays the recorded hours of every run of the answer key through Zones + Risk + Rule and
 /// compares every transition (hour, zone, action, level, RH within 1E-6) and the final state.
+/// Since plan 02-09 (G-02-2) it also tracks the zone's peak RH, peak hour and critical episode
+/// count with Rule.Track and compares them with peak_rh, peak_hour and critical_episodes.
 Method TestAnswerKeyReplay()
 {
     set key=..Load("humidity-expected.json")
@@ -30,9 +32,9 @@ Method TestAnswerKeyReplay()
     set runs=key.%Get("runs")
     for r=0:1:runs.%Size()-1 {
         set run=runs.%Get(r),today=run.%Get("today"),n=run.%Get("hours")
-        kill ha,hc,hb,applied,issueLevel,act
+        kill ha,hc,hb,applied,issueLevel,act,pk,ph,ep
         set cnt=0
-        for z=1:1:$listlength(zones) set (ha(z),hc(z),hb(z))=0,(applied(z),issueLevel(z))=""
+        for z=1:1:$listlength(zones) set (ha(z),hc(z),hb(z),ep(z))=0,(applied(z),issueLevel(z),pk(z),ph(z))=""
         for i=0:1:n-1 {
             for z=1:1:$listlength(zones) {
                 set zid=$listget(zones,z)
@@ -42,9 +44,13 @@ Method TestAnswerKeyReplay()
                 set a=ha(z),c=hc(z),b=hb(z)
                 set desired=##class(BasketRisk.Humidity.Rule).Evaluate(rh,applied(z),.a,.c,.b,alertTh,critTh,hours,toClose,grace)
                 set ha(z)=a,hc(z)=c,hb(z)=b
+                // Track runs before applied(z) moves: applied(z) is the previous rule level
+                set p=pk(z),h=ph(z),e=ep(z)
+                do ##class(BasketRisk.Humidity.Rule).Track(rh,times.%Get(i),applied(z),desired,.p,.h,.e)
+                set pk(z)=p,ph(z)=h,ep(z)=e
                 set action=##class(BasketRisk.Humidity.Rule).Action(applied(z),desired)
                 if action'="" {
-                    set cnt=cnt+1,act(cnt)=$listbuild(times.%Get(i),zid,action,desired,rh)
+                    set cnt=cnt+1,act(cnt)=$listbuild(times.%Get(i),zid,action,desired,rh,pk(z),ph(z),ep(z))
                     set applied(z)=desired
                     if desired'="" set issueLevel(z)=desired
                 }
@@ -61,13 +67,28 @@ Method TestAnswerKeyReplay()
             do $$$AssertEquals($listget(got,3),e.%Get("action"),tag_"action")
             do $$$AssertEquals($listget(got,4),e.%Get("level"),tag_"level")
             do $$$AssertTrue($zabs($listget(got,5)-e.%Get("rh"))<=0.000001,tag_"RH "_$listget(got,5)_" vs "_e.%Get("rh"))
+            do ..AssertPeak($listget(got,6),$listget(got,7),$listget(got,8),e,tag)
         }
         set final=run.%Get("final")
         for z=1:1:final.%Size() {
             set f=final.%Get(z-1)
             do $$$AssertEquals(applied(z),f.%Get("level"),"run "_today_" final level of "_f.%Get("zone"))
             do $$$AssertEquals(issueLevel(z),f.%Get("issue_level"),"run "_today_" final issue level of "_f.%Get("zone"))
+            do ..AssertPeak(pk(z),ph(z),ep(z),f,"run "_today_" final of "_f.%Get("zone")_": ")
         }
+    }
+}
+
+/// Compares a peak RH (within 1E-6, or both empty when the key has null), its hour and the
+/// critical episode count with the key entry (a transition or a final entry).
+Method AssertPeak(peakRh As %String, peakHour As %String, episodes As %Integer, entry As %DynamicObject, tag As %String)
+{
+    do $$$AssertEquals(episodes,entry.%Get("critical_episodes"),tag_"critical episodes")
+    do $$$AssertEquals(peakHour,entry.%Get("peak_hour"),tag_"peak hour")
+    if entry.%GetTypeOf("peak_rh")="null" {
+        do $$$AssertEquals(peakRh,"",tag_"no peak RH")
+    } else {
+        do $$$AssertTrue((peakRh'="")&&($zabs(peakRh-entry.%Get("peak_rh"))<=0.000001),tag_"peak RH "_peakRh_" vs "_entry.%Get("peak_rh"))
     }
 }
 
@@ -101,6 +122,52 @@ ClassMethod Feed(values As %List, alertTh As %Double, critTh As %Double, hours A
         set out=out_$listbuild(level)
     }
     quit out
+}
+
+/// Like Feed, but also runs Rule.Track on every sample (before the level moves, as the Process
+/// does) and returns $listbuild(peakRh, peakHour, episodes) after the last sample. The hour
+/// labels are h1, h2, ... so a test can name the hour of the peak.
+ClassMethod FeedTrack(values As %List, alertTh As %Double, critTh As %Double, hours As %Integer, toClose As %Integer, grace As %String) As %List
+{
+    set (ha,hc,hb,episodes)=0,(level,peakRh,peakHour)=""
+    for i=1:1:$listlength(values) {
+        set rh=$listget(values,i)
+        set new=##class(BasketRisk.Humidity.Rule).Evaluate(rh,level,.ha,.hc,.hb,alertTh,critTh,hours,toClose,grace)
+        do ##class(BasketRisk.Humidity.Rule).Track(rh,"h"_i,level,new,.peakRh,.peakHour,.episodes)
+        set level=new
+    }
+    quit $listbuild(peakRh,peakHour,episodes)
+}
+
+/// Two critical entries are two episodes; the peak is the first of two equal maxima (tie: the
+/// earlier hour stays). RH 61, 61, 55, 61, 61, 45, 45.
+Method TestEpisodesCountEntries()
+{
+    do $$$AssertEquals(..FeedTrack($listbuild(61,61,55,61,61,45,45),50,60,2,2,"keep"),$listbuild(61,"h2",2),"two episodes, peak 61 at h2")
+}
+
+/// A dip below critical during the close wait keeps the level (GRACE=keep): one episode.
+Method TestGraceKeepIsOneEpisode()
+{
+    do $$$AssertEquals(..FeedTrack($listbuild(61,61,45,61,61),50,60,2,2,"keep"),$listbuild(61,"h2",1),"one episode, the level stays critical through the dip")
+}
+
+/// A single hour at or above 60 that does not reach the N-hour rule is no episode and no peak.
+Method TestNoCriticalNoPeak()
+{
+    do $$$AssertEquals(..FeedTrack($listbuild(55,55,61,55),50,60,2,2,"keep"),$listbuild("","",0),"the 61 hour is at alert level: no episode, no peak")
+}
+
+/// Alert-level hours never count for the peak, even above the critical threshold.
+Method TestPeakIgnoresAlertLevelHours()
+{
+    do $$$AssertEquals(..FeedTrack($listbuild(61,61,55,65,55),50,60,2,2,"keep"),$listbuild(61,"h2",1),"the single 65 hour is at alert level, the peak stays 61 at h2")
+}
+
+/// Close and reopen do not reset peak and count (only the replay reset does, A5).
+Method TestPeakAndCountSurviveClose()
+{
+    do $$$AssertEquals(..FeedTrack($listbuild(61,61,45,45,51,51),50,60,2,2,"keep"),$listbuild(61,"h2",1),"after the close and the reopen: peak 61 at h2, 1 episode")
 }
 
 /// RH exactly at the threshold counts as at or above it; 49.99 does not.
