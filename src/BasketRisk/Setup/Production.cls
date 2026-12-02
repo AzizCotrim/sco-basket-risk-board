@@ -319,12 +319,46 @@ ClassMethod SslExists() As %Boolean
 }
 
 /// Prints the run state for 02-08: @@SOURCE, @@COMPLETE, @@MAP, @@ZONE, @@ISSUE, @@DUP, @@REQ,
-/// @@OTHER and @@REPORT-END. Bound SQL only; empty values print as "-".
+/// @@OTHER and @@REPORT-END. Bound SQL only; empty values print as "-". Since 02-10 every @@ZONE,
+/// @@ISSUE and @@REQ line ends with the zone's critical-level peak and the critical episode count
+/// (G-02-2): " peak=<RH>" (three decimals on @@ZONE and @@REQ, one decimal on @@ISSUE, "-" when the zone
+/// has no peak), " peakh=<hour>" ("-" when none) and " ce=<count>". @@ZONE reads ZoneState, @@REQ the
+/// persisted Issue.Request, @@ISSUE the issue's issueData (a key that is absent prints "-").
 ClassMethod Report() As %Status
 {
     set sc=..DoReport()
     if $$$ISERR(sc) do ..Out("@@REPORT-ERROR "_$system.Status.GetErrorText(sc))
     quit sc
+}
+
+/// " peak=<RH> peakh=<hour> ce=<count>" for a ZoneState or Request row: the RH with three decimals and the
+/// hour, "-" when empty, and the count (0 when empty).
+ClassMethod PeakTail(peak As %String, hour As %String, episodes As %String) As %String
+{
+    quit " peak="_..Dash($select(peak="":"",1:$justify(peak,0,3)))_" peakh="_..Dash(hour)_" ce="_+episodes
+}
+
+/// " peak=<RH> peakh=<hour> ce=<count>" read from an issue's issueData JSON: peakRh with one decimal,
+/// peakHour, criticalEpisodes; "-" for a key that is absent. The text is parsed as data, never executed;
+/// a value that cannot be parsed prints dashes and never stops the report.
+ClassMethod IssuePeakTail(data As %String) As %String
+{
+    set peak="-",hour="-",episodes="-"
+    try {
+        if $isobject(data) set data=data.Read(32000)
+        if data'="" {
+            set obj={}.%FromJSON(data)
+            set value=obj.%Get("peakRh")
+            if value'="" set peak=$justify(value,0,1)
+            set value=obj.%Get("peakHour")
+            if value'="" set hour=value
+            set value=obj.%Get("criticalEpisodes")
+            if value'="" set episodes=+value
+        }
+    } catch ex {
+        set peak="-",hour="-",episodes="-"
+    }
+    quit " peak="_peak_" peakh="_hour_" ce="_episodes
 }
 
 ClassMethod DoReport() As %Status
@@ -350,20 +384,20 @@ ClassMethod DoReport() As %Status
     do ..Out("@@MAP alert="_##class(BasketRisk.Issue.Operation).#ALERTSEVERITY_" critical="_##class(BasketRisk.Issue.Operation).#CRITICALSEVERITY)
 
     set stmt=##class(%SQL.Statement).%New()
-    set sc=stmt.%Prepare("SELECT ZoneId, ""Level"", AppliedLevel, HoursAlert, HoursCritical, HoursBelow, LastHour, LastRh, IssueUid FROM BasketRisk_Humidity.ZoneState ORDER BY ZoneId")
+    set sc=stmt.%Prepare("SELECT ZoneId, ""Level"", AppliedLevel, HoursAlert, HoursCritical, HoursBelow, LastHour, LastRh, IssueUid, PeakRh, PeakHour, CriticalEpisodes FROM BasketRisk_Humidity.ZoneState ORDER BY ZoneId")
     if $$$ISERR(sc) quit sc
     set rs=stmt.%Execute()
     while rs.%Next() {
         set rh=rs.%Get("LastRh")
-        do ..Out("@@ZONE "_rs.%Get("ZoneId")_" level="_..Dash(rs.%Get("Level"))_" applied="_..Dash(rs.%Get("AppliedLevel"))_" ha="_rs.%Get("HoursAlert")_" hc="_rs.%Get("HoursCritical")_" hb="_rs.%Get("HoursBelow")_" last="_..Dash(rs.%Get("LastHour"))_" rh="_..Dash($select(rh="":"",1:$justify(rh,0,3)))_" uid="_..Dash(rs.%Get("IssueUid")))
+        do ..Out("@@ZONE "_rs.%Get("ZoneId")_" level="_..Dash(rs.%Get("Level"))_" applied="_..Dash(rs.%Get("AppliedLevel"))_" ha="_rs.%Get("HoursAlert")_" hc="_rs.%Get("HoursCritical")_" hb="_rs.%Get("HoursBelow")_" last="_..Dash(rs.%Get("LastHour"))_" rh="_..Dash($select(rh="":"",1:$justify(rh,0,3)))_" uid="_..Dash(rs.%Get("IssueUid"))_..PeakTail(rs.%Get("PeakRh"),rs.%Get("PeakHour"),rs.%Get("CriticalEpisodes")))
     }
 
     set stmt=##class(%SQL.Statement).%New()
-    set sc=stmt.%Prepare("SELECT uid, issueRegion, status, severity, urgency, source, impactedObjectId FROM SC_Data.Issue WHERE uid %STARTSWITH ? ORDER BY uid")
+    set sc=stmt.%Prepare("SELECT uid, issueRegion, status, severity, urgency, source, impactedObjectId, issueData FROM SC_Data.Issue WHERE uid %STARTSWITH ? ORDER BY uid")
     if $$$ISERR(sc) quit sc
     set rs=stmt.%Execute(prefix)
     while rs.%Next() {
-        do ..Out("@@ISSUE "_rs.%Get("uid")_" region="_..Dash(rs.%Get("issueRegion"))_" status="_..Dash(rs.%Get("status"))_" severity="_..Dash(rs.%Get("severity"))_" urgency="_..Dash(rs.%Get("urgency"))_" source="_..Dash(rs.%Get("source"))_" lot="_..Dash(rs.%Get("impactedObjectId")))
+        do ..Out("@@ISSUE "_rs.%Get("uid")_" region="_..Dash(rs.%Get("issueRegion"))_" status="_..Dash(rs.%Get("status"))_" severity="_..Dash(rs.%Get("severity"))_" urgency="_..Dash(rs.%Get("urgency"))_" source="_..Dash(rs.%Get("source"))_" lot="_..Dash(rs.%Get("impactedObjectId"))_..IssuePeakTail(rs.%Get("issueData")))
     }
 
     set stmt=##class(%SQL.Statement).%New()
@@ -382,11 +416,11 @@ ClassMethod DoReport() As %Status
     set rs=stmt.%Execute("reset")
     if rs.%Next() set lastReset=+rs.%GetData(1)
     set stmt=##class(%SQL.Statement).%New()
-    set sc=stmt.%Prepare("SELECT ID, ZoneId, ""Action"", ""Level"", ""Hour"" FROM BasketRisk_Issue.Request WHERE ID > ? AND ""Action"" <> ? ORDER BY ID")
+    set sc=stmt.%Prepare("SELECT ID, ZoneId, ""Action"", ""Level"", ""Hour"", PeakRh, PeakHour, CriticalEpisodes FROM BasketRisk_Issue.Request WHERE ID > ? AND ""Action"" <> ? ORDER BY ID")
     if $$$ISERR(sc) quit sc
     set rs=stmt.%Execute(lastReset,"reset")
     while rs.%Next() {
-        do ..Out("@@REQ "_rs.%Get("ID")_" "_..Dash(rs.%Get("ZoneId"))_" "_..Dash(rs.%Get("Action"))_" "_..Dash(rs.%Get("Level"))_" "_..Dash(rs.%Get("Hour")))
+        do ..Out("@@REQ "_rs.%Get("ID")_" "_..Dash(rs.%Get("ZoneId"))_" "_..Dash(rs.%Get("Action"))_" "_..Dash(rs.%Get("Level"))_" "_..Dash(rs.%Get("Hour"))_..PeakTail(rs.%Get("PeakRh"),rs.%Get("PeakHour"),rs.%Get("CriticalEpisodes")))
     }
 
     set stmt=##class(%SQL.Statement).%New()

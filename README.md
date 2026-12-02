@@ -34,6 +34,8 @@ docker compose -f sco-ce-setup/docker-compose.yml -f docker-compose.basketrisk.y
 
 One SCO issue per warehouse zone (DOCK, RECEIVING, STORAGE, PICKING) that rises from alert (relative humidity of 50% or more) to critical (60% or more) when the humidity stays high, and closes when the zone normalises. The zone humidity index is computed in Embedded Python (`BasketRisk.Humidity.Risk`); the production is `BasketRisk.Humidity.Service` -> `BasketRisk.Humidity.Process` -> `BasketRisk.Issue.Operation`. Replay mode is the default.
 
+Each zone issue keeps, in its details (`issueData`), the highest estimated RH the zone reached while at critical level and its hour (`peakRh`, `peakHour`; absent when the zone never reached critical) and the number of critical episodes (`criticalEpisodes`) since the replay started. They stay on the issue after it is lowered to alert, closed or reopened, so a zone that was critical stays visible and repeated critical episodes can be investigated.
+
 ### Start
 
 ```bash
@@ -91,7 +93,7 @@ Both commands recreate the `sco` container while SCO data persists, and the Serv
 bash scripts/check_humidity.sh --today 2026-12-11 --wait 1200
 ```
 
-Compares the running production with the answer key `data/humidity-expected.json` (requests received, zone state, one issue per zone, status and severity) and prints `CHECK-HUMIDITY-OK` or the differences.
+Compares the running production with the answer key `data/humidity-expected.json` (requests received, zone state, one issue per zone, status and severity, and the peak RH, peak hour and critical episode count of every request, zone and issue) and prints `CHECK-HUMIDITY-OK` or the differences. `--report FILE` checks a saved `Report()` output instead of the running production.
 
 ### What the data is
 

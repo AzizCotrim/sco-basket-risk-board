@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
 # Compare the running humidity production with the answer key (data/humidity-expected.json).
 #
-#   bash scripts/check_humidity.sh --today 2026-12-11 [--wait SECONDS] [--other N]
+#   bash scripts/check_humidity.sh --today 2026-12-11 [--wait SECONDS] [--other N] [--report FILE]
 #
 #   --today D     the Today the Service is set to; must be a run in the answer key
 #   --wait S      poll Report() every 5 s until the replay has reached the last hour of Today
 #                 and two consecutive reports show the same requests, or S seconds elapsed
 #   --other N     the number of issues that are not ours; must still be N (they stay untouched)
+#   --report FILE check a saved Report() output instead of calling IRIS (not together with --wait)
 #
 # Checks: (a) the requests the Operation received since the last reset equal the key's transitions,
 # in order; (b) every zone's last hour, level and applied level; (c) one issue per zone with an event,
 # status and severity as the key's final state; (d) no region with two issues; (e) --other;
-# (f) the Service reads the replay source.
+# (f) the Service reads the replay source; (g) every request carries the key's critical_episodes,
+# peak_hour and peak_rh of its transition; (h) every zone's peak, peakh and ce equal the key's final
+# entry; (i) every issue's ce, peakh (the key's hour plus Z) and peak (within 0.05) equal the key's
+# final entry. A zone that never reached critical has peak=- and peakh=- and ce=0 (G-02-2).
 #
 # Output: the @@SOURCE line, then CHECK-HUMIDITY-OK today=<d> transitions=<n> issues=<n> (exit 0),
 # or CHECK-HUMIDITY-FAIL today=<d> and one DIFF line per mismatch (exit 1).
@@ -23,20 +27,24 @@ KEY=data/humidity-expected.json
 TODAY=""
 WAIT=0
 OTHER=""
+REPORT_FILE=""
 
-usage() { echo "usage: $0 --today YYYY-MM-DD [--wait SECONDS] [--other N]" >&2; exit 2; }
+usage() { echo "usage: $0 --today YYYY-MM-DD [--wait SECONDS] [--other N] [--report FILE]" >&2; exit 2; }
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --today) [ "$#" -ge 2 ] || usage; TODAY="$2"; shift 2 ;;
     --wait)  [ "$#" -ge 2 ] || usage; WAIT="$2"; shift 2 ;;
     --other) [ "$#" -ge 2 ] || usage; OTHER="$2"; shift 2 ;;
+    --report) [ "$#" -ge 2 ] || usage; REPORT_FILE="$2"; shift 2 ;;
     *) usage ;;
   esac
 done
 [ -n "$TODAY" ] || usage
 case "$WAIT" in ''|*[!0-9]*) usage ;; esac
 if [ -n "$OTHER" ]; then case "$OTHER" in *[!0-9]*) usage ;; esac; fi
+if [ -n "$REPORT_FILE" ] && [ "$WAIT" -gt 0 ]; then echo "check_humidity: --report cannot be combined with --wait" >&2; usage; fi
+if [ -n "$REPORT_FILE" ] && [ ! -f "$REPORT_FILE" ]; then echo "check_humidity: report file $REPORT_FILE not found" >&2; exit 2; fi
 [ -f "$KEY" ] || { echo "check_humidity: $KEY not found" >&2; exit 2; }
 
 TMP=$(mktemp -d)
@@ -78,7 +86,7 @@ def clean(v):
 
 lines = open(report_path).read().splitlines()
 source = ""
-zones, issues, dups, reqs, mapping = {}, [], [], [], {}
+zones, issues, dups, reqs, req_fields, mapping = {}, [], [], [], [], {}
 other_n = None
 for ln in lines:
     p = ln.split(" ")
@@ -97,6 +105,7 @@ for ln in lines:
         dups.append((p[1], p[2]))
     elif tag == "@@REQ":
         reqs.append((p[2], p[3], clean(p[4]), p[5]))
+        req_fields.append(dict(x.split("=", 1) for x in p[6:] if "=" in x))
     elif tag == "@@OTHER":
         other_n = int(p[1])
 
@@ -118,6 +127,37 @@ if reqs != expected:
             if len([d for d in diffs if d.startswith("request ")]) >= 5:
                 break
 
+def peak_diffs(label, got, peak_rh, peak_hour, episodes, tol, hour_suffix=""):
+    """Mismatches of the peak=, peakh= and ce= fields of one report line against the key's values."""
+    out = []
+    ce = got.get("ce")
+    if ce is None or ce != str(episodes):
+        out.append("%s: ce %s expected %d" % (label, ce, episodes))
+    want_h = (peak_hour + hour_suffix) if peak_hour else "-"
+    if got.get("peakh") != want_h:
+        out.append("%s: peakh %s expected %s" % (label, got.get("peakh"), want_h))
+    pk = got.get("peak")
+    if peak_rh is None:
+        if pk != "-":
+            out.append("%s: peak %s expected - (no critical-level hour)" % (label, pk))
+    else:
+        try:
+            ok = pk is not None and pk != "-" and abs(float(pk) - peak_rh) <= tol
+        except ValueError:
+            ok = False
+        if not ok:
+            out.append("%s: peak %s expected %.1f" % (label, pk, peak_rh))
+    return out
+
+
+# (g) the peak fields of every request, same index in both lists
+req_diffs = []
+for i in range(min(len(reqs), len(expected))):
+    t = run["transitions"][i]
+    req_diffs += peak_diffs("request %d (%s %s)" % (i + 1, t["zone"], t["action"]), req_fields[i],
+                            t["peak_rh"], t["peak_hour"], t["critical_episodes"], 0.001)
+diffs += req_diffs[:5]
+
 wanted = {}
 for f in run["final"]:
     z = f["zone"]
@@ -131,6 +171,7 @@ for f in run["final"]:
             diffs.append("zone %s: level '%s' expected '%s'" % (z, clean(zs.get("level", "-")), f["level"]))
         if clean(zs.get("applied", "-")) != f["level"]:
             diffs.append("zone %s: applied '%s' expected '%s'" % (z, clean(zs.get("applied", "-")), f["level"]))
+        diffs += peak_diffs("zone %s" % z, zs, f["peak_rh"], f["peak_hour"], f["critical_episodes"], 0.001)
     if f["status"] != "none":
         wanted[z] = f
 
@@ -150,6 +191,7 @@ for z, f in wanted.items():
     sev = mapping.get(f["issue_level"])
     if sev is None or i.get("severity") != sev:
         diffs.append("issue %s: severity %s expected %s (%s)" % (z, i.get("severity"), sev, f["issue_level"]))
+    diffs += peak_diffs("issue %s" % z, i, f["peak_rh"], f["peak_hour"], f["critical_episodes"], 0.05, "Z")
 for z in by_region:
     if z not in wanted:
         diffs.append("issue region %s: %d issues, the key has none" % (z, len(by_region[z])))
@@ -173,6 +215,12 @@ PY
 compare today || exit 2
 
 REPORT="$TMP/report.txt"
+if [ -n "$REPORT_FILE" ]; then
+  sed -n 's/^\([A-Za-z0-9%]*>\)*\(@@.*\)$/\2/p' "$REPORT_FILE" > "$REPORT"
+  grep -q '^@@REPORT-END' "$REPORT" || { echo "check_humidity: report $REPORT_FILE incomplete (no @@REPORT-END)" >&2; exit 2; }
+  compare check "$REPORT"
+  exit $?
+fi
 if [ "$WAIT" -gt 0 ]; then
   deadline=$(( $(date +%s) + WAIT ))
   prev=""
