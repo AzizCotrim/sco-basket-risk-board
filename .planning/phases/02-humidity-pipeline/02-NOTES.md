@@ -153,3 +153,9 @@ On 2026-12-02 the author chose, after the read-only diagnosis (.planning/debug/h
 - Q1: Enable() saves the flags of the three hosts and calls Apply once (one UpdateProduction, 120 s).
 - Q2: Process.OnRequest's SendRequestSync to the Operation gets the same 30 s timeout (SYNC_TIMEOUT_SECONDS=30), with the same error handling as the Service.
 - Q3: plan 02-10 Task 3 changes CallInterval and Today with one SetSettings call, so the Service restarts once.
+
+## Author approval: restart the BasketRisk hosts (02-10 Task 2)
+
+APPROVED_RESTART_HOSTS=yes
+
+On 2026-12-02 the author (Aziz) answered "Approved" to the checkpoint "Aprovo reiniciar os 3 hosts BasketRisk e rodar os dois replays rápidos de verificação (Task 3 do 02-10)?", given in the orchestrator session's question dialog. Only the three hosts BasketRisk.Humidity.Service, BasketRisk.Humidity.Process and BasketRisk.Issue.Operation may be restarted (Enable 0 then 1, one SetSettings call, then SetSetting), and the two fast replays may run. No container recreate. Any @@APPLY-ERROR, @@ENABLE-ERROR or @@SETTINGS-ERROR stops the plan without a retry.
