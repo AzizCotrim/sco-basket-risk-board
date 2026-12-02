@@ -1,6 +1,9 @@
 /// State of one warehouse zone between hourly samples (D-22): one row per zone, queryable through
 /// the table BasketRisk_Humidity.ZoneState.
 ///
+/// Besides the counters it holds the zone's peak RH, the hour of that peak and its count of critical
+/// episodes since the replay reset (UAT gap G-02-2); a close does not clear them, only ResetState does.
+///
 /// Written only by BasketRisk.Humidity.Process (Step, MarkApplied, ResetState). Level is what the
 /// rule wants now; AppliedLevel is what SCO is known to show, moved only after the Operation answered
 /// OK, so a failed call is re-sent on the next hour (D-05).
@@ -35,6 +38,15 @@ Property Since As %String(MAXLEN = 16);
 
 /// Uid of the SCO issue the last applied change addressed.
 Property IssueUid As %String(MAXLEN = 256);
+
+/// Highest unrounded RH of a critical-level hour since the replay reset; empty when the zone never reached critical (G-02-2).
+Property PeakRh As %Double;
+
+/// Hour of PeakRh, for example 2026-11-26T17:00; empty when there is no peak (G-02-2).
+Property PeakHour As %String(MAXLEN = 16);
+
+/// Critical episodes since the replay reset (G-02-2).
+Property CriticalEpisodes As %Integer [ InitialExpression = 0 ];
 
 Index ZoneIdIdx On ZoneId [ Unique ];
 

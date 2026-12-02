@@ -12,6 +12,9 @@ Include Ensemble
 /// last hour changes nothing, so a live poll that sees the same hour twice counts it once
 /// (RESEARCH Pitfall 6).
 ///
+/// The zone's peak RH over critical-level hours, its hour and its count of critical episodes are kept
+/// in the ZoneState with Rule.Track and travel on the requests already sent (G-02-2).
+///
 /// Thresholds and durations are host settings, editable in the Portal without recompiling (D-23). The
 /// defaults are the author's decided values and no other (D-10, D-08).
 Class BasketRisk.Humidity.Process Extends Ens.BusinessProcess
@@ -84,6 +87,13 @@ ClassMethod Step(zoneId As %String, tZone As %Double, tdBase As %Double, factor 
     set old=state.Level
     set new=##class(BasketRisk.Humidity.Rule).Evaluate(rh,old,.ha,.hc,.hb,alertTh,critTh,hours,hoursToClose,##class(BasketRisk.Humidity.Rule).Grace())
     set state.HoursAlert=ha,state.HoursCritical=hc,state.HoursBelow=hb
+    // peak RH, its hour and the critical episode count; old is still the previous rule level (G-02-2).
+    // Risk.Rh returns a decimal-typed number but a saved %Double comes back as an IEEE double, so the
+    // same RH would compare as higher than the stored peak after a reload and move the tie's hour:
+    // Track gets $double(rh), the exact value that is stored.
+    set peakRh=state.PeakRh,peakHour=state.PeakHour,episodes=+state.CriticalEpisodes
+    do ##class(BasketRisk.Humidity.Rule).Track($double(rh),hour,old,new,.peakRh,.peakHour,.episodes)
+    set state.PeakRh=peakRh,state.PeakHour=peakHour,state.CriticalEpisodes=episodes
     if (old="")&&(new'="") set state.Since=hour
     set since=state.Since
     set state.LastHour=hour
@@ -100,6 +110,9 @@ ClassMethod Step(zoneId As %String, tZone As %Double, tdBase As %Double, factor 
         set request.Hour=hour
         set request.Since=since
         set request.AsOf=asOf
+        set request.PeakRh=peakRh
+        set request.PeakHour=peakHour
+        set request.CriticalEpisodes=episodes
     }
     quit state.%Save()
 }

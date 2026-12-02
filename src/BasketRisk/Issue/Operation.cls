@@ -7,6 +7,9 @@ Include Ensemble
 /// and the prefix itself must start with BasketRisk- and end with a hyphen (T-02-14).
 /// Severity and urgency come from the author's mapping in 02-NOTES.md (D-01): alert 2 / 2,
 /// critical 3 / 3, a higher number is worse in the Workbench.
+///
+/// issueData also carries criticalEpisodes (always), peakRh and peakHour (only once the zone reached
+/// critical): written on open, raise and lower, and merged in before the close (G-02-2, A1).
 Class BasketRisk.Issue.Operation Extends Ens.BusinessOperation
 {
 
@@ -137,8 +140,50 @@ ClassMethod Texts(req As BasketRisk.Issue.Request, Output description As %String
     do json.%Set("rh",rh,"number")
     set json.since=since_"Z"
     set json.hour=req.Hour_"Z"
+    do ..PeakFields(req,json)
     set data=json.%ToJSON()
     if $length(data)>512 set data=""
+}
+
+/// Sets criticalEpisodes (always), peakRh (one decimal, number) and peakHour (UTC hour with Z) in the
+/// issueData object. With no peak (the zone never reached critical) both peak keys are removed (G-02-2, A1).
+ClassMethod PeakFields(req As BasketRisk.Issue.Request, json As %DynamicObject)
+{
+    if req.PeakHour'="" {
+        do json.%Set("peakRh",$justify(req.PeakRh,0,1),"number")
+        set json.peakHour=req.PeakHour_"Z"
+    } else {
+        do json.%Remove("peakRh")
+        do json.%Remove("peakHour")
+    }
+    do json.%Set("criticalEpisodes",+req.CriticalEpisodes,"number")
+}
+
+/// The issueData JSON of an existing issue with the request's peak fields merged in, other keys
+/// untouched. The issue's issueData is parsed as data (never executed); when it is empty or does not
+/// parse, a fresh object with the zone is used. Returns "" when the result would exceed 512 characters.
+ClassMethod MergedData(issue As %DynamicObject, req As BasketRisk.Issue.Request) As %String
+{
+    set json=""
+    try {
+        set type=issue.%GetTypeOf("issueData")
+        if type="object" {
+            set json=issue.%Get("issueData")
+        } elseif type="string" {
+            set text=issue.%Get("issueData")
+            if text'="" set json={}.%FromJSON(text)
+        }
+    } catch ex {
+        set json=""
+    }
+    if '$isobject(json)||('json.%IsA("%Library.DynamicObject")) {
+        set json={}
+        set json.zone=req.ZoneId
+    }
+    do ..PeakFields(req,json)
+    set data=json.%ToJSON()
+    if $length(data)>512 quit ""
+    quit data
 }
 
 /// open, raise, lower: create the issue, or update the one that exists (reopening it when it is not open).
@@ -246,6 +291,19 @@ ClassMethod DoClose(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Re
     if issue.%Get("status")="closed" {
         set resp.Ok=1
         set resp.Message="already closed"
+        quit
+    }
+    // G-02-2: the final peak and count go into the issue before it closes, so a closed issue still shows them
+    set data=..MergedData(issue,req)
+    if data="" {
+        do ..Fail(resp,"issueData would be longer than 512 characters")
+        quit
+    }
+    set body={}
+    set body.issueData=data
+    set result=##class(BasketRisk.Issue.Api).Update(uid,body,.ucode)
+    if ucode'=200 {
+        do ..Fail(resp,"update of "_uid_" before the close answered "_ucode_" "_..MessageOf(result))
         quit
     }
     set comment=$extract("Zone "_req.ZoneId_" normalised at "_req.Hour_"Z, estimated RH "_$justify(+req.Rh,0,1)_"%",1,199)

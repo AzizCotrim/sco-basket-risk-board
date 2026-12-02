@@ -24,4 +24,13 @@ Property Since As %String(MAXLEN = 16);
 /// "Today" as yyyy-mm-dd: the reference date of the impacted lot rule.
 Property AsOf As %String(MAXLEN = 10);
 
+/// Highest unrounded RH of a critical-level hour of the zone as of this request's hour; empty when the zone never reached critical (G-02-2). The Operation writes it into issueData.
+Property PeakRh As %Double;
+
+/// Hour of PeakRh, same format as Hour; empty when there is no peak (G-02-2).
+Property PeakHour As %String(MAXLEN = 16);
+
+/// Critical episodes of the zone as of this request's hour (G-02-2). The Operation writes it into issueData.
+Property CriticalEpisodes As %Integer;
+
 }
