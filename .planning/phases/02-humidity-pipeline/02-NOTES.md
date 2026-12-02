@@ -159,3 +159,86 @@ On 2026-12-02 the author chose, after the read-only diagnosis (.planning/debug/h
 APPROVED_RESTART_HOSTS=yes
 
 On 2026-12-02 the author (Aziz) answered "Approved" to the checkpoint "Aprovo reiniciar os 3 hosts BasketRisk e rodar os dois replays rápidos de verificação (Task 3 do 02-10)?", given in the orchestrator session's question dialog. Only the three hosts BasketRisk.Humidity.Service, BasketRisk.Humidity.Process and BasketRisk.Issue.Operation may be restarted (Enable 0 then 1, one SetSettings call, then SetSetting), and the two fast replays may run. No container recreate. Any @@APPLY-ERROR, @@ENABLE-ERROR or @@SETTINGS-ERROR stops the plan without a retry.
+
+## Gap G-02-2 verification
+
+Run on 2026-12-02, 20:33 to 20:47 UTC, on the running production SC.Core.BP.SCDefaultProduction, by plan 02-10 Task 3, after the author's approval recorded above (commit 9171e4a).
+
+Health gate before the restart (20:33 to 20:34 UTC): container `healthy`; Status `@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`, three hosts `enabled=1 pool=1` with one job each; two Report readings 65 s apart showed the replay advancing (`last=2026-11-24T23:00` at 20:33:07, `last=2026-11-25T01:00` at 20:34:12, `@@COMPLETE 0`).
+
+Author's Task 2 answer, verbatim: "Approved" to "Aprovo reiniciar os 3 hosts BasketRisk e rodar os dois replays rápidos de verificação (Task 3 do 02-10)?" (recorded in the section "Author approval: restart the BasketRisk hosts (02-10 Task 2)").
+
+N0 = 0 (`@@OTHER 0` before the restart).
+
+Restart, `Enable(0)` then `Enable(1)`, then Status (one `@@APPLY-OK` each):
+
+```
+@@APPLY-OK
+@@APPLY-OK
+@@JOB BasketRisk.Issue.Operation enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Issue.Operation state=Alive
+@@JOB BasketRisk.Humidity.Process enabled=1 jobs=1 status=running detail=BasketRisk.Humidity.Process state=Alive
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=dequeuing detail=_SyncCall:11893 state=Alive
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
+
+One `SetSettings("BasketRisk.Humidity.Service", $lb($lb("Adapter","CallInterval",1),$lb("Host","Today","2026-11-26")))` call, then Status:
+
+```
+@@APPLY-OK
+@@SETTING BasketRisk.Humidity.Service Host Today=2026-11-26
+@@SETTING BasketRisk.Humidity.Service Adapter CallInterval=1
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=running detail=_SyncCall:11907 state=Alive
+@@JOBS-MISSING 0
+@@NEEDSUPDATE 0
+```
+
+Within 120 s the replay was back at the start and advancing (`last=2026-11-20T03:00`, then `2026-11-20T22:00` 21 s later).
+
+`bash scripts/check_humidity.sh --today 2026-11-26 --wait 600 --other 0`:
+
+```
+CHECK-HUMIDITY-OK today=2026-11-26 transitions=16 issues=3
+```
+
+`@@ISSUE` lines right after it (DOCK open at alert after two critical episodes, RECEIVING open at alert after one, STORAGE closed and never critical):
+
+```
+@@ISSUE BasketRisk-humidity-DOCK region=DOCK status=open severity=2 urgency=2 source=BasketRisk-humidity lot=dfed08d5-0030-47df-8786-98d6baad9e6b peak=81.7 peakh=2026-11-26T17:00Z ce=2
+@@ISSUE BasketRisk-humidity-RECEIVING region=RECEIVING status=open severity=2 urgency=2 source=BasketRisk-humidity lot=dfed08d5-0030-47df-8786-98d6baad9e6b peak=64.0 peakh=2026-11-26T17:00Z ce=1
+@@ISSUE BasketRisk-humidity-STORAGE region=STORAGE status=closed severity=2 urgency=2 source=BasketRisk-humidity lot=dfed08d5-0030-47df-8786-98d6baad9e6b peak=- peakh=- ce=0
+```
+
+`SetSetting("BasketRisk.Humidity.Service","Today","2026-12-11")` printed one `@@APPLY-OK`. Then `bash scripts/check_humidity.sh --today 2026-12-11 --wait 1200 --other 0`:
+
+```
+CHECK-HUMIDITY-OK today=2026-12-11 transitions=18 issues=3
+```
+
+`@@ISSUE` lines right after it (`@@COMPLETE 1`, all closed, still with peak and count):
+
+```
+@@ISSUE BasketRisk-humidity-DOCK region=DOCK status=closed severity=2 urgency=2 source=BasketRisk-humidity lot=d9abe5f0-6cc5-4c2d-afac-3991f6893ea7 peak=81.7 peakh=2026-11-26T17:00Z ce=2
+@@ISSUE BasketRisk-humidity-RECEIVING region=RECEIVING status=closed severity=2 urgency=2 source=BasketRisk-humidity lot=d9abe5f0-6cc5-4c2d-afac-3991f6893ea7 peak=64.0 peakh=2026-11-26T17:00Z ce=1
+@@ISSUE BasketRisk-humidity-STORAGE region=STORAGE status=closed severity=2 urgency=2 source=BasketRisk-humidity lot=d9abe5f0-6cc5-4c2d-afac-3991f6893ea7 peak=- peakh=- ce=0
+```
+
+Both checks ran with `--other 0`, so the count of issues that are not ours stayed at N0 = 0. The lot differs between the two runs because the impacted lot depends on Today (LOT=today).
+
+`SetSetting("BasketRisk.Humidity.Service","CallInterval",30,"Adapter")` printed one `@@APPLY-OK` (the Service restarted and the replay started again from 2026-11-20 at the normal pace; Today stays 2026-12-11). Final Status:
+
+```
+@@ITEM BasketRisk.Issue.Operation class=BasketRisk.Issue.Operation enabled=1 pool=1
+@@ITEM BasketRisk.Humidity.Process class=BasketRisk.Humidity.Process enabled=1 pool=1
+@@ITEM BasketRisk.Humidity.Service class=BasketRisk.Humidity.Service enabled=1 pool=1
+@@SETTING BasketRisk.Humidity.Service Host Today=2026-12-11
+@@SETTING BasketRisk.Humidity.Service Adapter CallInterval=30
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
+
+Not done in this run: the human look at the DETAILS pane in the Workbench (plan 02-10 Task 3 human-check), left to the author at the end of the phase.
+
+VERIFIED-G-02-2=1
