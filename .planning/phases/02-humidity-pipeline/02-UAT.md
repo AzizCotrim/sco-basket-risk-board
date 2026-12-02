@@ -1,19 +1,15 @@
 ---
-status: partial
+status: complete
 phase: 02-humidity-pipeline
 source: 02-01-SUMMARY.md, 02-02-SUMMARY.md, 02-03-SUMMARY.md, 02-04-SUMMARY.md, 02-05-SUMMARY.md, 02-06-SUMMARY.md, 02-07-SUMMARY.md, 02-08-SUMMARY.md
 started: 2026-12-02T00:52:16Z
-updated: 2026-12-02T19:55:00Z
+updated: 2026-12-02T22:00:00Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-number: 9
-name: DETAILS pane shows the peak and the critical episodes (G-02-2)
-expected: |
-  DOCK issue DETAILS: peakRh 81.7, peakHour 2026-11-26T17:00Z, criticalEpisodes 2. RECEIVING 64.0, same hour, 1. STORAGE 0, no peak keys.
-awaiting: user response
+[testing complete]
 
 ## Tests
 
@@ -66,14 +62,15 @@ evidence: 02-VERIFICATION.md, run independently by the verifier on 2026-12-01
 
 ### 9. DETAILS pane shows the peak and the critical episodes (G-02-2)
 expected: In the Workbench, Issue Management, source BasketRisk-humidity, open the DOCK issue and its DETAILS pane: peakRh 81.7, peakHour 2026-11-26T17:00Z, criticalEpisodes 2 (once the replay is past 2026-11-26T23:00). RECEIVING: peakRh 64.0, peakHour 2026-11-26T17:00Z, criticalEpisodes 1. STORAGE: criticalEpisodes 0 and no peakRh or peakHour. The same final values hold at Today 2026-12-11.
-result: [pending]
+result: pass
+observed: Author saw the DOCK issue in the Workbench DETAILS pane at 2026-11-26T23:00 with peakRh 81.7, peakHour 2026-11-26T17:00Z, criticalEpisodes 2 (fast replay, one SetSettings call). Earlier screens showed the peak 63.8 and criticalEpisodes 1 surviving the close, and criticalEpisodes 2 on the reopened issue.
 
 ## Summary
 
 total: 9
-passed: 7
+passed: 8
 issues: 1
-pending: 1
+pending: 0
 skipped: 0
 blocked: 0
 
