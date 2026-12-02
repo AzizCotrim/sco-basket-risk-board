@@ -195,6 +195,17 @@ Method TestPutSettingsRefusesBadInput()
     }
 }
 
+/// An item with no job counts 0 and leaves status, detail and state empty (read only, G-02-3).
+Method TestJobsUnknownItemIsZero()
+{
+    set status="x",detail="x",state="x"
+    set n=##class(BasketRisk.Setup.Production).Jobs("BasketRisk.Test.NoSuchItem",.status,.detail,.state)
+    do $$$AssertEquals(n,0,"an item without a job has 0 jobs")
+    do $$$AssertEquals(status,"","the status is empty")
+    do $$$AssertEquals(detail,"","the detail is empty")
+    do $$$AssertEquals(state,"","the state is empty")
+}
+
 /// The settings of an item as one string, to compare before and after.
 ClassMethod Snapshot(item As Ens.Config.Item) As %String
 {
