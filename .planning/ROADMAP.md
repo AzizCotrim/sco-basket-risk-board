@@ -74,7 +74,7 @@ Plans:
   3. The estimated in-zone RH is computed by `BasketRisk.Humidity.Risk` in Embedded Python from outside dew point, zone temperature and zone draft factor, and identical inputs always give the same value
   4. An at-risk zone has exactly one SCO issue: its severity rises from alert to critical in that same issue (never a second issue for the zone), and it closes when the zone normalises
   5. "Today" defaults to 2026-12-11 and can be changed by configuration, and the pipeline evaluates the weather relative to it
-**Plans**: 7/8 plans executed in 4 waves
+**Plans**: 8/8 plans executed in 4 waves
 
 Plans:
 **Wave 1**
@@ -91,7 +91,7 @@ Plans:
 - [x] 02-07-PLAN.md — Service, Process, ZoneState and idempotent installer; offline end-to-end chain; three hosts added disabled (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 02-08-PLAN.md — check script and README section; author approves enabling; replays to 2026-11-26 and 2026-12-11 match the answer key; live switch and back (wave 4, checkpoint)
+- [x] 02-08-PLAN.md — check script and README section; author approves enabling; replays to 2026-11-26 and 2026-12-11 match the answer key; live switch and back (wave 4, checkpoint)
 **Notes**:
   - Decisions to carry into this phase's discuss (from the brief, section 5): 1 (humidity rule), 4 (issue design), 5 (weather source), 6 ("today"). Decision 2 (soft-product list) is already fixed in the brief and is applied in Phase 3.
   - Pending from the author: the "time below the limit" that closes an issue (ISS-04). Never invent it.
@@ -182,7 +182,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
-| 2. Humidity Pipeline | 7/8 | In Progress | - |
+| 2. Humidity Pipeline | 8/8 | In Progress | - |
 | 3. Zones and Impact | 0/0 | Not started | - |
 | 4. Lot API | 0/0 | Not started | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
