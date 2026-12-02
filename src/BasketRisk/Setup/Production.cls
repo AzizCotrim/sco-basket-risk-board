@@ -251,14 +251,37 @@ ClassMethod Dash(value As %String) As %String
     quit $select(value="":"-",1:value)
 }
 
-/// Prints the production state for 02-08, one line each: @@ITEMS, @@ITEM, @@SETTING, @@RUNNING,
-/// @@NEEDSUPDATE, @@SSL.
+/// The number of running jobs of a config item, and the status, detail and state of the first one ("" when
+/// there is none). Read only: the Ens.Job Enumerate class query. Returns -1 when the query cannot be
+/// prepared or run. Lets Status show a host that is enabled without a job (G-02-3).
+ClassMethod Jobs(item As %String, Output status As %String, Output detail As %String, Output state As %String) As %Integer
+{
+    set status="",detail="",state=""
+    set stmt=##class(%SQL.Statement).%New()
+    set sc=stmt.%PrepareClassQuery("Ens.Job","Enumerate")
+    if $$$ISERR(sc) quit -1
+    set rs=stmt.%Execute()
+    if '$isobject(rs) quit -1
+    set n=0
+    while rs.%Next(.sc) {
+        if rs.%Get("ConfigName")'=item continue
+        set n=n+1
+        if n=1 set status=rs.%Get("Status"),detail=rs.%Get("Detail"),state=rs.%Get("State")
+    }
+    if $$$ISERR(sc) quit -1
+    quit n
+}
+
+/// Prints the production state for 02-08, one line each: @@ITEMS, @@ITEM, @@SETTING and @@JOB per
+/// item, then @@JOBS-MISSING (enabled items without a job), @@RUNNING, @@NEEDSUPDATE (followed by
+/// @@NEEDSUPDATE-REASON when it is 1), @@SSL. Read only: no update, no enable, no setting change.
 ClassMethod Status() As %Status
 {
     set prod=##class(Ens.Config.Production).%OpenId(..#PRODUCTION)
     if '$isobject(prod) quit $$$ERROR($$$GeneralError,"Production "_..#PRODUCTION_" not found")
     do ..Out("@@ITEMS "_prod.Items.Count())
     set ours=..Items()
+    set missing=0
     for i=1:1:prod.Items.Count() {
         set item=prod.Items.GetAt(i)
         if '$listfind(ours,item.Name) continue
@@ -267,13 +290,24 @@ ClassMethod Status() As %Status
             set setting=item.Settings.GetAt(k)
             do ..Out("@@SETTING "_item.Name_" "_setting.Target_" "_setting.Name_"="_setting.Value)
         }
+        set jobs=..Jobs(item.Name,.status,.detail,.state)
+        do ..Out("@@JOB "_item.Name_" enabled="_+item.Enabled_" jobs="_jobs_" status="_..Word(status)_" detail="_..Word(detail)_" state="_..Word(state))
+        if item.Enabled&&(jobs<1) set missing=missing+1
     }
+    do ..Out("@@JOBS-MISSING "_missing)
     set running=..IsRunning()
     do ..Out("@@RUNNING "_+running)
     set needs=$select(running:+##class(Ens.Director).ProductionNeedsUpdate(.reason),1:0)
     do ..Out("@@NEEDSUPDATE "_needs)
+    if needs do ..Out("@@NEEDSUPDATE-REASON "_$translate($get(reason),$char(13,10),"  "))
     do ..Out("@@SSL "_..SslExists())
     quit $$$OK
+}
+
+/// One value of a Status line: "-" when empty, spaces turned into underscores.
+ClassMethod Word(value As %String) As %String
+{
+    quit $translate(..Dash(value)," ","_")
 }
 
 /// 1 when the client TLS configuration of the live path exists.
