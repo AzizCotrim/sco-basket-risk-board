@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Humidity Pipeline
 status: verifying
-stopped_at: Completed 02-09-PLAN.md
-last_updated: "2026-12-02T20:12:13.481Z"
+stopped_at: Completed 02-11-PLAN.md
+last_updated: "2026-12-02T20:26:26.220Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 02 execution started
-state_head: 223f7661476f54c701c4375c04607014050ea66e
+state_head: d636646385bc3ebb174018975bed6eb48e9cf3d1
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 16
-  completed_plans: 14
+  completed_plans: 15
   percent: 17
 ---
 
@@ -70,6 +70,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 02 P07 | 7min | 2 tasks | 7 files |
 | Phase 02 P08 | 35min | 3 tasks | 3 files |
 | Phase 02 P09 | 45min | 2 tasks | 9 files |
+| Phase 02 P11 | 70min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -100,6 +101,7 @@ Recent decisions affecting current work:
 - [Phase 02]: Service in-memory cursor and reset flag are reinitialised in OnInit: a host restart restarts the replay and the first sample carries Reset
 - [Phase 02]: 02-09: Process.Step passes $double(rh) to Rule.Track so a reloaded PeakRh compares equal to an identical RH (tie keeps the earliest hour)
 - [Phase 02]: 02-09: peak RH counts critical-level hours only and episodes follow the rule level (author-confirmed A2, A4); DOCK first peak shows 2026-11-22T08:00 on the tie
+- [Phase 02]: 02-11: SYNCTIMEOUT 30 and APPLYUPDATETIMEOUT 120 are the author's values; Enable keeps EnableConfigItem with doUpdate 0 and ends in one Apply (Q1 planner choice)
 
 ### Pending Todos
 
@@ -124,6 +126,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T20:12:13.363Z
-Stopped at: Completed 02-09-PLAN.md
+Last session: 2026-12-02T20:26:26.108Z
+Stopped at: Completed 02-11-PLAN.md
 Resume file: None
