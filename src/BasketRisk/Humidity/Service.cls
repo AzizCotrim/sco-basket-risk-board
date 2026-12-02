@@ -10,7 +10,9 @@ Include Ensemble
 /// (D-19, D-21).
 ///
 /// A failed fetch or a failed send is logged and changes nothing: the cursor stays and the next cycle
-/// retries (D-20). The cursor and the reset flag live in memory on purpose: a restart of this host
+/// retries (D-20). A send without an answer within SYNCTIMEOUT seconds counts as a failed send; the
+/// Process ignores the late duplicate hour (RESEARCH Pitfall 6) and Ensemble discards the late reply.
+/// The cursor and the reset flag live in memory on purpose: a restart of this host
 /// restarts the replay, and the first sample after the start carries Reset (D-21).
 Class BasketRisk.Humidity.Service Extends Ens.BusinessService
 {
@@ -18,6 +20,11 @@ Class BasketRisk.Humidity.Service Extends Ens.BusinessService
 Parameter ADAPTER = "Ens.InboundAdapter";
 
 Parameter SETTINGS = "Today:Basic,LivePollSeconds:Basic,SSLConfig:Basic,TargetConfigName:Basic";
+
+/// Seconds the Service waits for the Process to answer one sample. Author decision
+/// SYNC_TIMEOUT_SECONDS=30 (02-NOTES.md, G-02-3). A wait without a limit cannot be ended by a
+/// production update, which is how the replay froze on 2026-12-02.
+Parameter SYNCTIMEOUT = 30;
 
 /// "Today" as yyyy-mm-dd: the replay stops after 23:00 of this day (HUM-05).
 Property Today As %String [ InitialExpression = "2026-12-11" ];
@@ -111,7 +118,9 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
     set sample.Reset=..NeedsReset
     set sample.AsOf=asOf
     set sample.Mode=mode
-    set sc=..SendRequestSync(..TargetConfigName,sample,.resp)
+    kill resp
+    set sc=..SendRequestSync(..TargetConfigName,sample,.resp,..#SYNCTIMEOUT)
+    set sc=..Answered(sc,$get(resp),..TargetConfigName,..#SYNCTIMEOUT)
     if $$$ISERR(sc) {
         $$$LOGERROR("BasketRisk humidity send failed at "_hour_", the next cycle retries: "_$system.Status.GetErrorText(sc))
         quit $$$OK
@@ -124,6 +133,18 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         set ..LastLiveHour=hour
         set ..LastLiveCall=..Now()
     }
+    quit $$$OK
+}
+
+/// Turns the result of a SendRequestSync with a timeout into one status. Ensemble returns an OK
+/// status and no response when the timeout expires, so an OK status without a response object is
+/// reported as an error naming the target and the seconds waited; an error status is returned as it
+/// is. Pure: no globals, no SQL, no production calls. The Process uses it for its calls to the
+/// Operation too (G-02-3, Q2).
+ClassMethod Answered(sc As %Status, resp As %RegisteredObject, target As %String, timeout As %Integer) As %Status
+{
+    if $$$ISERR(sc) quit sc
+    if '$isobject($get(resp)) quit $$$ERROR($$$GeneralError,"no answer from "_target_" within "_timeout_" s")
     quit $$$OK
 }
 

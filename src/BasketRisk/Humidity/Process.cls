@@ -10,7 +10,8 @@ Include Ensemble
 /// only after the Operation answered OK. A failed call therefore leaves the applied level alone and the
 /// next hour sends the same action again (D-05, D-20). A sample whose hour is not later than the zone's
 /// last hour changes nothing, so a live poll that sees the same hour twice counts it once
-/// (RESEARCH Pitfall 6).
+/// (RESEARCH Pitfall 6). Each call to the Operation waits at most SYNCTIMEOUT seconds, and an
+/// unanswered call counts as a failed call.
 ///
 /// The zone's peak RH over critical-level hours, its hour and its count of critical episodes are kept
 /// in the ZoneState with Rule.Track and travel on the requests already sent (G-02-2).
@@ -21,6 +22,10 @@ Class BasketRisk.Humidity.Process Extends Ens.BusinessProcess
 {
 
 Parameter SETTINGS = "AlertThreshold:Basic,CriticalThreshold:Basic,ConsecutiveHours:Basic,HoursToClose:Basic,TargetConfigName:Basic";
+
+/// Seconds the Process waits for the Operation to answer one call (the reset and every action).
+/// Same value as the Service's wait: SYNC_TIMEOUT_SECONDS=30 (02-NOTES.md, author answer Q2, G-02-3).
+Parameter SYNCTIMEOUT = 30;
 
 /// Relative humidity in percent at or above which a zone is at alert.
 Property AlertThreshold As %Numeric [ InitialExpression = 50 ];
@@ -44,7 +49,9 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens
     if pRequest.Reset {
         set reset=##class(BasketRisk.Issue.Request).%New()
         set reset.Action="reset"
-        set sc=..SendRequestSync(..TargetConfigName,reset,.answer)
+        kill answer
+        set sc=..SendRequestSync(..TargetConfigName,reset,.answer,..#SYNCTIMEOUT)
+        set sc=##class(BasketRisk.Humidity.Service).Answered(sc,$get(answer),..TargetConfigName,..#SYNCTIMEOUT)
         if $$$ISERR(sc) quit sc
         if '$isobject(answer)||('answer.Ok) {
             quit $$$ERROR($$$GeneralError,"Issue reset failed: "_$select($isobject(answer):answer.Message,1:"no answer"))
@@ -62,7 +69,9 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens
             continue
         }
         if '$isobject(req) continue
-        set sc=..SendRequestSync(..TargetConfigName,req,.resp)
+        kill resp
+        set sc=..SendRequestSync(..TargetConfigName,req,.resp,..#SYNCTIMEOUT)
+        set sc=##class(BasketRisk.Humidity.Service).Answered(sc,$get(resp),..TargetConfigName,..#SYNCTIMEOUT)
         if $$$ISOK(sc),$isobject(resp),resp.Ok {
             set sc=..MarkApplied(zone,req.Level,resp.Uid)
             if $$$ISERR(sc) $$$LOGERROR("Zone "_zone_": could not save the applied level: "_$system.Status.GetErrorText(sc))
