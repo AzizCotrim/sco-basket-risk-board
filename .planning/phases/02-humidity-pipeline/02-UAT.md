@@ -3,13 +3,13 @@ status: partial
 phase: 02-humidity-pipeline
 source: 02-01-SUMMARY.md, 02-02-SUMMARY.md, 02-03-SUMMARY.md, 02-04-SUMMARY.md, 02-05-SUMMARY.md, 02-06-SUMMARY.md, 02-07-SUMMARY.md, 02-08-SUMMARY.md
 started: 2026-12-02T00:52:16Z
-updated: 2026-12-02T00:52:16Z
+updated: 2026-12-02T19:55:00Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-[testing complete, 1 gap open]
+[testing complete, 2 gaps open (G-02-2 from test 2, G-02-3 from debug humidity-replay-not-advancing)]
 awaiting: user response
 
 ## Tests
@@ -82,3 +82,19 @@ blocked: 0
   missing:
     - "Per the author's decision (2026-12-02): the zone issue keeps the peak (maximum RH and its hour) and a counter of critical episodes, in the same issue. An episode starts when the zone enters critical and ends when it leaves critical; leaving and entering again is a new episode. No hold period was chosen: the issue still lowers critical to alert as the rule says."
   author_decision: "mechanism = keep the peak in the issue; repetition = counter on the issue itself (no new issue per episode, ISS-01/ISS-02 unchanged)"
+
+- gap_id: G-02-3
+  truth: "Changing production settings never leaves the humidity Service stuck on a synchronous wait; Apply makes one update and the Service cannot wait forever"
+  status: failed
+  reason: "Debug session humidity-replay-not-advancing (2026-12-02, diagnose only): Service job 1755 was blocked forever in SendRequestSync without a timeout (Service.cls line 114) on msg 1957, queued to BasketRisk.Humidity.Process 5 ms after the Process job had been stopped by the UpdateProduction retry loop in BasketRisk.Setup.Production.Apply() and never restarted; Ensemble's queueRequestSync ignores the stop request, so every further stop failed with ErrJobNotStopped and the production stayed @@NEEDSUPDATE 1 with no Process or Operation job. Trigger: two back-to-back SetSetting calls restarted the Service twice within milliseconds; the stop that arrived during its first cycle was lost and the stop timeouts (10, 20, 30 s) were not longer than CallInterval 30 s, while a concurrent Ens.ScheduleHandler update raced the retry loop. The author recovered it with one UpdateProduction(60,0); the replay resumed without reset."
+  severity: major
+  test: "debug humidity-replay-not-advancing"
+  artifacts:
+    - src/BasketRisk/Humidity/Service.cls
+    - src/BasketRisk/Setup/Production.cls
+  missing:
+    - "Per the author's decision (2026-12-02, 02-NOTES.md 'Author decision: deadlock prevention'): the Service's SendRequestSync waits at most 30 s (SYNC_TIMEOUT_SECONDS=30) and a call with no answer goes through the existing error branch, which keeps the cursor (D-20)"
+    - "Production.Apply() makes one UpdateProduction call with a 120 s timeout (APPLY_UPDATE_TIMEOUT_SECONDS=120), no retry loop, and reports the Ensemble error (ErrJobNotStopped) instead of retrying; 120 s must stay above CallInterval 30 + weather HTTP 15 + sync 30 = 75 s"
+    - "Several settings can be changed with one save and one Apply, so the Service restarts once"
+    - "Status() shows whether each BasketRisk item has a running job"
+  author_decision: "SYNC_TIMEOUT_SECONDS=30, APPLY_UPDATE_TIMEOUT_SECONDS=120, single update without retry, batched settings, job visibility in Status (02-NOTES.md, 2026-12-02)"

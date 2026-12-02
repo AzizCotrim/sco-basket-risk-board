@@ -74,7 +74,7 @@ Plans:
   3. The estimated in-zone RH is computed by `BasketRisk.Humidity.Risk` in Embedded Python from outside dew point, zone temperature and zone draft factor, and identical inputs always give the same value
   4. An at-risk zone has exactly one SCO issue: its severity rises from alert to critical in that same issue (never a second issue for the zone), and it closes when the zone normalises
   5. "Today" defaults to 2026-12-11 and can be changed by configuration, and the pipeline evaluates the weather relative to it
-**Plans**: 8/10 plans executed (8 in 4 waves, plus 2 gap-closure plans for UAT gap G-02-2)
+**Plans**: 8/11 plans executed (8 in 4 waves, plus 3 gap-closure plans: 02-09 and 02-10 for UAT gap G-02-2, 02-11 for G-02-3)
 
 Plans:
 **Wave 1**
@@ -95,7 +95,10 @@ Plans:
 
 **Gap closure G-02-2** *(critical episodes stay visible: peak RH, its hour and a critical episode counter on the zone's one issue)*
 - [ ] 02-09-PLAN.md — answer key extended by the oracle first, Rule.Track, ZoneState/Request/Process/Operation write peak and count on open, raise, lower and close (gap wave 1)
-- [ ] 02-10-PLAN.md — Report and check_humidity.sh compare the new values; author approves host restart and fast replays; both Todays verified; Workbench look (gap wave 2, checkpoint)
+- [ ] 02-10-PLAN.md — Report and check_humidity.sh compare the new values; author approves host restart and fast replays; both Todays verified; Workbench look (gap wave 3, after 02-09 and 02-11, checkpoint)
+
+**Gap closure G-02-3** *(production deadlock seen 2026-12-02: the Service waited forever on the Process after the Apply retry loop stopped it)*
+- [ ] 02-11-PLAN.md — Service sync call with a 30 s timeout that keeps the hour on no answer; Apply makes one 120 s update and reports instead of retrying; SetSettings saves several settings with one Apply; Status shows a job line per BasketRisk host (gap wave 2, after 02-09)
 **Notes**:
   - Decisions to carry into this phase's discuss (from the brief, section 5): 1 (humidity rule), 4 (issue design), 5 (weather source), 6 ("today"). Decision 2 (soft-product list) is already fixed in the brief and is applied in Phase 3.
   - Pending from the author: the "time below the limit" that closes an issue (ISS-04). Never invent it.
