@@ -26,7 +26,7 @@ Basket Risk Board turns Sam's three problems (late suppliers, expiring stock, hu
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: SCO Spike** - Create, update and close an SCO issue and read lots and BOM from code; dataset loads with no column loss (12-02 to 12-03) (completed 2026-11-30)
-- [ ] **Phase 2: Humidity Pipeline** - Service → Process → Operation in replay mode, one SCO issue per zone, alert to critical (discuss 12-04 to 12-06, build 12-07 to 12-08)
+- [x] **Phase 2: Humidity Pipeline** - Service → Process → Operation in replay mode, one SCO issue per zone, alert to critical (discuss 12-04 to 12-06, build 12-07 to 12-08) (completed 2026-12-02)
 - [ ] **Phase 3: Zones and Impact** - Own zone and sensor dataset, lot → zone link, issue lists lots → baskets → open orders (12-09 to 12-10)
 - [ ] **Phase 4: Lot API** - `/lots/next` and `/baskets/{id}/packable` with the answer key for 10 lot queries (12-11 to 12-13)
 - [ ] **Phase 5: Monday Briefing** - `web/index.html` with 4 KPIs, cube + SCO KPI, each KPI pointing to affected baskets (12-12 to 12-13)
@@ -74,7 +74,7 @@ Plans:
   3. The estimated in-zone RH is computed by `BasketRisk.Humidity.Risk` in Embedded Python from outside dew point, zone temperature and zone draft factor, and identical inputs always give the same value
   4. An at-risk zone has exactly one SCO issue: its severity rises from alert to critical in that same issue (never a second issue for the zone), and it closes when the zone normalises
   5. "Today" defaults to 2026-12-11 and can be changed by configuration, and the pipeline evaluates the weather relative to it
-**Plans**: 11/11 plans executed (8 in 4 waves, plus 3 gap-closure plans: 02-09 and 02-10 for UAT gap G-02-2, 02-11 for G-02-3)
+**Plans**: 11/11 plans complete (8 in 4 waves, plus 3 gap-closure plans: 02-09 and 02-10 for UAT gap G-02-2, 02-11 for G-02-3)
 
 Plans:
 **Wave 1**
@@ -189,7 +189,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
-| 2. Humidity Pipeline | 11/11 | In Progress | - |
+| 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
 | 3. Zones and Impact | 0/0 | Not started | - |
 | 4. Lot API | 0/0 | Not started | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
