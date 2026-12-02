@@ -33,7 +33,7 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 - [x] **ISS-01**: `BasketRisk.Issue.Operation` opens one SCO issue per zone when that zone is at risk
 - [x] **ISS-02**: The issue severity rises in the same issue (alert → critical), never a second issue for the same zone
 - [ ] **ISS-03**: The issue lists exposed soft-product lots → baskets that depend on them (via BOM) → affected open sales orders
-- [x] **ISS-04**: The issue closes when the zone normalises (time below the limit: value to be defined by the author)
+- [x] **ISS-04**: The issue closes when the zone normalises (2 hours below the alert threshold, decided by the author; own setting "hours to close")
 
 ### Lot API
 

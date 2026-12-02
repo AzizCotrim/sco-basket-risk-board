@@ -18,7 +18,7 @@ created: "2026-12-01"
 | **Framework** | `%UnitTest` (IRIS) for classes; stdlib `unittest` for host scripts |
 | **Config file** | none — needs `^UnitTestRoot` pointing to a copied `src/` |
 | **Quick run command** | `bash scripts/run_tests.sh` (RiskTest + RuleTest, no production) |
-| **Full suite command** | `bash scripts/run_tests.sh && python3 -I -m unittest scripts/test_weather_data.py && bash scripts/check_humidity.sh` |
+| **Full suite command** | `bash scripts/run_tests.sh && python3 -I scripts/test_weather_data.py && bash scripts/check_humidity.sh` |
 | **Estimated runtime** | ~30 seconds (quick), replay check longer |
 
 ## Sampling Rate
@@ -34,7 +34,7 @@ created: "2026-12-01"
 |-------------|----------|-----------|-------------------|-------------|--------|
 | HUM-03 | `Rh` returns verified vectors, deterministic | unit | `scripts/run_tests.sh` (RiskTest) | ❌ W0 | ⬜ pending |
 | HUM-04 | Rule reproduces transition table (N=2, close=2) | unit | `scripts/run_tests.sh` (RuleTest) | ❌ W0 | ⬜ pending |
-| HUM-01 | Recorded file: 528 hours, no nulls | host unit | `python3 -I -m unittest scripts/test_weather_data.py` | ❌ W0 | ⬜ pending |
+| HUM-01 | Recorded file: 528 hours, no nulls | host unit | `python3 -I scripts/test_weather_data.py` | ❌ W0 | ⬜ pending |
 | HUM-02 | Live mode parses forecast; unset returns to replay | integration (manual-assisted) | see Manual-Only | — | ⬜ pending |
 | HUM-05 | `Today` setting cuts the replay | integration | `scripts/check_humidity.sh` | ❌ W0 | ⬜ pending |
 | ISS-01/02 | One issue per zone, never duplicated | SQL check | `scripts/check_humidity.sh` | ❌ W0 | ⬜ pending |
