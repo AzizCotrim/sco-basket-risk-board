@@ -98,7 +98,7 @@ Plans:
 - [ ] 02-10-PLAN.md — Report and check_humidity.sh compare the new values; author approves host restart and fast replays; both Todays verified; Workbench look (gap wave 3, after 02-09 and 02-11, checkpoint)
 
 **Gap closure G-02-3** *(production deadlock seen 2026-12-02: the Service waited forever on the Process after the Apply retry loop stopped it)*
-- [ ] 02-11-PLAN.md — Service sync call with a 30 s timeout that keeps the hour on no answer; Apply makes one 120 s update and reports instead of retrying; SetSettings saves several settings with one Apply; Status shows a job line per BasketRisk host (gap wave 2, after 02-09)
+- [ ] 02-11-PLAN.md — Service and Process sync calls with a 30 s timeout (no answer keeps the hour, the action stays unapplied); Apply makes one 120 s update and reports instead of retrying; Enable and SetSettings each end in that one Apply; Status shows a job line per BasketRisk host (gap wave 2, after 02-09)
 **Notes**:
   - Decisions to carry into this phase's discuss (from the brief, section 5): 1 (humidity rule), 4 (issue design), 5 (weather source), 6 ("today"). Decision 2 (soft-product list) is already fixed in the brief and is applied in Phase 3.
   - Pending from the author: the "time below the limit" that closes an issue (ISS-04). Never invent it.
