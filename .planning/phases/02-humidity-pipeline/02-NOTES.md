@@ -65,3 +65,64 @@ LOT=today
 APPROVED_ENABLE_HOSTS=yes
 
 On 2026-12-01 the author (Aziz) answered "Approved" to the checkpoint "Aprovo habilitar os 3 hosts BasketRisk (Service, Process, Operation) na produção do SCO e rodar a verificação em execução (Task 3)?", given in the orchestrator session's question dialog. The three hosts BasketRisk.Humidity.Service, BasketRisk.Humidity.Process and BasketRisk.Issue.Operation may be enabled and Task 3 may run.
+
+## Phase 2 verification
+
+Run on 2026-12-01 (local time -03:00) on the running production SC.Core.BP.SCDefaultProduction, after the author's approval above. Evidence is the raw output of `scripts/check_humidity.sh` and `BasketRisk.Setup.Production.Report()/Status()`.
+
+Baseline before enabling: `@@SOURCE -`, `@@OTHER 0`, no zones, no issues. N0=0.
+
+Enabled with `Enable(1)`: the three hosts `enabled=1 pool=1`, `@@RUNNING 1`, `@@NEEDSUPDATE 0`. Then CallInterval 1 and Today 2026-11-26 (HUM-05 cut).
+
+```
+@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=2026-11-26
+CHECK-HUMIDITY-OK today=2026-11-26 transitions=16 issues=3
+```
+
+Then Today 2026-12-11 (default):
+
+```
+@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=2026-12-11
+CHECK-HUMIDITY-OK today=2026-12-11 transitions=18 issues=3
+```
+
+Both checks ran with `--other 0`, so the count of issues that are not ours stayed at N0=0. CallInterval was then restored to 30.
+
+Live mode (`BASKETRISK_WEATHER_URL=https://api.open-meteo.com bash scripts/weather_up.sh`, `WEATHER-UP-OK mode=live hours=48`), read at 2026-12-02T00:xx UTC with no API key:
+
+```
+@@SOURCE BasketRisk weather source: mode=live host=api.open-meteo.com today=2026-12-11
+@@ZONE DOCK level=- applied=- ha=0 hc=0 hb=1 last=2026-12-02T00:00 rh=33.970 uid=-
+@@ZONE PICKING level=- applied=- ha=0 hc=0 hb=1 last=2026-12-02T00:00 rh=39.950 uid=-
+@@ZONE RECEIVING level=- applied=- ha=0 hc=0 hb=1 last=2026-12-02T00:00 rh=37.110 uid=-
+@@ZONE STORAGE level=- applied=- ha=0 hc=0 hb=1 last=2026-12-02T00:00 rh=38.566 uid=-
+@@OTHER 0
+```
+
+Back to replay (`bash scripts/weather_up.sh`, `WEATHER-UP-OK mode=replay hours=528`):
+
+```
+@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=2026-12-11
+@@ZONE DOCK level=- applied=- ha=0 hc=0 hb=1 last=2026-11-20T00:00 rh=46.936 uid=-
+@@ZONE PICKING level=- applied=- ha=0 hc=0 hb=1 last=2026-11-20T00:00 rh=41.522 uid=-
+@@ZONE RECEIVING level=- applied=- ha=0 hc=0 hb=1 last=2026-11-20T00:00 rh=45.261 uid=-
+@@ZONE STORAGE level=- applied=- ha=0 hc=0 hb=1 last=2026-11-20T00:00 rh=42.536 uid=-
+@@OTHER 0
+```
+
+The container's `BASKETRISK_WEATHER_URL` is empty again. Final Status (hosts stay enabled in replay mode at the decided settings, D-21):
+
+```
+@@ITEM BasketRisk.Issue.Operation class=BasketRisk.Issue.Operation enabled=1 pool=1
+@@ITEM BasketRisk.Humidity.Process class=BasketRisk.Humidity.Process enabled=1 pool=1
+@@ITEM BasketRisk.Humidity.Service class=BasketRisk.Humidity.Service enabled=1 pool=1
+@@SETTING BasketRisk.Humidity.Service Host Today=2026-12-11
+@@SETTING BasketRisk.Humidity.Service Adapter CallInterval=30
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
+
+Not done in this run: the human check in the Workbench (http://localhost:3000, Issue Management, filter source BasketRisk-humidity) with Today 2026-11-26. The script compared the read model only. The restart after each container recreate reset the replay, so right now the issues are the replay's first hours (none yet); the author can set Today 2026-11-26 and CallInterval 1 to look at the page.
+
+VERIFIED-LIVE=1
+VERIFIED-REPLAY=1
