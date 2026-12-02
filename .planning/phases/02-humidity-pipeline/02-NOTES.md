@@ -242,3 +242,9 @@ Both checks ran with `--other 0`, so the count of issues that are not ours staye
 Not done in this run: the human look at the DETAILS pane in the Workbench (plan 02-10 Task 3 human-check), left to the author at the end of the phase.
 
 VERIFIED-G-02-2=1
+
+## Author acceptance of documented limits (02-11 L1, L2, L7)
+
+ACCEPTED_LIMITS=L1,L2,L7
+
+On 2026-12-02 the author accepted limits L1, L2 and L7 of plan 02-11 as documented, without a controlled fault injection: L1 and L2 (no real SendRequestSync has reached its 30 s timeout; the stop arriving during the first cycle is only argued from the Ensemble source and the arithmetic bound) and L7 (while the Operation does not answer, the Process can hold about 150 s, above the 120 s update timeout; no value decided, risk accepted). L3-L6 stay as classified by the verifier. The Workbench DETAILS-pane check of the DOCK issue remains a human item for when the replay reaches the events.

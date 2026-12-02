@@ -74,7 +74,9 @@ blocked: 0
 
 - gap_id: G-02-2
   truth: "A zone that reached critical stays visibly critical for a while after it drops, and repeated critical episodes, even short ones, stay visible so the company can investigate them"
-  status: failed
+  status: resolved
+  resolved_by: 02-10-PLAN.md
+  resolved_at: 2026-12-02
   reason: "User reported: se da critico em algum momento, tem que ficar pelo menos para mostrar por um tempo, mesmo que seja por um breve periodo de tempo, porque se ficar critico varias vezes mesmo que por um curto periodo de tempo, isso deveria ser investigado pela empresa"
   severity: major
   test: 2
@@ -85,7 +87,10 @@ blocked: 0
 
 - gap_id: G-02-3
   truth: "Changing production settings never leaves the humidity Service stuck on a synchronous wait; Apply makes one update and the Service cannot wait forever"
-  status: failed
+  status: resolved
+  resolved_by: 02-11-PLAN.md
+  resolved_at: 2026-12-02
+  accepted_limits: L1, L2, L7 (author, 2026-12-02)
   reason: "Debug session humidity-replay-not-advancing (2026-12-02, diagnose only): Service job 1755 was blocked forever in SendRequestSync without a timeout (Service.cls line 114) on msg 1957, queued to BasketRisk.Humidity.Process 5 ms after the Process job had been stopped by the UpdateProduction retry loop in BasketRisk.Setup.Production.Apply() and never restarted; Ensemble's queueRequestSync ignores the stop request, so every further stop failed with ErrJobNotStopped and the production stayed @@NEEDSUPDATE 1 with no Process or Operation job. Trigger: two back-to-back SetSetting calls restarted the Service twice within milliseconds; the stop that arrived during its first cycle was lost and the stop timeouts (10, 20, 30 s) were not longer than CallInterval 30 s, while a concurrent Ens.ScheduleHandler update raced the retry loop. The author recovered it with one UpdateProduction(60,0); the replay resumed without reset."
   severity: major
   test: "debug humidity-replay-not-advancing"
