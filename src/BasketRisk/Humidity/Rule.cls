@@ -72,4 +72,24 @@ ClassMethod Action(applied As %String, desired As %String) As %String
     quit "lower"
 }
 
+/// Keeps the zone's peak RH, the hour of that peak and its count of critical episodes (UAT gap
+/// G-02-2; author decision of 2026-12-02 and confirmed A2, A4 in 02-NOTES.md). Call it once per
+/// hourly sample, after Evaluate, with old = the rule level before the sample and new = the level
+/// Evaluate returned (the same level the issue reflects once the Operation answered OK).
+/// The peak moves only on hours whose level is critical: peakRh and peakHour take rh and hour when
+/// peakHour is empty or rh is higher (on a tie the earlier hour stays). Alert-level hours never
+/// count, even at or above the critical threshold. An episode starts when new is critical and old
+/// is not (open at critical, or raise) and ends when the level leaves critical, so a level kept
+/// critical through the close wait is the same episode. peakRh and peakHour stay empty until the
+/// zone first reaches critical. Start all three at empty, empty and 0; an empty episodes counts as
+/// 0. Nothing here is a tunable: it only reads the levels Evaluate produced.
+ClassMethod Track(rh As %Double, hour As %String, old As %String, new As %String, ByRef peakRh As %Double, ByRef peakHour As %String, ByRef episodes As %Integer)
+{
+    quit:new'="critical"
+    if ($get(peakHour)="")||(rh>peakRh) {
+        set peakRh=rh,peakHour=hour
+    }
+    if old'="critical" set episodes=+$get(episodes)+1
+}
+
 }
