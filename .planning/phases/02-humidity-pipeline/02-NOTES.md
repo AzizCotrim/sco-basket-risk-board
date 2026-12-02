@@ -140,3 +140,10 @@ On 2026-12-02, after seeing the Workbench, the author said that a zone that reac
 - A2: the peak is computed over CRITICAL-level hours only (the maximum RH while the zone is at critical level, with its hour). A zone that never reached critical has no peak. This replaces the plan's earlier "alert or critical hours".
 - A4: an episode is counted on the rule level (2 consecutive hours at or above the critical threshold); a single hour at or above 60% is not an episode.
 - A3 and A5 were not questioned and stay as in the plan: the issue is rewritten only on state changes; only the replay reset clears the values, a close does not.
+
+## Author decision: deadlock prevention (debug session humidity-replay-not-advancing)
+
+SYNC_TIMEOUT_SECONDS=30
+APPLY_UPDATE_TIMEOUT_SECONDS=120
+
+On 2026-12-02 the author chose, after the read-only diagnosis (.planning/debug/humidity-replay-not-advancing.md): the Service's SendRequestSync gets a 30 s timeout (on timeout the existing error branch logs it and keeps the cursor, D-20); Production.Apply() makes ONE UpdateProduction call with a 120 s timeout and no retry loop (it must stay above CallInterval 30 + weather HTTP 15 + sync 30 = 75 s); several settings must be changeable with one save and one Apply so the Service restarts once; Status() must show whether each item has a running job. The stuck production was recovered by the author-approved Option A (single UpdateProduction(60,0)); the replay resumed without reset.
