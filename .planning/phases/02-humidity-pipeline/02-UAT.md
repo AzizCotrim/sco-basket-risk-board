@@ -1,0 +1,83 @@
+---
+status: partial
+phase: 02-humidity-pipeline
+source: 02-01-SUMMARY.md, 02-02-SUMMARY.md, 02-03-SUMMARY.md, 02-04-SUMMARY.md, 02-05-SUMMARY.md, 02-06-SUMMARY.md, 02-07-SUMMARY.md, 02-08-SUMMARY.md
+started: 2026-12-02T00:52:16Z
+updated: 2026-12-02T00:52:16Z
+---
+
+## Current Test
+<!-- OVERWRITE each test - shows where we are -->
+
+[testing complete, 1 gap open]
+awaiting: user response
+
+## Tests
+
+### 1. Author decisions recorded as decided
+expected: GRACE=keep, LOT=today (lot d9abe5f0-..., PART003), alert 2/2, critical 3/3, close time 2 hours, as the author answered on 2026-12-01
+result: pass
+
+### 2. Issues look right in the SCO Workbench (D-01)
+expected: In http://localhost:3000, Issue Management, source BasketRisk-humidity, there is one issue per zone with an event (DOCK and RECEIVING open, STORAGE closed, PICKING absent), with a description naming the zone and the RH. Nothing else changed.
+result: issue
+reported: "se da critico em algum momento, tem que ficar pelo menos para mostrar por um tempo, mesmo que seja por um breve periodo de tempo, porque se ficar critico varias vezes mesmo que por um curto periodo de tempo, isso deveria ser investigado pela empresa"
+severity: major
+observed: Layout matches (DOCK Open Medium, RECEIVING Open Medium, STORAGE Closed, PICKING none, 0 issues that are not ours, descriptions name zone and RH). But DOCK was critical at RH 63.8% on 2026-11-22T09:00 and is shown only as alert at 51.1% at the end of the replay: the critical state is overwritten when the issue is lowered, so nothing shows that it happened.
+
+### 3. Production state: hosts enabled in replay mode
+expected: The three BasketRisk hosts are enabled, source mode=replay host=weather-mock, CallInterval 30, Today 2026-12-11, BASKETRISK_WEATHER_URL empty, issues that are not ours = 0
+result: pass
+source: automated
+reverified: Status() and Report() read just now (enabled=1 pool=1, mode=replay host=weather-mock today=2026-12-11, CallInterval=30, @@OTHER 0, container variable empty)
+
+### 4. Weather recording and mock
+expected: 528 UTC hours 2026-11-20..2026-12-11, served by weather-mock; host unit tests pass
+result: pass
+source: automated
+reverified: python3 -I scripts/test_weather_data.py, 13 tests OK
+
+### 5. Answer key before the rule (D-25)
+expected: the answer key was committed before any IRIS rule code
+result: pass
+source: automated
+reverified: git history, d8e43de (answer key) precedes bbc92cb (Rule.cls)
+
+### 6. Replay matches the answer key on the running production
+expected: CHECK-HUMIDITY-OK for Today 2026-11-26 (16 transitions) and 2026-12-11 (18 transitions), 3 issues, 0 issues that are not ours
+result: pass
+source: recorded-evidence
+evidence: commit 9209519 and 02-NOTES.md, run by the 02-08 executor; not re-run now (needs hours of replay or a settings change)
+
+### 7. Live Open-Meteo without a key, and back to replay
+expected: BASKETRISK_WEATHER_URL=https://api.open-meteo.com gives mode=live, 48 hours, no key; unsetting it returns to replay from 2026-11-20
+result: pass
+source: recorded-evidence
+evidence: 02-NOTES.md VERIFIED-LIVE=1 VERIFIED-REPLAY=1; the return to replay was seen again just now, the live switch was not re-run
+
+### 8. Unit suites (Risk, Zones, Rule, Weather, Issue, Pipeline)
+expected: compile.sh with 0 errors and run_tests.sh All PASSED
+result: pass
+source: recorded-evidence
+evidence: 02-VERIFICATION.md, run independently by the verifier on 2026-12-01
+
+## Summary
+
+total: 8
+passed: 7
+issues: 1
+pending: 0
+skipped: 0
+blocked: 0
+
+## Gaps
+
+- gap_id: G-02-2
+  truth: "A zone that reached critical stays visibly critical for a while after it drops, and repeated critical episodes, even short ones, stay visible so the company can investigate them"
+  status: failed
+  reason: "User reported: se da critico em algum momento, tem que ficar pelo menos para mostrar por um tempo, mesmo que seja por um breve periodo de tempo, porque se ficar critico varias vezes mesmo que por um curto periodo de tempo, isso deveria ser investigado pela empresa"
+  severity: major
+  test: 2
+  artifacts: []
+  missing:
+    - "Author decision pending: how long a critical stays shown (hold period) and how repeated critical episodes are recorded. Not invented by the planner."
