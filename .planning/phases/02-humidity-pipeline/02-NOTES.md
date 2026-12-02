@@ -147,3 +147,9 @@ SYNC_TIMEOUT_SECONDS=30
 APPLY_UPDATE_TIMEOUT_SECONDS=120
 
 On 2026-12-02 the author chose, after the read-only diagnosis (.planning/debug/humidity-replay-not-advancing.md): the Service's SendRequestSync gets a 30 s timeout (on timeout the existing error branch logs it and keeps the cursor, D-20); Production.Apply() makes ONE UpdateProduction call with a 120 s timeout and no retry loop (it must stay above CallInterval 30 + weather HTTP 15 + sync 30 = 75 s); several settings must be changeable with one save and one Apply so the Service restarts once; Status() must show whether each item has a running job. The stuck production was recovered by the author-approved Option A (single UpdateProduction(60,0)); the replay resumed without reset.
+
+### Confirmed answers Q1-Q3 for plan 02-11 (author, 2026-12-02)
+
+- Q1: Enable() saves the flags of the three hosts and calls Apply once (one UpdateProduction, 120 s).
+- Q2: Process.OnRequest's SendRequestSync to the Operation gets the same 30 s timeout (SYNC_TIMEOUT_SECONDS=30), with the same error handling as the Service.
+- Q3: plan 02-10 Task 3 changes CallInterval and Today with one SetSettings call, so the Service restarts once.
