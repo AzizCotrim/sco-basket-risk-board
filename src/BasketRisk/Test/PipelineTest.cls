@@ -84,6 +84,44 @@ ClassMethod Rows(uid As %String, Output row) As %Integer
     quit n
 }
 
+/// issueData of one uid as a parsed dynamic object (empty string when there is no row or no JSON),
+/// and the status of the row in status (G-02-2).
+ClassMethod IssueData(uid As %String, Output status As %String) As %DynamicObject
+{
+    set status=""
+    set statement=##class(%SQL.Statement).%New()
+    set sc=statement.%Prepare("SELECT issueData, status FROM SC_Data.Issue WHERE uid = ?")
+    set rs=statement.%Execute(uid)
+    if 'rs.%Next() quit ""
+    set status=rs.%Get("status")
+    set text=rs.%Get("issueData")
+    if text="" quit ""
+    set object=""
+    try {
+        set object={}.%FromJSON(text)
+    } catch ex {
+        set object=""
+    }
+    quit object
+}
+
+/// Asserts the peak keys and the episode count in the issueData of one uid. peakRh "" means no
+/// peak: the keys peakRh and peakHour must be absent. RH is compared through $justify(value,0,1).
+Method AssertIssuePeak(uid As %String, peakRh As %String, peakHour As %String, episodes As %Integer, tag As %String)
+{
+    set data=..IssueData(uid,.status)
+    do $$$AssertTrue($isobject(data),tag_": issueData parses")
+    quit:'$isobject(data)
+    do $$$AssertEquals(data.%Get("criticalEpisodes"),episodes,tag_": criticalEpisodes")
+    if peakRh="" {
+        do $$$AssertEquals(data.%IsDefined("peakRh"),0,tag_": no peakRh key")
+        do $$$AssertEquals(data.%IsDefined("peakHour"),0,tag_": no peakHour key")
+    } else {
+        do $$$AssertEquals($justify(data.%Get("peakRh"),0,1),peakRh,tag_": peakRh")
+        do $$$AssertEquals(data.%Get("peakHour"),peakHour,tag_": peakHour")
+    }
+}
+
 /// The first DOCK transition of the run for today = 2026-12-11 in the answer key, as $listbuild(hour, action, level).
 ClassMethod FirstDockTransition() As %List
 {
@@ -194,6 +232,71 @@ Method TestFailedApplyIsRetried()
     do ##class(BasketRisk.Humidity.Process).MarkApplied(..#ZONE,again.Level,"x")
     do ..Step("2030-01-01T03:00",6,.after)
     do $$$AssertEquals($isobject(after),0,"nothing to send once applied")
+}
+
+/// The peak and the critical episode count follow the critical-level hours, reach the zone's one
+/// issue on open, raise and lower, are written before the close and survive the reopen (G-02-2).
+/// Hours 0 to 10 with dew points 6, 6, 7, 7, 6, 7, 7, 3, 3, 6, 6 (DOCK inputs).
+Method TestPeakAndEpisodesReachTheIssue()
+{
+    set uid=..#PREFIX_..#ZONE
+    set dews=$listbuild(6,6,7,7,6,7,7,3,3,6,6)
+    set actions=$listbuild("none","open","none","raise","lower","none","raise","none","close","none","open")
+    set peakHour="2030-01-01T03:00Z"
+    for i=1:1:11 {
+        set hour="2030-01-01T"_$extract(100+i-1,2,3)_":00"
+        set got=..Feed(hour,$list(dews,i),.resp)
+        do $$$AssertEquals(got,$list(actions,i),"hour "_(i-1)_" action")
+        if got'="none" do $$$AssertEquals(resp.Ok,1,"hour "_(i-1)_" Ok: "_resp.Message)
+        if i=2 {
+            do ..AssertIssuePeak(uid,"","",0,"after the open")
+            set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+            do $$$AssertEquals(state.PeakRh,"","no peak RH in the state after the open")
+            do $$$AssertEquals(state.PeakHour,"","no peak hour in the state after the open")
+        } elseif (i=4)||(i=5) {
+            do ..AssertIssuePeak(uid,"61.0",peakHour,1,"after hour "_(i-1))
+        } elseif i=7 {
+            do ..AssertIssuePeak(uid,"61.0",peakHour,2,"after the second raise")
+        } elseif i=9 {
+            do ..AssertIssuePeak(uid,"61.0",peakHour,2,"after the close")
+            set data=..IssueData(uid,.status)
+            do $$$AssertEquals(status,"closed","the issue is closed")
+            for key="zone","level","rh","since","hour" do $$$AssertEquals(data.%IsDefined(key),1,"the closed issue keeps issueData."_key)
+            set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+            do $$$AssertEquals(state.AppliedLevel,"","the applied level is empty after the close")
+            do $$$AssertEquals(state.CriticalEpisodes,2,"the state keeps 2 episodes after the close")
+            do $$$AssertEquals(state.PeakHour,"2030-01-01T03:00","the state keeps the peak hour after the close")
+        } elseif i=11 {
+            do $$$AssertEquals(..Rows(uid,.r),1,"one row for the uid after the reopen")
+            do $$$AssertEquals(r("status"),"open","the same issue is open again")
+            do ..AssertIssuePeak(uid,"61.0",peakHour,2,"after the reopen")
+        }
+    }
+}
+
+/// The same hour sent twice neither counts a second episode nor moves the peak.
+Method TestRepeatedHourDoesNotCountTwice()
+{
+    do ..Step("2030-01-01T00:00",7,.request)
+    do ..Step("2030-01-01T01:00",7,.request)
+    do $$$AssertTrue($isobject(request),"the second hot hour opens at critical")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.CriticalEpisodes,1,"one episode")
+    do $$$AssertEquals(state.PeakHour,"2030-01-01T01:00","the peak is at the second hour")
+    do $$$AssertEquals($isobject(request)&&(request.CriticalEpisodes=1)&&(request.PeakHour="2030-01-01T01:00"),1,"the request carries the count and the peak hour")
+    do ..Step("2030-01-01T01:00",7,.again)
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.CriticalEpisodes,1,"the repeated hour does not count again")
+    do $$$AssertEquals(state.PeakHour,"2030-01-01T01:00","the repeated hour does not move the peak")
+}
+
+/// After Clean the zone starts without a peak and with no episode, as after the replay reset.
+Method TestFreshStateHasNoPeak()
+{
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.CriticalEpisodes,0,"no episode on a fresh state")
+    do $$$AssertEquals(state.PeakHour,"","no peak hour on a fresh state")
+    do $$$AssertEquals(state.PeakRh,"","no peak RH on a fresh state")
 }
 
 }
