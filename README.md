@@ -68,6 +68,14 @@ bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).SetSetting("Basket
 
 Set it back to 30 the same way.
 
+Several settings of one host change at once, with one save and one restart of the Service, through `SetSettings` and a list of `$lb(target, name, value)`, for example:
+
+```bash
+bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).SetSettings("BasketRisk.Humidity.Service",$lb($lb("Adapter","CallInterval",1),$lb("Host","Today","2026-11-26")))'
+```
+
+The update prints `@@APPLY-OK`, or `@@APPLY-ERROR` with the Ensemble error text and the pending reason, and is not retried.
+
 ### Replay and live
 
 ```bash

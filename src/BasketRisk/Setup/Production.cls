@@ -15,6 +15,12 @@ Parameter PRODUCTION = "SC.Core.BP.SCDefaultProduction";
 /// Client TLS configuration of the live weather path (BasketRisk.Setup.SSL).
 Parameter SSLNAME = "BasketRisk.OpenMeteo";
 
+/// Seconds the one production update of Apply may take. Author decision APPLY_UPDATE_TIMEOUT_SECONDS=120
+/// (02-NOTES.md, G-02-3). It must stay above one full Service cycle, CallInterval 30 + Weather TIMEOUT 15
+/// + Service SYNCTIMEOUT 30 = 75 s, so a stop request that reaches the Service during a cycle is still
+/// pending when the Service next checks it (ProductionTest.TestApplyTimeoutAboveOneCycle).
+Parameter APPLYUPDATETIMEOUT = 120;
+
 /// Our three hosts, in the order they are enabled (Operation first, Service last).
 ClassMethod Items() As %List
 {
@@ -105,63 +111,132 @@ ClassMethod IsRunning() As %Boolean
     quit +running&&($get(current)=..#PRODUCTION)
 }
 
-/// Reconciles the running production with the saved configuration: UpdateProduction, then longer
-/// waits up to five times while it still reports a pending update. Does nothing when the production
-/// is not running.
+/// Reconciles the running production with the saved configuration: ONE update call of
+/// APPLYUPDATETIMEOUT seconds and no retry (G-02-3). It does nothing when the production is not
+/// running. It prints one line, @@APPLY-OK or @@APPLY-ERROR with the Ensemble error text and the pending
+/// reason, because callers run it through do in scripts/iris.sh, which drops the returned status.
 ClassMethod Apply() As %Status
 {
     if '..IsRunning() quit $$$OK
-    set sc=##class(Ens.Director).UpdateProduction(10,0)
-    set tries=0
-    while ##class(Ens.Director).ProductionNeedsUpdate(.reason) {
-        set tries=tries+1
-        if tries>5 quit
-        set sc=##class(Ens.Director).UpdateProduction(10+(10*tries),0)
+    set sc=..ApplyWith("Ens.Director")
+    if $$$ISOK(sc) {
+        do ..Out("@@APPLY-OK")
+    } else {
+        do ..Out("@@APPLY-ERROR "_$system.Status.GetErrorText(sc))
     }
-    if ##class(Ens.Director).ProductionNeedsUpdate(.reason) {
-        quit $$$ERROR($$$GeneralError,"The production still needs an update: "_$get(reason)_" "_$select($$$ISERR(sc):$system.Status.GetErrorText(sc),1:""))
-    }
-    quit $$$OK
+    quit sc
+}
+
+/// The update itself, with the director as a parameter: Ens.Director in production and the test double
+/// in BasketRisk.Test.ProductionTest. Calls the update once with APPLYUPDATETIMEOUT seconds and no
+/// force, then asks once whether a change is still pending. OK only when the update was OK and nothing
+/// is pending; otherwise an error with the timeout, the update's error text (for example
+/// ErrJobNotStopped) and the pending reason. No loop, no second update, no output.
+ClassMethod ApplyWith(director As %String) As %Status
+{
+    set sc=$classmethod(director,"UpdateProduction",..#APPLYUPDATETIMEOUT,0)
+    set pending=$classmethod(director,"ProductionNeedsUpdate",.reason)
+    if $$$ISOK(sc),'pending quit $$$OK
+    set text="the production update (timeout "_..#APPLYUPDATETIMEOUT_" s) did not finish cleanly."
+    if $$$ISERR(sc) set text=text_" Update error: "_$system.Status.GetErrorText(sc)
+    if pending set text=text_" Still pending: "_$translate($get(reason),$char(13,10),"  ")
+    quit $$$ERROR($$$GeneralError,text)
 }
 
 /// Sets one setting of one item (creating it when absent), saves the configuration and applies it.
 /// Changing a Service setting restarts that Service, which restarts the replay (RESEARCH Pitfall 4).
+/// For several settings of one item use SetSettings: one save and one restart.
 ClassMethod SetSetting(itemName As %String, name As %String, value As %String, target As %String = "Host") As %Status
 {
+    quit ..SetSettings(itemName,$listbuild($listbuild(target,name,value)))
+}
+
+/// Changes several settings of one item with one configuration save and one Apply, so a Service
+/// restarts once (G-02-3, Q3). settings is shaped like Defaults(): $listbuild($listbuild(target, name,
+/// value), ...). Changing a Service setting restarts the replay (RESEARCH Pitfall 4). A failure before
+/// Apply prints @@SETTINGS-ERROR and the text, for the same reason as Apply.
+ClassMethod SetSettings(itemName As %String, settings As %List) As %Status
+{
     set prod=##class(Ens.Config.Production).%OpenId(..#PRODUCTION)
-    if '$isobject(prod) quit $$$ERROR($$$GeneralError,"Production "_..#PRODUCTION_" not found")
+    if '$isobject(prod) quit ..SettingsError($$$ERROR($$$GeneralError,"Production "_..#PRODUCTION_" not found"))
     set item=prod.FindItemByConfigName(itemName)
-    if '$isobject(item) quit $$$ERROR($$$GeneralError,"Item "_itemName_" not found in "_..#PRODUCTION)
-    set setting=..FindSetting(item,name,target)
-    if $isobject(setting) {
-        set setting.Value=value
-    } else {
-        do ..AddSetting(item,name,target,value)
-    }
+    if '$isobject(item) quit ..SettingsError($$$ERROR($$$GeneralError,"Item "_itemName_" not found in "_..#PRODUCTION))
+    set sc=..PutSettings(item,settings)
+    if $$$ISERR(sc) quit ..SettingsError(sc)
     set sc=prod.%Save()
-    if $$$ISERR(sc) quit sc
+    if $$$ISERR(sc) quit ..SettingsError(sc)
     quit ..Apply()
 }
 
-/// Enables (on=1) or disables (on=0) the three hosts: Operation, Process, Service when enabling and
-/// the reverse when disabling. Not called by plan 02-07: the author approves the enabling in 02-08.
+/// Prints @@SETTINGS-ERROR and the error text; returns the status unchanged.
+ClassMethod SettingsError(sc As %Status) As %Status
+{
+    do ..Out("@@SETTINGS-ERROR "_$system.Status.GetErrorText(sc))
+    quit sc
+}
+
+/// Puts settings (a non-empty %List of $listbuild(target, name, value), the shape Defaults() returns)
+/// on an item in memory: the value of a setting that exists is updated, a new one is added. Every
+/// element is checked first (3 parts, target Host or Adapter, a name of letters and digits starting with
+/// a letter) and nothing changes when one is bad. The caller saves.
+ClassMethod PutSettings(item As Ens.Config.Item, settings As %List) As %Status
+{
+    if ('$listvalid(settings))||($listlength(settings)<1) quit $$$ERROR($$$GeneralError,"settings must be a non-empty list of $listbuild(target, name, value)")
+    for i=1:1:$listlength(settings) {
+        set one=$list(settings,i)
+        if ('$listvalid(one))||($listlength(one)'=3) return ..BadSetting(i)
+        if ($list(one,1)'="Host")&&($list(one,1)'="Adapter") return ..BadSetting(i)
+        if $list(one,2)'?1A.AN return ..BadSetting(i)
+    }
+    for i=1:1:$listlength(settings) {
+        set one=$list(settings,i)
+        set setting=..FindSetting(item,$list(one,2),$list(one,1))
+        if $isobject(setting) {
+            set setting.Value=$list(one,3)
+        } else {
+            do ..AddSetting(item,$list(one,2),$list(one,1),$list(one,3))
+        }
+    }
+    quit $$$OK
+}
+
+/// The error PutSettings returns for the element at this position.
+ClassMethod BadSetting(position As %Integer) As %Status
+{
+    quit $$$ERROR($$$GeneralError,"setting "_position_" is not $listbuild(target Host or Adapter, name of letters and digits, value)")
+}
+
+/// Enables (on=1) or disables (on=0) the three hosts: the flags are saved first, then ONE update starts
+/// or stops the hosts (G-02-3, author answer Q1 of 2026-12-02): Operation, Process, Service when
+/// enabling and the reverse when disabling. An item already in the requested state returns Ensemble's
+/// "already enabled/disabled" error. Prints @@ENABLE-ERROR and the text when the flags cannot be saved;
+/// the running production is then untouched and Status shows the saved flags and @@NEEDSUPDATE. Not
+/// called by plan 02-07: the author approves the enabling in 02-08.
 ClassMethod Enable(on As %Boolean) As %Status
+{
+    set sc=..EnableWith(on,"Ens.Director")
+    if $$$ISERR(sc) {
+        do ..Out("@@ENABLE-ERROR "_$system.Status.GetErrorText(sc))
+        quit sc
+    }
+    quit ..Apply()
+}
+
+/// Saves the Enabled flags of the three hosts through the director's enable method, with the director as
+/// a parameter (Ens.Director in production, the test double in BasketRisk.Test.ProductionTest). Ensemble
+/// still handles an Enabled override in System Default Settings, the temporarily-stopped flag, the log
+/// line and the audit entry; the third argument 0 asks for no update of its own, so nothing reaches the
+/// running hosts until Apply. Stops at the first error, naming the item. No update, no output (Q1).
+ClassMethod EnableWith(on As %Boolean, director As %String) As %Status
 {
     set items=..Items()
     set from=$select(on:1,1:$listlength(items)),to=$select(on:$listlength(items),1:1),by=$select(on:1,1:-1)
     for i=from:by:to {
         set name=$list(items,i)
-        set sc=##class(Ens.Director).EnableConfigItem(name,+on,1)
-        if $$$ISOK(sc) continue
-        set text=$system.Status.GetErrorText(sc)
-        if text["ErrJobNotStopped" {
-            write !,"WARNING ",name," ",$select(on:"enabled",1:"disabled"),", but some host did not stop in time: ",text,!
-            continue
-        }
-        quit
+        set sc=$classmethod(director,"EnableConfigItem",name,+on,0)
+        if $$$ISERR(sc) return $$$ERROR($$$GeneralError,name_": "_$system.Status.GetErrorText(sc))
     }
-    if $$$ISERR(sc),$system.Status.GetErrorText(sc)'["ErrJobNotStopped" quit sc
-    quit ..Apply()
+    quit $$$OK
 }
 
 /// One output line: a new line first and last so it starts at column 1 behind a terminal prompt.
