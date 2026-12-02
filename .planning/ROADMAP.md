@@ -74,7 +74,7 @@ Plans:
   3. The estimated in-zone RH is computed by `BasketRisk.Humidity.Risk` in Embedded Python from outside dew point, zone temperature and zone draft factor, and identical inputs always give the same value
   4. An at-risk zone has exactly one SCO issue: its severity rises from alert to critical in that same issue (never a second issue for the zone), and it closes when the zone normalises
   5. "Today" defaults to 2026-12-11 and can be changed by configuration, and the pipeline evaluates the weather relative to it
-**Plans**: 10/11 plans executed (8 in 4 waves, plus 3 gap-closure plans: 02-09 and 02-10 for UAT gap G-02-2, 02-11 for G-02-3)
+**Plans**: 11/11 plans executed (8 in 4 waves, plus 3 gap-closure plans: 02-09 and 02-10 for UAT gap G-02-2, 02-11 for G-02-3)
 
 Plans:
 **Wave 1**
@@ -95,7 +95,7 @@ Plans:
 
 **Gap closure G-02-2** *(critical episodes stay visible: peak RH, its hour and a critical episode counter on the zone's one issue)*
 - [x] 02-09-PLAN.md — answer key extended by the oracle first, Rule.Track, ZoneState/Request/Process/Operation write peak and count on open, raise, lower and close (gap wave 1)
-- [ ] 02-10-PLAN.md — Report and check_humidity.sh compare the new values; author approves host restart and fast replays; both Todays verified; Workbench look (gap wave 3, after 02-09 and 02-11, checkpoint)
+- [x] 02-10-PLAN.md — Report and check_humidity.sh compare the new values; author approves host restart and fast replays; both Todays verified; Workbench look (gap wave 3, after 02-09 and 02-11, checkpoint)
 
 **Gap closure G-02-3** *(production deadlock seen 2026-12-02: the Service waited forever on the Process after the Apply retry loop stopped it)*
 - [x] 02-11-PLAN.md — Service and Process sync calls with a 30 s timeout (no answer keeps the hour, the action stays unapplied); Apply makes one 120 s update and reports instead of retrying; Enable and SetSettings each end in that one Apply; Status shows a job line per BasketRisk host (gap wave 2, after 02-09)
@@ -189,7 +189,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
-| 2. Humidity Pipeline | 10/11 | In Progress | - |
+| 2. Humidity Pipeline | 11/11 | In Progress | - |
 | 3. Zones and Impact | 0/0 | Not started | - |
 | 4. Lot API | 0/0 | Not started | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
