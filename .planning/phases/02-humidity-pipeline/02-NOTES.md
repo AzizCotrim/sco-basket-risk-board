@@ -126,3 +126,10 @@ Not done in this run: the human check in the Workbench (http://localhost:3000, I
 
 VERIFIED-LIVE=1
 VERIFIED-REPLAY=1
+
+## Author decision: critical episodes stay visible (UAT gap G-02-2)
+
+CRITICAL_PEAK_IN_ISSUE=yes
+CRITICAL_EPISODE_COUNTER=on-the-issue
+
+On 2026-12-02, after seeing the Workbench, the author said that a zone that reached critical must stay visible and that repeated critical episodes, even short ones, must be investigable. The author chose: keep the peak in the issue (maximum RH and its hour) and a counter of critical episodes on the same issue. An episode starts when the zone enters critical and ends when it leaves critical; entering critical again is a new episode. One issue per zone is unchanged (ISS-01, ISS-02). No hold period was chosen: the level still lowers from critical to alert as before (GRACE=keep). Peak and counter are not tunables the planner may invent beyond this.

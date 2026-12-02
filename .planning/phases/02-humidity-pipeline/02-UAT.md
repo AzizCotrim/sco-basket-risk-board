@@ -80,4 +80,5 @@ blocked: 0
   test: 2
   artifacts: []
   missing:
-    - "Author decision pending: how long a critical stays shown (hold period) and how repeated critical episodes are recorded. Not invented by the planner."
+    - "Per the author's decision (2026-12-02): the zone issue keeps the peak (maximum RH and its hour) and a counter of critical episodes, in the same issue. An episode starts when the zone enters critical and ends when it leaves critical; leaving and entering again is a new episode. No hold period was chosen: the issue still lowers critical to alert as the rule says."
+  author_decision: "mechanism = keep the peak in the issue; repetition = counter on the issue itself (no new issue per episode, ISS-01/ISS-02 unchanged)"
