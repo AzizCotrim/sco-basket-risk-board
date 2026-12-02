@@ -6,6 +6,19 @@ every hour and applies the event rule (D-10, D-11, D-08 and the author's GRACE a
 .planning/phases/02-humidity-pipeline/02-NOTES.md). It writes (--out) or re-derives and compares
 (--check) the answer key data/humidity-expected.json.
 
+Peak and critical episodes (plan 02-09, UAT gap G-02-2). Author decision of 2026-12-02 and the
+confirmed assumptions A2 and A4 (02-NOTES.md, "Author decision: critical episodes stay visible" and
+"Confirmed assumptions for G-02-2"): every transition and every final entry also carries the zone's
+peak RH, the hour of that peak and its count of critical episodes, as of that hour (the hour
+included). The level series is the rule level of the zone at every hour. The peak is the highest
+unrounded RH among the hours whose rule level is critical (alert-level hours never count, even at
+60% or more); on a tie the earliest hour stays; with no critical-level hour yet there is no peak
+(peak_rh null, peak_hour ""). A critical episode starts at an hour whose level is critical while
+the hour before was not (open at critical or raise) and ends when the level leaves critical; a
+level kept critical through the close wait (GRACE=keep) is the same episode; one hour at or above
+the critical threshold that does not reach the N-hour rule is not an episode. Nothing new is
+tunable. All of it is derived by looking back over the level series, not with running counters.
+
 It shares no code with the IRIS classes BasketRisk.Humidity.Risk and .Rule. The streaks are
 measured by looking back over the RH series, not with running counters, so a counter bug in the
 ObjectScript rule cannot hide here. The answer key is written BEFORE the IRIS rule exists and is
@@ -58,8 +71,28 @@ def streak(series, i, test):
     return n
 
 
+def peak_and_episodes(rh, levels, i):
+    """Peak RH, its hour index and critical episode count as of index i, by look-back (G-02-2).
+
+    Peak: highest RH among the hours j <= i whose level is critical, earliest j on a tie; None
+    when there is none. Episodes: number of j <= i whose level is critical while the level at
+    j - 1 is not (or j is 0).
+    """
+    peak_j = None
+    for j in range(i + 1):
+        if levels[j] == "critical" and (peak_j is None or rh[j] > rh[peak_j]):
+            peak_j = j
+    episodes = sum(1 for j in range(i + 1)
+                   if levels[j] == "critical" and (j == 0 or levels[j - 1] != "critical"))
+    return peak_j, episodes
+
+
 def run_zone(rh, settings):
-    """Apply the rule to one zone's RH series. Returns (transitions, status, level, issue_level)."""
+    """Apply the rule to one zone's RH series.
+
+    Returns (transitions, status, level, issue_level, levels), levels being the rule level of
+    every hour.
+    """
     alert_th = settings["alert_threshold"]
     crit_th = settings["critical_threshold"]
     hours = settings["consecutive_hours"]
@@ -70,6 +103,7 @@ def run_zone(rh, settings):
     status = "none"     # none = never opened, open, closed
     issue_level = ""    # last non-empty level the issue carried
     out = []
+    levels = []         # rule level at every hour (G-02-2 look-back)
     for i, value in enumerate(rh):
         hc = streak(rh, i, lambda v: v >= crit_th)
         ha = streak(rh, i, lambda v: v >= alert_th)
@@ -86,6 +120,7 @@ def run_zone(rh, settings):
             desired = "alert" if (level == "critical" and value < crit_th) else level
         else:
             raise SystemExit("grace '%s' has no oracle implementation" % grace)
+        levels.append(desired)
         if desired == level:
             continue
         if level == "":
@@ -103,7 +138,7 @@ def run_zone(rh, settings):
             issue_level = level
         else:
             status = "closed"
-    return out, status, level, issue_level
+    return out, status, level, issue_level, levels
 
 
 def build(weather_path, settings, todays):
@@ -127,16 +162,24 @@ def build(weather_path, settings, todays):
         per_zone = []
         for zid, t_zone, td_base, factor in ZONES:
             rh = [zone_rh(dew[i], t_zone, td_base, factor) for i in range(count)]
-            tr, status, level, issue_level = run_zone(rh, settings)
+            tr, status, level, issue_level, levels = run_zone(rh, settings)
             for x in tr:
+                pj, eps = peak_and_episodes(rh, levels, x["i"])
                 transitions.append((x["i"], [z[0] for z in ZONES].index(zid), {
                     "hour": times[x["i"]],
                     "zone": zid,
                     "action": x["action"],
                     "level": x["level"],
                     "rh": x["rh"],
+                    "peak_rh": None if pj is None else rh[pj],
+                    "peak_hour": "" if pj is None else times[pj],
+                    "critical_episodes": eps,
                 }))
-            final.append({"zone": zid, "status": status, "level": level, "issue_level": issue_level})
+            pj, eps = peak_and_episodes(rh, levels, count - 1) if count else (None, 0)
+            final.append({"zone": zid, "status": status, "level": level, "issue_level": issue_level,
+                          "peak_rh": None if pj is None else rh[pj],
+                          "peak_hour": "" if pj is None else times[pj],
+                          "critical_episodes": eps})
             per_zone.append((zid, status, level))
         transitions.sort(key=lambda x: (x[0], x[1]))
         runs.append({
@@ -205,8 +248,9 @@ def main(argv):
     key = build(a.weather, settings, a.today)
     for r in key["runs"]:
         openz = [f["zone"] for f in r["final"] if f["status"] == "open"]
-        print("run today=%s hours=%d transitions=%d open=%s"
-              % (r["today"], r["hours"], len(r["transitions"]), ",".join(openz) or "-"))
+        print("run today=%s hours=%d transitions=%d open=%s episodes=%s"
+              % (r["today"], r["hours"], len(r["transitions"]), ",".join(openz) or "-",
+                 ",".join("%s:%d" % (f["zone"], f["critical_episodes"]) for f in r["final"])))
 
     if a.out:
         with open(a.out, "w", encoding="utf-8") as fh:
