@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Humidity Pipeline
 status: verifying
-stopped_at: Completed 02-08-PLAN.md
-last_updated: "2026-12-02T00:46:39.356Z"
+stopped_at: Completed 02-09-PLAN.md
+last_updated: "2026-12-02T20:12:13.481Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 02 execution started
-state_head: 9209519c4cedebc57a5d5d6417964f22daaf446a
+state_head: 223f7661476f54c701c4375c04607014050ea66e
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 13
-  completed_plans: 13
+  total_plans: 16
+  completed_plans: 14
   percent: 17
 ---
 
@@ -69,6 +69,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 02 P06 | 25min | 2 tasks | 3 files |
 | Phase 02 P07 | 7min | 2 tasks | 7 files |
 | Phase 02 P08 | 35min | 3 tasks | 3 files |
+| Phase 02 P09 | 45min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -97,6 +98,8 @@ Recent decisions affecting current work:
 - [Phase 02]: Process sends the Operation only state changes computed from the applied level; MarkApplied moves it only after an Ok answer so a failed call is re-sent next hour
 - [Phase 02]: Install adds only missing settings and never changes Enabled or PoolSize of an existing item, so Portal edits survive a second Install
 - [Phase 02]: Service in-memory cursor and reset flag are reinitialised in OnInit: a host restart restarts the replay and the first sample carries Reset
+- [Phase 02]: 02-09: Process.Step passes $double(rh) to Rule.Track so a reloaded PeakRh compares equal to an identical RH (tie keeps the earliest hour)
+- [Phase 02]: 02-09: peak RH counts critical-level hours only and episodes follow the rule level (author-confirmed A2, A4); DOCK first peak shows 2026-11-22T08:00 on the tie
 
 ### Pending Todos
 
@@ -121,6 +124,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T00:46:39.190Z
-Stopped at: Completed 02-08-PLAN.md
+Last session: 2026-12-02T20:12:13.363Z
+Stopped at: Completed 02-09-PLAN.md
 Resume file: None
