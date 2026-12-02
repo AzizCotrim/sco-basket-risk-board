@@ -133,3 +133,10 @@ CRITICAL_PEAK_IN_ISSUE=yes
 CRITICAL_EPISODE_COUNTER=on-the-issue
 
 On 2026-12-02, after seeing the Workbench, the author said that a zone that reached critical must stay visible and that repeated critical episodes, even short ones, must be investigable. The author chose: keep the peak in the issue (maximum RH and its hour) and a counter of critical episodes on the same issue. An episode starts when the zone enters critical and ends when it leaves critical; entering critical again is a new episode. One issue per zone is unchanged (ISS-01, ISS-02). No hold period was chosen: the level still lowers from critical to alert as before (GRACE=keep). Peak and counter are not tunables the planner may invent beyond this.
+
+### Confirmed assumptions for G-02-2 (author, 2026-12-02)
+
+- A1: peak and counter live only in issueData (peakRh, peakHour, criticalEpisodes); the list description does not change.
+- A2: the peak is computed over CRITICAL-level hours only (the maximum RH while the zone is at critical level, with its hour). A zone that never reached critical has no peak. This replaces the plan's earlier "alert or critical hours".
+- A4: an episode is counted on the rule level (2 consecutive hours at or above the critical threshold); a single hour at or above 60% is not an episode.
+- A3 and A5 were not questioned and stay as in the plan: the issue is rewritten only on state changes; only the replay reset clears the values, a close does not.
