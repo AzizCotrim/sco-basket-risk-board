@@ -238,6 +238,26 @@ Method TestAddDefaultsKeepsSettingsOnExistingItems()
     }
 }
 
+/// The expiry window is a Basic Integer setting of the Operation with the author's default 21 (D-05),
+/// and Defaults installs it next to the 7-day order window.
+Method TestExpiryWindowSetting()
+{
+    set settings=","_##class(BasketRisk.Issue.Operation).#SETTINGS_","
+    do $$$AssertTrue(settings[",ExpiryWindowDays:Basic,","ExpiryWindowDays is a Basic setting")
+    do $$$AssertTrue(settings[",OrderWindowDays:Basic,","OrderWindowDays is still a Basic setting")
+
+    set property=##class(%Dictionary.CompiledProperty).%OpenId("BasketRisk.Issue.Operation||ExpiryWindowDays")
+    do $$$AssertTrue($isobject(property),"the compiled class has the ExpiryWindowDays property")
+    if $isobject(property) {
+        do $$$AssertEquals(property.Type,"%Library.Integer","ExpiryWindowDays is an integer")
+        do $$$AssertEquals(property.InitialExpression,21,"the compiled default is 21 days")
+    }
+
+    set defaults=##class(BasketRisk.Setup.Production).Defaults("BasketRisk.Issue.Operation")
+    do $$$AssertTrue($listfind(defaults,$listbuild("Host","ExpiryWindowDays","21"))>0,"Defaults installs ExpiryWindowDays 21")
+    do $$$AssertTrue($listfind(defaults,$listbuild("Host","OrderWindowDays","7"))>0,"Defaults still installs OrderWindowDays 7")
+}
+
 /// The settings of an item as one string, to compare before and after.
 ClassMethod Snapshot(item As Ens.Config.Item) As %String
 {
