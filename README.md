@@ -138,3 +138,102 @@ bash scripts/setup_zones.sh   # zone data, sensor readings and lot links
 `setup_zones.sh` generates the sensor readings, creates the three custom objects (`BasketRiskZone`, `BasketRiskSensorReading`, `BasketRiskLotZone`) if they are missing and reloads only these BasketRisk tables, so it can be rerun. It ends with `SETUP-ZONES-OK zones=4 readings=2112 lotzones=120`.
 
 **Synthetic data.** The zones, the item placement and the hourly zone sensor readings are synthetic data made for this project.
+
+## Lot API
+
+Sam asks two questions: which lot of an item should be used next, and how many of a gift basket can be packed today. Both answers apply the expiry rules and the open humidity issues: the next-lot answer flags a soft lot whose zone has an open issue, and the packable count leaves it out and lists it.
+
+### Setup
+
+With the SCO container running, the CrunchCo data loaded, the humidity pipeline started (see "Start" above) and the lot to zone link built (`scripts/setup_zones.sh`):
+
+```bash
+bash scripts/iris.sh 'do ##class(BasketRisk.Setup.WebApp).Install()'   # creates the web application
+```
+
+It prints `@@WEBAPP-OK /api/SC/basketrisk/v1` and can be rerun. The base URL is `http://localhost:52773/api/SC/basketrisk/v1`. The application uses password authentication (no anonymous access), offers GET only and changes no data.
+
+### Rules
+
+- **Today** is the `Today` setting of `BasketRisk.Humidity.Service` (default 2026-12-11); there is no date parameter. The expiry window is the `ExpiryWindowDays` setting of `BasketRisk.Issue.Operation` (default 21).
+- **Expiry.** A lot is expired when it expires before Today at 00:00, and expiring soon when it expires before Today plus the window at 00:00. A lot expiring on day 21 (2027-01-01 with the defaults) is good. Only lots with stock count; reserved quantities and open sales orders are not subtracted.
+- **Held.** A lot of a soft item (PART001, PART003, PART004, PART005, PART006) is held when its zone has a humidity issue that is not closed, at any level. Other items in the same zone are not held. Closing the zone's issue in the Workbench releases its lots, because the API reads the issue status on every request. The pipeline writes an issue only when the zone changes level, so after a manual close the lots stay good until the next level change, even if the zone is still humid.
+- **Next lot.** `GET /lots/next?item=` returns the lot that expires first (FEFO: expiration date, then uid) among those that pass the expiry rules. A held lot is not skipped: it is returned and flagged with `zoneIssue` (zone and level). `skipped` lists the lots with stock that are expired or expiring soon. An item with no good lot answers 200 with `lot: null` and a `reason`.
+- **Packable.** `GET /baskets/{id}/packable` counts good stock only (not expired, not expiring soon, not held), taken across lots in FEFO order. Each component shows its used lots and its excluded lots with a reason (`expired`, `expiringSoon` or `humidityIssue`), `limitingComponents` names what caps the count and `summary` says it in one sentence. `packableIncludingHeld` is the count if the lots held only by humidity were released after inspection, and `heldLots` lists them.
+- **Each basket is computed on its own** against all good stock, so the basket numbers do not add up: PART016, for example, is a component of all 8 baskets.
+- **Errors** are JSON `{error, message}`: 400 when `item` is missing or empty, 404 for an item that is not a basket component with a product record or a basket without a bill of materials, 503 when a soft lot with stock has no zone link (run `scripts/setup_zones.sh`; stock is never called good without knowing the zone of a soft lot), and 500 for an internal failure. A request without valid credentials answers 401 with an empty body.
+
+### Try it
+
+The outputs below are from the demo board: replay complete at the default `ReplayUntil`, DOCK and RECEIVING critical and STORAGE at alert. The login is the local development default.
+
+Which Gingerbread Cookies lot is next? A 70-unit lot in STORAGE, flagged because STORAGE has an open alert (the command prints the `lot` of the answer and a short form of `skipped`):
+
+```bash
+curl -s -u superuser:SYS 'http://localhost:52773/api/SC/basketrisk/v1/lots/next?item=PART004' | python3 -c 'import json,sys; b=json.load(sys.stdin); print(json.dumps(b["lot"], indent=2)); print("skipped:", ", ".join("%s %s (%s)" % (s["expirationDate"][:10], s["quantity"], s["reason"]) for s in b["skipped"]))'
+```
+
+```
+{
+  "uid": "d205327a-20e4-4eb7-a7a7-1fb601614e7a",
+  "item": "PART004",
+  "name": "Gingerbread Cookies (10 ct)",
+  "quantity": 70,
+  "expirationDate": "2027-01-01 11:05:00",
+  "daysToExpiry": 21,
+  "zone": "STORAGE",
+  "zoneIssue": {
+    "zone": "STORAGE",
+    "level": "alert"
+  }
+}
+skipped: 2026-11-30 320 (expired), 2026-12-15 30 (expiringSoon), 2026-12-20 30 (expiringSoon), 2026-12-24 30 (expiringSoon)
+```
+
+How many Peppermint Lovers Baskets can be packed today?
+
+```bash
+curl -s -u superuser:SYS 'http://localhost:52773/api/SC/basketrisk/v1/baskets/PROD002/packable' | python3 -c 'import json,sys; b=json.load(sys.stdin); print(b["summary"]); print("packable:", b["packable"], " packableIncludingHeld:", b["packableIncludingHeld"])'
+```
+
+```
+PROD002: 0 packable today, limited by PART001; 35 if lots held in STORAGE/DOCK are cleared
+packable: 0  packableIncludingHeld: 35
+```
+
+A basket that does not exist (the body, then the HTTP status):
+
+```bash
+curl -s -u superuser:SYS -w '\n%{http_code}\n' 'http://localhost:52773/api/SC/basketrisk/v1/baskets/PROD999/packable'
+```
+
+```
+{"error":"notFound","message":"basket has no bill of materials"}
+404
+```
+
+Without credentials (the HTTP status only):
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' 'http://localhost:52773/api/SC/basketrisk/v1/lots/next?item=PART004'
+```
+
+```
+401
+```
+
+### Check
+
+```bash
+bash scripts/check_lots.sh
+```
+
+```
+CHECK-LOTS-OK cases=13
+```
+
+The 13 lot queries and their expected answers are in `data/lot-expected.json`, written by `scripts/lot_oracle.py` from a raw table dump before the lot code existed. The check confirms that a fresh dump still gives that key, then compares it with the service classes (all 13 cases), with REST (the 11 cases that apply to the demo board; the other 2 assume no open issue and run through the service classes only) and with independent SQL (next lot, the item without a good lot, `packable` and `packableIncludingHeld`, the unknown item and basket, and the zones held by the issues), and that both endpoints answer 401 without credentials and for an unknown user. It only reads.
+
+It needs docker, curl and python3 on the host and the demo board described above; on any other board it stops with `CHECK-LOTS-PRECONDITION` (exit 2). Mismatches print `CHECK-LOTS-FAIL` and one `DIFF` line each (exit 1). `BASKETRISK_API_USER` and `BASKETRISK_API_PASSWORD` replace the default login.
+
+The two endpoints are described in [docs/openapi.json](docs/openapi.json) (OpenAPI 3.0.3).

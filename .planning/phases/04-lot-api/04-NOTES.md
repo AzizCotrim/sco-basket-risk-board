@@ -82,3 +82,53 @@ Event Log of the BasketRisk hosts since 18:39:00 UTC: 6 information entries, no 
 alert.
 
 VERIFIED-RESTART=1
+
+## Lot API verification
+
+Date: 2026-12-03, on the running board (state A, replay complete at 2026-11-26T17:00, Today
+2026-12-11, ExpiryWindowDays 21). Plan 04-07.
+
+`bash scripts/check_lots.sh` (exit 0):
+
+```
+CHECK-LOTS-OK cases=13
+```
+
+Mutation run, `bash scripts/check_lots.sh --key <copy of the key with case 8 packable=1>` (exit 1):
+
+```
+CHECK-LOTS-FAIL
+DIFF oracle key LOT-ORACLE-MATCH key.cases[7].body.packable: 1 in the file, 0 recomputed
+DIFF 8 service.body.packable 1 0
+DIFF 8 rest.body.packable 1 0
+DIFF 8 sql.packable 1 0
+```
+
+Precondition stops (exit 2), from copies of the key: an extra PICKING hold in state A printed
+`CHECK-LOTS-PRECONDITION the board is not in state A: ...`; a key without cases printed
+`CHECK-LOTS-PRECONDITION the key ... has no case`.
+
+Authentication, both endpoints (`/lots/next?item=PART004` and `/baskets/PROD002/packable`):
+
+- no credentials: 401
+- user `basketrisk-no-such-user`: 401
+
+`bash scripts/run_tests.sh LotRuleTest LotServiceTest LotApiTest` (exit 0; 27 methods, 322
+assertions passed, 0 failed):
+
+```
+    BasketRisk.Test.LotApiTest passed
+    BasketRisk.Test.LotRuleTest passed
+    BasketRisk.Test.LotServiceTest passed
+All PASSED
+```
+
+The `check_lots.sh` run quoted in the README was made after these tests. The README commands of
+"Lot API" were run again from the README text and printed exactly the outputs shown there.
+
+VERIFIED-LOT-API=1
+
+CallInterval: the author's choice of 04-03 is `CALL_INTERVAL_AFTER=keep-2`, so no setting was changed
+and no host restarted. `Status()` shows `CallInterval=2`, `@@RUNNING 1`, `@@NEEDSUPDATE 0`.
+
+CALL-INTERVAL-UNCHANGED=2
