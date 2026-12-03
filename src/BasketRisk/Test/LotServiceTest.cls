@@ -1,0 +1,406 @@
+/// The next-lot service against the answer key data/lot-expected.json, which scripts/lot_oracle.py
+/// wrote from raw rows before this code existed (D-25, D-27). Run scripts/setup_zones.sh first.
+/// run_tests.sh copies data/ into the container.
+///
+/// The humidity issues of the demo board are never touched: state B (no open issue) reads a prefix
+/// that has no issue, and state A is reproduced with test issues under BasketRisk-test-lots-, removed
+/// before and after the class. Tests that change a live table do it inside a transaction that is rolled
+/// back; run them while no check script runs and the replay is not advancing.
+Class BasketRisk.Test.LotServiceTest Extends %UnitTest.TestCase
+{
+
+Parameter KEYFILE = "/tmp/basketrisk-data/lot-expected.json";
+
+Parameter ZONEKEYFILE = "/tmp/basketrisk-data/zone-expected.json";
+
+/// Prefix of the test issues that reproduce state A.
+Parameter PREFIX = "BasketRisk-test-lots-";
+
+/// A prefix without any issue: state B.
+Parameter NONE = "BasketRisk-test-lots-none-";
+
+Parameter SOURCE = "BasketRisk-test";
+
+/// Today and the window of the key's cases.
+Parameter TODAY = "2026-12-11";
+
+Parameter WINDOW = 21;
+
+/// Transaction level before the running test, for the guard in OnAfterOneTest.
+Property Level As %Integer;
+
+Method OnBeforeAllTests() As %Status
+{
+    do ..Clean()
+    quit $$$OK
+}
+
+Method OnAfterAllTests() As %Status
+{
+    do ..Clean()
+    quit $$$OK
+}
+
+Method OnBeforeOneTest(testname As %String) As %Status
+{
+    set ..Level=$tlevel
+    quit $$$OK
+}
+
+/// Rolls back any transaction a failed test left open, so a changed live row never stays.
+Method OnAfterOneTest(testname As %String) As %Status
+{
+    while $tlevel>..Level {
+        trollback 1
+    }
+    quit $$$OK
+}
+
+/// Key cases 1 to 4: state A, reproduced with test issues of the key's holds.
+Method TestKeyCasesStateA()
+{
+    set sc=..StateA()
+    do $$$AssertStatusOK(sc,"the test issues of state A are open")
+    return:$$$ISERR(sc)
+    for n=1:1:4 {
+        do ..AssertCase(n,..#PREFIX)
+    }
+}
+
+/// Key case 5: today far ahead and no issue, every lot expired: lot null with reason noGoodLot (D-18).
+Method TestKeyCaseNoGoodLot()
+{
+    do ..AssertCase(5,..#NONE)
+}
+
+/// Unknown, over-long and SQL-character texts are notFound, blank texts are badRequest (D-19), and
+/// case 7 answers the key's status and body.
+Method TestErrors()
+{
+    set injection=..Case(6).arg
+    do ..AssertKind(injection,"notFound")
+    do ..AssertKind(" PART001","notFound")
+    do ..AssertKind("PROD001","notFound")
+    do ..AssertKind($translate($justify("",129)," ","A"),"notFound")
+    do ..AssertKind($translate($justify("",5000)," ","A"),"notFound")
+    do ..AssertKind("","badRequest")
+    do ..AssertKind("   ","badRequest")
+
+    set case=..Case(7)
+    do ##class(BasketRisk.API.Lots).NextReply(case.arg,case.today,case.expiryWindowDays,..#NONE,.status,.body)
+    do $$$AssertEquals(+status,case.status,"case 7 status")
+    do $$$AssertEquals(body.%ToJSON(),case.body.%ToJSON(),"case 7 body")
+}
+
+/// Ids match as SQL equality does and the stored id is used from there on, so a lower-case or padded
+/// text of a held soft item is flagged like the stored id.
+Method TestResolution()
+{
+    set sc=..StateA()
+    do $$$AssertStatusOK(sc,"the test issues of state A are open")
+    return:$$$ISERR(sc)
+    set base=..Ask("PART001",..#PREFIX)
+    return:'$isobject(base)
+    do $$$AssertEquals(base.item,"PART001","the stored id")
+    do $$$AssertEquals(..IssueType(base),"object","PART001 is flagged")
+    for text="part001","PART001  " {
+        set got=..Ask(text,..#PREFIX)
+        continue:'$isobject(got)
+        do $$$AssertEquals(got.%ToJSON(),base.%ToJSON(),"the answer of '"_text_"' is the answer of PART001")
+    }
+}
+
+/// A soft lot in a zone with an open issue is returned and flagged, never skipped; a lot that is not
+/// soft is never flagged; closing the issue releases the flag (D-06 to D-09).
+Method TestReleaseOnClose()
+{
+    set sc=..StateA()
+    do $$$AssertStatusOK(sc,"the test issues of state A are open")
+    return:$$$ISERR(sc)
+    set cookies=..Ask("PART004",..#PREFIX),canes=..Ask("PART001",..#PREFIX)
+    return:('$isobject(cookies))||('$isobject(canes))
+    do $$$AssertEquals(..IssueType(cookies),"object","PART004 is flagged while STORAGE is open")
+    do $$$AssertEquals(..IssueType(canes),"object","PART001 is flagged while STORAGE is open")
+    do ..AssertNotFlagged("PART002","PICKING")
+    do ..AssertNotFlagged("PART016","STORAGE")
+
+    set sc=##class(BasketRisk.Issue.Operation).CloseAndConfirm(..#PREFIX_"STORAGE","zone normalised")
+    do $$$AssertStatusOK(sc,"the test issue of STORAGE is closed")
+    return:$$$ISERR(sc)
+    set after=..Ask("PART004",..#PREFIX)
+    return:'$isobject(after)
+    do $$$AssertEquals(..IssueType(after),"null","PART004 is released")
+    do $$$AssertEquals(after.lot.uid,cookies.lot.uid,"the same lot, flagged or not")
+    do ..AssertNotFlagged("PART001","STORAGE")
+    do ..AssertNotFlagged("PART002","PICKING")
+    do ..AssertNotFlagged("PART016","STORAGE")
+}
+
+/// Every status but closed holds, also an empty or a workflow one (D-35), and a missing level never
+/// removes a hold. The test issue's row is changed inside a transaction that is rolled back.
+Method TestOtherStatusStillHolds()
+{
+    set sc=..StateA()
+    do $$$AssertStatusOK(sc,"the test issues of state A are open")
+    return:$$$ISERR(sc)
+    set uid=..#PREFIX_"STORAGE",level=$tlevel,failure=""
+    set (empty,workflow,bySeverity,noLevel,closed)="not read"
+    try {
+        tstart
+        do ..Change("UPDATE SC_Data.Issue SET status = NULL WHERE uid = ?",uid)
+        set empty=..HoldOf("STORAGE")
+        do ..Change("UPDATE SC_Data.Issue SET status = ? WHERE uid = ?","workflow",uid)
+        set workflow=..HoldOf("STORAGE")
+        do ..Change("UPDATE SC_Data.Issue SET issueData = ? WHERE uid = ?","{}",uid)
+        set bySeverity=..HoldOf("STORAGE")
+        do ..Change("UPDATE SC_Data.Issue SET issueData = ?, severity = NULL WHERE uid = ?","not json",uid)
+        set noLevel=..HoldOf("STORAGE")
+        do ..Change("UPDATE SC_Data.Issue SET status = ? WHERE uid = ?","closed",uid)
+        set closed=..HoldOf("STORAGE")
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals(empty,"held alert","an empty status holds")
+    do $$$AssertEquals(workflow,"held alert","a workflow status holds")
+    do $$$AssertEquals(bySeverity,"held alert","without a level in issueData the severity gives it")
+    do $$$AssertEquals(noLevel,"held ","without any level the zone still holds")
+    do $$$AssertEquals(closed,"free","a closed issue does not hold")
+}
+
+/// A soft lot with stock and no zone link makes next answer 503, also for an item that is not soft
+/// (D-10). The link is deleted inside a transaction that is rolled back.
+Method TestLinkIncomplete()
+{
+    set lot=..FirstSoftLot()
+    do $$$AssertTrue(lot'="","a soft lot with stock exists")
+    return:lot=""
+    set level=$tlevel,deleted=0,failure="",kind="not read",result="not read",status="",text="",linked=$$$OK
+    try {
+        tstart
+        set deleted=..Change("DELETE FROM SC_Data.BasketRiskLotZone WHERE lotId = ?",lot)
+        set linked=##class(BasketRisk.Lot.Next).Next("PART002",..#TODAY,..#WINDOW,..#NONE,.result,.kind)
+        do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+        set text=body.%ToJSON()
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals(deleted,1,"one link was deleted")
+    do $$$AssertStatusNotOK(linked,"next fails without the link")
+    do $$$AssertEquals(kind,"linkIncomplete","the kind")
+    do $$$AssertEquals(result,"","no answer is handed out")
+    do $$$AssertEquals(status,"503 Service Unavailable","the HTTP status")
+    do $$$AssertEquals(text,"{""error"":""linkIncomplete"",""message"":""a soft lot with stock has no zone link: run scripts/setup_zones.sh""}","the body")
+    do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do $$$AssertEquals(status,"200 OK","after the rollback it answers again")
+}
+
+/// Skipped lots with the same expirationDate are ordered by uid (D-03), and an item without a lot with
+/// stock answers noStock (D-18, D-37). The data has neither, so the lots of PART002 are changed inside
+/// a transaction that is rolled back.
+Method TestTieAndNoStock()
+{
+    set level=$tlevel,failure="",changed=0,emptied=0,tie="",noStock=""
+    try {
+        tstart
+        set changed=..Change("UPDATE SC_Data.ProductInventory SET expirationDate = ? WHERE productId = ?","2026-12-01 00:00:00","PART002")
+        set tie=..Ask("PART002",..#NONE)
+        set emptied=..Change("UPDATE SC_Data.ProductInventory SET quantity = ? WHERE productId = ?",0,"PART002")
+        set noStock=..Ask("PART002",..#NONE)
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertTrue(changed>1,"more than one lot shares the date: "_changed)
+    do $$$AssertEquals(emptied,changed,"every lot was emptied")
+    return:('$isobject(tie))||('$isobject(noStock))
+    do $$$AssertEquals(tie.skipped.%Size(),changed,"every lot is skipped")
+    set previous="",unordered=0
+    set iterator=tie.skipped.%GetIterator()
+    while iterator.%GetNext(.i,.lot) {
+        if (previous'="")&&'(lot.uid]previous) set unordered=unordered+1
+        set previous=lot.uid
+    }
+    do $$$AssertEquals(unordered,0,"lots of one date are ordered by uid")
+    do $$$AssertEquals(tie.reason,"noGoodLot","with stock but no good lot")
+    do $$$AssertEquals(noStock.%GetTypeOf("lot"),"null","no lot")
+    do $$$AssertEquals(noStock.reason,"noStock","the reason without any stock")
+    do $$$AssertEquals(noStock.skipped.%Size(),0,"empty lots are listed nowhere (D-02)")
+    do ..AssertCase(3,..#NONE)
+}
+
+/// An invalid today, window or uid prefix is an error without a kind and answers the fixed 500 body,
+/// never a lot.
+Method TestBadContext()
+{
+    do ..AssertInternal("2026-02-30",..#WINDOW,..#NONE,"a date that does not exist")
+    do ..AssertInternal(..#TODAY,0,..#NONE,"a window of 0 days")
+    do ..AssertInternal(..#TODAY,..#WINDOW,"x","a prefix that is not ours")
+}
+
+/// The context of the running production: a real date, a window of 1 to 999 days and the prefix of the
+/// real humidity issues (D-04, D-05, D-07). Read only.
+Method TestContext()
+{
+    set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix)
+    do $$$AssertStatusOK(sc,"the production gives the context")
+    return:$$$ISERR(sc)
+    do $$$AssertTrue(##class(BasketRisk.Humidity.Weather).ValidToday(today),"today is a real date: "_today)
+    do $$$AssertTrue(##class(BasketRisk.Lot.Stock).ValidWindow(windowDays),"the window is 1 to 999 days: "_windowDays)
+    do $$$AssertEquals(uidPrefix,##class(BasketRisk.Issue.Operation).#UIDPREFIX,"the prefix of the real issues")
+}
+
+ClassMethod Key() As %DynamicObject
+{
+    quit ##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE)
+}
+
+/// Case n of the lot key, or "".
+ClassMethod Case(n As %Integer) As %DynamicObject
+{
+    set cases=..Key().cases.%GetIterator()
+    while cases.%GetNext(.i,.case) {
+        if case.n=n return case
+    }
+    quit ""
+}
+
+/// The order window the Operation needs to open an issue, from the zone key (the author's number).
+ClassMethod OrderWindow() As %Integer
+{
+    set runs=##class(%DynamicAbstractObject).%FromJSONFile(..#ZONEKEYFILE).runs.%GetIterator()
+    while runs.%GetNext(.i,.run) {
+        if run.today=..#TODAY return run."window_days"
+    }
+    quit ""
+}
+
+/// Opens, or reopens, one test issue per hold of the key's state A, at the key's level.
+ClassMethod StateA() As %Status
+{
+    set holds=..Key().states.A.holds.%GetIterator()
+    set count=0
+    while holds.%GetNext(.zone,.level) {
+        set req=..Req("open",zone,level)
+        do ##class(BasketRisk.Issue.Operation).Apply(req,.resp,..#PREFIX,..#SOURCE,..OrderWindow())
+        if 'resp.Ok return $$$ERROR($$$GeneralError,"open "_zone_": "_resp.Message)
+        set count=count+1
+    }
+    if count=0 quit $$$ERROR($$$GeneralError,"the key has no hold in state A")
+    quit $$$OK
+}
+
+/// Removes every test issue.
+ClassMethod Clean()
+{
+    do ##class(BasketRisk.Issue.Operation).Apply(..Req("reset","",""),.resp,..#PREFIX,..#SOURCE,..OrderWindow())
+}
+
+/// A request for a test issue. The RH is the test's own input.
+ClassMethod Req(action As %String, zone As %String, level As %String) As BasketRisk.Issue.Request
+{
+    set req=##class(BasketRisk.Issue.Request).%New()
+    set req.Action=action
+    set req.ZoneId=zone
+    set req.Level=level
+    if action="open" {
+        set req.Rh=$select(level="critical":65,1:55)
+        set (req.Hour,req.Since)=..#TODAY_"T10:00"
+        set req.AsOf=..#TODAY
+    }
+    quit req
+}
+
+/// The answer of next for one text at the key's today and window; "" and a failed assertion on error.
+Method Ask(item As %String, prefix As %String) As %DynamicObject
+{
+    set sc=##class(BasketRisk.Lot.Next).Next(item,..#TODAY,..#WINDOW,prefix,.result,.kind)
+    do $$$AssertStatusOK(sc,"next answers for '"_item_"'")
+    quit result
+}
+
+/// The service body of case n equals the key body.
+Method AssertCase(n As %Integer, prefix As %String)
+{
+    set case=..Case(n)
+    do $$$AssertTrue($isobject(case),"the key has case "_n)
+    return:'$isobject(case)
+    set sc=##class(BasketRisk.Lot.Next).Next(case.arg,case.today,case.expiryWindowDays,prefix,.result,.kind)
+    do $$$AssertStatusOK(sc,"case "_n_" answers")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(result.%ToJSON(),case.body.%ToJSON(),"case "_n_" equals the key")
+}
+
+Method AssertKind(text As %String, expected As %String)
+{
+    set what="a text of "_$length(text)_" characters starting '"_$extract(text,1,30)_"'"
+    set sc=##class(BasketRisk.Lot.Next).Next(text,..#TODAY,..#WINDOW,..#NONE,.result,.kind)
+    do $$$AssertStatusNotOK(sc,what_" is refused")
+    do $$$AssertEquals(kind,expected,what_": kind")
+    do $$$AssertEquals(result,"",what_": no answer")
+}
+
+Method AssertInternal(today As %String, windowDays As %Integer, prefix As %String, what As %String)
+{
+    set sc=##class(BasketRisk.Lot.Next).Next("PART002",today,windowDays,prefix,.result,.kind)
+    do $$$AssertStatusNotOK(sc,what_" is an error")
+    do $$$AssertEquals(kind,"",what_": no kind")
+    do $$$AssertEquals(result,"",what_": no answer")
+    do ##class(BasketRisk.API.Lots).NextReply("PART002",today,windowDays,prefix,.status,.body)
+    do $$$AssertEquals(status,"500 Internal Server Error",what_": status")
+    do $$$AssertEquals(body.%ToJSON(),"{""error"":""internal"",""message"":""internal error""}",what_": body")
+}
+
+/// The item has a lot in zone and it carries no zoneIssue.
+Method AssertNotFlagged(item As %String, zone As %String)
+{
+    set got=..Ask(item,..#PREFIX)
+    return:'$isobject(got)
+    do $$$AssertEquals(got.lot.zone,zone,item_" is in "_zone)
+    do $$$AssertEquals(..IssueType(got),"null",item_" is not flagged")
+}
+
+/// The JSON type of lot.zoneIssue in an answer, or "no lot".
+ClassMethod IssueType(answer As %DynamicObject) As %String
+{
+    if answer.%GetTypeOf("lot")'="object" quit "no lot"
+    quit answer.lot.%GetTypeOf("zoneIssue")
+}
+
+/// "held <level>", "free" or the error text, for one zone under the test prefix.
+ClassMethod HoldOf(zone As %String) As %String
+{
+    set sc=##class(BasketRisk.Lot.Stock).Holds(..#PREFIX,.holds)
+    if $$$ISERR(sc) quit $system.Status.GetErrorText(sc)
+    quit $select($data(holds(zone))#2:"held "_holds(zone),1:"free")
+}
+
+/// Runs one bound statement that changes a live table and returns the number of rows changed. Call it
+/// only inside a transaction that is rolled back.
+ClassMethod Change(sql As %String, args...) As %Integer
+{
+    if $tlevel=0 quit 0
+    set rs=##class(%SQL.Statement).%ExecDirect(,sql,args...)
+    if rs.%SQLCODE<0 throw ##class(%Exception.SQL).CreateFromSQLCODE(rs.%SQLCODE,rs.%Message)
+    quit rs.%ROWCOUNT
+}
+
+/// uid of the first soft lot with stock by uid, "" when there is none or the read fails.
+ClassMethod FirstSoftLot() As %String
+{
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 uid FROM SC_Data.ProductInventory WHERE productId %INLIST ? AND quantity > ? ORDER BY uid",$listfromstring(##class(BasketRisk.Humidity.Exposure).#SOFTPRODUCTS),0)
+    if (rs.%SQLCODE<0)||'rs.%Next() quit ""
+    quit rs.%GetData(1)
+}
+
+}

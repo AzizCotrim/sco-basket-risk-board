@@ -1,0 +1,153 @@
+/// The REST layer of the Lot API and its web application: the mapping of a service answer to an HTTP
+/// status and body, GET-only routes (D-22) and the idempotent setup (D-21, D-23). The live HTTP path
+/// is checked with curl by the shell checks, not here. The error bodies of cases 6 and 7 come from
+/// data/lot-expected.json. The only web application a test changes or deletes is the test one.
+Class BasketRisk.Test.LotApiTest Extends %UnitTest.TestCase
+{
+
+Parameter KEYFILE = "/tmp/basketrisk-data/lot-expected.json";
+
+/// A prefix without any issue: state B.
+Parameter NONE = "BasketRisk-test-lots-none-";
+
+Parameter TODAY = "2026-12-11";
+
+Parameter WINDOW = 21;
+
+/// Web application of the tests only.
+Parameter TESTAPP = "/api/SC/basketrisk-test/v1";
+
+Method OnBeforeAllTests() As %Status
+{
+    quit ..DeleteApp(..#TESTAPP)
+}
+
+Method OnAfterAllTests() As %Status
+{
+    quit ..DeleteApp(..#TESTAPP)
+}
+
+/// NextReply answers the key's 404 and 400 and a 200 with a lot.
+Method TestNextReplyMapping()
+{
+    set key=##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE)
+    set found=0
+    set cases=key.cases.%GetIterator()
+    while cases.%GetNext(.i,.case) {
+        continue:(case.n'=6)&&(case.n'=7)
+        set found=found+1
+        do ##class(BasketRisk.API.Lots).NextReply(case.arg,case.today,case.expiryWindowDays,..#NONE,.status,.body)
+        do $$$AssertEquals(+status,case.status,"case "_case.n_" status")
+        do $$$AssertEquals(body.%ToJSON(),case.body.%ToJSON(),"case "_case.n_" body")
+    }
+    do $$$AssertEquals(found,2,"cases 6 and 7 are in the key")
+
+    do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do $$$AssertEquals(status,"200 OK","a known item")
+    do $$$AssertEquals(body.item,"PART002","the item")
+    do $$$AssertEquals(body.%GetTypeOf("lot"),"object","with a lot")
+}
+
+/// Every problem kind has its status and fixed body; anything unknown is a generic 500.
+Method TestProblemKinds()
+{
+    do ..AssertProblem("badRequest","item","400 Bad Request","{""error"":""badRequest"",""message"":""query parameter item is required""}")
+    do ..AssertProblem("notFound","item","404 Not Found","{""error"":""notFound"",""message"":""item is not a basket component with a product record""}")
+    do ..AssertProblem("notFound","basket","404 Not Found","{""error"":""notFound"",""message"":""basket has no bill of materials""}")
+    do ..AssertProblem("linkIncomplete","item","503 Service Unavailable","{""error"":""linkIncomplete"",""message"":""a soft lot with stock has no zone link: run scripts/setup_zones.sh""}")
+    do ..AssertProblem("","item","500 Internal Server Error","{""error"":""internal"",""message"":""internal error""}")
+    do ..AssertProblem("somethingElse","basket","500 Internal Server Error","{""error"":""internal"",""message"":""internal error""}")
+}
+
+/// Every route of the compiled UrlMap is a GET, and nothing is forwarded to another class (D-22).
+Method TestUrlMapGetOnly()
+{
+    set xdata=##class(%Dictionary.CompiledXData).%OpenId("BasketRisk.API.Lots||UrlMap")
+    do $$$AssertTrue($isobject(xdata),"the compiled class has a UrlMap")
+    return:'$isobject(xdata)
+    do xdata.Data.Rewind()
+    set sc=##class(%XML.TextReader).ParseStream(xdata.Data,.reader)
+    do $$$AssertStatusOK(sc,"the UrlMap parses")
+    return:$$$ISERR(sc)
+    set routes=0,gets=0,forwards=0
+    while reader.Read() {
+        continue:reader.NodeType'="element"
+        if reader.LocalName="Map" set forwards=forwards+1
+        continue:reader.LocalName'="Route"
+        set routes=routes+1
+        if reader.MoveToAttributeName("Method"),reader.Value="GET" set gets=gets+1
+    }
+    do $$$AssertTrue(routes>0,"there is a route")
+    do $$$AssertEquals(gets,routes,"every route is a GET")
+    do $$$AssertEquals(forwards,0,"no route is forwarded")
+}
+
+/// Ensure runs twice and leaves one application with password authentication only; an application that
+/// differs is reported by the first differing property and not rewritten.
+Method TestWebAppIdempotent()
+{
+    set name=##class(BasketRisk.Setup.WebApp).#NAME
+    do $$$AssertStatusOK(##class(BasketRisk.Setup.WebApp).Ensure(),"first Ensure")
+    do $$$AssertStatusOK(##class(BasketRisk.Setup.WebApp).Ensure(),"second Ensure")
+    set sc=..ReadApp(name,.app)
+    do $$$AssertStatusOK(sc,"the application is there")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals($get(app("NameSpace")),"SC","namespace")
+    do $$$AssertEquals($get(app("DispatchClass")),"BasketRisk.API.Lots","dispatch class")
+    do $$$AssertEquals($get(app("AutheEnabled")),32,"password authentication only")
+    do $$$AssertEquals($get(app("Enabled")),1,"enabled")
+    do $$$AssertEquals($get(app("MatchRoles")),"SC_SC_API_RO:SC_SC_Dictionary_Select","only the conditional SCO read role")
+
+    set sc=##class(BasketRisk.Setup.WebApp).Ensure(..#TESTAPP)
+    do $$$AssertStatusOK(sc,"the test application is created")
+    return:$$$ISERR(sc)
+    set sc=..ModifyApp(..#TESTAPP,"DispatchClass","BasketRisk.API.NoSuchClass")
+    do $$$AssertStatusOK(sc,"the test application is changed")
+    return:$$$ISERR(sc)
+    set sc=##class(BasketRisk.Setup.WebApp).Ensure(..#TESTAPP)
+    do $$$AssertStatusNotOK(sc,"a different application is an error")
+    set text=$system.Status.GetErrorText(sc)
+    do $$$AssertTrue(text["DispatchClass","the error names the property: "_text)
+    do $$$AssertStatusOK(..ReadApp(..#TESTAPP,.test),"the test application is readable")
+    do $$$AssertEquals($get(test("DispatchClass")),"BasketRisk.API.NoSuchClass","it was not rewritten")
+    do $$$AssertStatusOK(..DeleteApp(..#TESTAPP),"the test application is deleted")
+}
+
+Method AssertProblem(kind As %String, subject As %String, expected As %String, text As %String)
+{
+    do ##class(BasketRisk.API.Lots).Problem(kind,subject,.status,.body)
+    set what="kind '"_kind_"' for the "_subject
+    do $$$AssertEquals(status,expected,what_": status")
+    do $$$AssertEquals(body.%ToJSON(),text,what_": body")
+}
+
+/// props of a web application.
+ClassMethod ReadApp(name As %String, Output props) As %Status
+{
+    kill props
+    new $namespace
+    set $namespace="%SYS"
+    quit ##class(Security.Applications).Get(name,.props)
+}
+
+/// Changes one property of the test application.
+ClassMethod ModifyApp(name As %String, property As %String, value As %String) As %Status
+{
+    if name'=..#TESTAPP quit $$$ERROR($$$GeneralError,"only the test application may be changed")
+    set props(property)=value
+    new $namespace
+    set $namespace="%SYS"
+    quit ##class(Security.Applications).Modify(name,.props)
+}
+
+/// Deletes the test application when it exists.
+ClassMethod DeleteApp(name As %String) As %Status
+{
+    if name'=..#TESTAPP quit $$$ERROR($$$GeneralError,"only the test application may be deleted")
+    new $namespace
+    set $namespace="%SYS"
+    if '##class(Security.Applications).Exists(name) quit $$$OK
+    quit ##class(Security.Applications).Delete(name)
+}
+
+}
