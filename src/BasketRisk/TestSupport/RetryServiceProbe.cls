@@ -1,0 +1,48 @@
+/// Test double for BasketRisk.Test.ReplayRetryTest (D-31, review WR-01). It is the real replay Service
+/// with one seam replaced: instead of sending the sample through the running production, it hands a
+/// copy of it, with a chosen outside dew point, to a BasketRisk.TestSupport.RetryProcessProbe in the
+/// same process, which evaluates TESTZONE only and never calls the real Operation. It lives outside
+/// BasketRisk.Test because every class there is run as a test case.
+Class BasketRisk.TestSupport.RetryServiceProbe Extends BasketRisk.Humidity.Service
+{
+
+/// The outside dew point put on the copy handed to the Process.
+Property DewPoint As %Double [ InitialExpression = 7 ];
+
+/// One scripted answer per send, consumed in order: "1", "0" and "none" are handed to the Process
+/// probe as the Operation's answer; "lost" answers the Service nothing, as a timed out send does.
+Property Answers As list Of %String;
+
+/// The hours the Service tried to send, in order.
+Property Sent As list Of %String;
+
+/// 1 for each send whose sample carried Reset, in the same order.
+Property SentReset As list Of %String;
+
+/// The requests the Process probe sent to its scripted Operation, over all sends.
+Property ProcessSent As list Of %String;
+
+Method SendRequestSync(pTargetDispatchName As %String, pRequest As %Library.Persistent, ByRef pResponse As %Library.Persistent, pTimeout As %Numeric = -1, pDescription As %String = "", ByRef pSendSyncHandling As %String) As %Status
+{
+    do ..Sent.Insert(pRequest.Hour)
+    do ..SentReset.Insert(+pRequest.Reset)
+    set answer=""
+    if ..Answers.Count()>0 {
+        set answer=..Answers.GetAt(1)
+        do ..Answers.RemoveAt(1)
+    }
+    if answer="lost" {
+        set pResponse=""
+        quit $$$OK
+    }
+    set sample=pRequest.%ConstructClone()
+    set sample.DewPointOut=..DewPoint
+    set process=##class(BasketRisk.TestSupport.RetryProcessProbe).%New("BasketRisk.TestSupport.RetryProbe")
+    if answer'="" do process.Answers.Insert(answer)
+    set sc=process.OnRequest(sample,.response)
+    for i=1:1:process.Sent.Count() do ..ProcessSent.Insert(process.Sent.GetAt(i))
+    set pResponse=$select($$$ISERR(sc):"",1:response)
+    quit sc
+}
+
+}

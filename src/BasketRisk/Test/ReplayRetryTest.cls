@@ -1,0 +1,230 @@
+/// D-31 end to end (review WR-01): an action that fails at the last replay hour is sent again for that
+/// hour, and the replay is complete only once nothing is pending. The real Service cycle reads the
+/// recorded weather from weather-mock and the send is replaced by
+/// BasketRisk.TestSupport.RetryServiceProbe, so the running production is not touched; only the
+/// TESTZONE state row is written and no SCO issue. Run it while the replay is not advancing (after
+/// "replay complete"), or the real hosts change the state that is compared.
+///
+/// TESTZONE has the DOCK numbers; at the constant DOCK temperature dew point 7 is a critical hour, so
+/// one such hour before the stop hour makes the stop hour open the issue.
+Class BasketRisk.Test.ReplayRetryTest Extends %UnitTest.TestCase
+{
+
+Parameter ZONE = "TESTZONE";
+
+Parameter TODAY = "2026-12-11";
+
+/// The hour before the default stop hour.
+Parameter BEFORESTOP = "2026-11-26T16:00";
+
+/// The default ReplayUntil (D-26).
+Parameter STOPHOUR = "2026-11-26T17:00";
+
+/// Array index of STOPHOUR in the recorded weather, which starts at 2026-11-20T00:00.
+Parameter STOPCURSOR = 161;
+
+/// The request that opens TESTZONE at the stop hour, as the Process probe records it.
+Parameter OPEN = "open 2026-11-26T17:00 critical";
+
+/// The uid prefix of the real humidity issues.
+Parameter ISSUES = "BasketRisk-humidity-";
+
+Method OnBeforeOneTest(testname As %String) As %Status
+{
+    do ..Clean()
+    quit $$$OK
+}
+
+Method OnAfterAllTests() As %Status
+{
+    do ..Clean()
+    quit $$$OK
+}
+
+/// Removes the TESTZONE state row, by the unique index only.
+ClassMethod Clean()
+{
+    do ##class(BasketRisk.Humidity.ZoneState).ZoneIdIdxDelete(..#ZONE)
+}
+
+/// Every ZoneState row but TESTZONE and every humidity issue as one comparable text.
+ClassMethod Snapshot() As %String
+{
+    set text=""
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT ZoneId, ""Level"", AppliedLevel, HoursAlert, HoursCritical, HoursBelow, LastHour, LastRh, Since, IssueUid, PeakRh, PeakHour, CriticalEpisodes FROM BasketRisk_Humidity.ZoneState WHERE ZoneId <> ? ORDER BY ZoneId",..#ZONE)
+    if rs.%SQLCODE<0 quit "error: "_rs.%Message
+    while rs.%Next() {
+        for i=1:1:13 set text=text_rs.%GetData(i)_"|"
+        set text=text_$char(10)
+    }
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT uid, status, severity, urgency, description, issueData FROM SC_Data.Issue WHERE uid %STARTSWITH ? ORDER BY uid",..#ISSUES)
+    if rs.%SQLCODE<0 quit "error: "_rs.%Message
+    while rs.%Next() {
+        for i=1:1:6 set text=text_rs.%GetData(i)_"|"
+        set text=text_$char(10)
+    }
+    quit text
+}
+
+ClassMethod LastLogId() As %Integer
+{
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT MAX(%ID) FROM Ens_Util.Log")
+    do rs.%Next()
+    quit +rs.%GetData(1)
+}
+
+/// Number of Event Log rows after logId whose text contains fragment.
+ClassMethod Logged(logId As %Integer, fragment As %String) As %Integer
+{
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(*) FROM Ens_Util.Log WHERE %ID > ? AND $FIND(Text, ?) > 0",logId,fragment)
+    do rs.%Next()
+    quit +rs.%GetData(1)
+}
+
+/// One critical hour for TESTZONE just before the stop hour, with the DOCK numbers and the decided
+/// settings (50 / 60 / 2 / 2).
+Method Prime()
+{
+    do ##class(BasketRisk.Humidity.Zones).Get("DOCK",.t,.tdBase,.factor)
+    set sc=##class(BasketRisk.Humidity.Process).Step(..#ZONE,t,tdBase,factor,..#BEFORESTOP,7,50,60,2,2,..#TODAY,.request)
+    do $$$AssertStatusOK(sc,"TESTZONE is primed")
+    do $$$AssertEquals($isobject(request),0,"one hot hour sends nothing yet")
+}
+
+/// A replay Service whose next hour is the stop hour, with no reset pending and the scripted answers.
+/// "" when it cannot be created or the container is not in replay mode.
+Method Probe(answers As %List) As BasketRisk.TestSupport.RetryServiceProbe
+{
+    set mode=##class(BasketRisk.Humidity.Weather).Mode()
+    do $$$AssertEquals(mode,"replay","the container is in replay mode")
+    quit:mode'="replay" ""
+    // a host needs a configuration name to be created; no production item has this one
+    set service=##class(BasketRisk.TestSupport.RetryServiceProbe).%New("BasketRisk.TestSupport.Probe")
+    do $$$AssertTrue($isobject(service),"the probe is created")
+    quit:'$isobject(service) ""
+    set service.Cursor=..#STOPCURSOR
+    set service.NeedsReset=0
+    set service.Today=..#TODAY
+    set service.DewPoint=7
+    do $$$AssertEquals(service.ReplayUntil,..#STOPHOUR,"the default stop hour")
+    for i=1:1:$listlength(answers) do service.Answers.Insert($list(answers,i))
+    quit service
+}
+
+/// One Service cycle.
+Method Cycle(service As BasketRisk.TestSupport.RetryServiceProbe, tag As %String)
+{
+    set sc=service.OnProcessInput("",.output,.hint)
+    do $$$AssertStatusOK(sc,tag_" ends normally")
+}
+
+/// The open at the stop hour is refused once: the next cycle sends the same hour again, it is applied,
+/// and only the cycle after that declares the replay complete.
+Method TestLastHourFailureIsRetried()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    do ..Prime()
+    set service=..Probe($listbuild("0","1"))
+    quit:'$isobject(service)
+    set logId=..LastLogId()
+    set complete="BasketRisk replay complete at "_..#STOPHOUR
+
+    do ..Cycle(service,"cycle 1")
+    do $$$AssertEquals(service.Sent.GetAt(1),..#STOPHOUR,"cycle 1 sends the stop hour")
+    do $$$AssertEquals(service.Pending,1,"cycle 1: the refused open is pending")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR+1,"cycle 1: the cursor moved past the stop hour")
+    do $$$AssertEquals(service.ReplayDone,0,"cycle 1: the replay is not complete")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.AppliedLevel,"","cycle 1: nothing is applied")
+    set critical=state.HoursCritical
+
+    do ..Cycle(service,"cycle 2")
+    do $$$AssertEquals(service.Sent.Count(),2,"cycle 2 sends again")
+    do $$$AssertEquals(service.Sent.GetAt(2),..#STOPHOUR,"cycle 2 resends the stop hour")
+    do $$$AssertEquals(service.SentReset.GetAt(2),0,"the resend carries no reset")
+    do $$$AssertEquals(service.Pending,0,"cycle 2: nothing is pending")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR+1,"cycle 2: the cursor stays")
+    do $$$AssertEquals(service.LastHour,..#STOPHOUR,"cycle 2: the last hour stays")
+    do $$$AssertEquals(service.ReplayDone,0,"cycle 2: the replay is not complete yet")
+    do $$$AssertEquals(..Logged(logId,complete),0,"no completion line while an action was pending")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.HoursCritical,critical,"the resend counts no hour")
+    do $$$AssertEquals(state.AppliedLevel,"critical","cycle 2: the open is applied")
+
+    do ..Cycle(service,"cycle 3")
+    do $$$AssertEquals(service.ReplayDone,1,"cycle 3: the replay is complete")
+    do $$$AssertEquals(service.Sent.Count(),2,"cycle 3 sends nothing")
+    do $$$AssertEquals(..Logged(logId,complete),1,"the completion line is logged once, with the stop hour")
+
+    do $$$AssertEquals(service.ProcessSent.Count(),2,"the Process sent two requests")
+    do $$$AssertEquals(service.ProcessSent.GetAt(1),..#OPEN,"the refused request")
+    do $$$AssertEquals(service.ProcessSent.GetAt(2),..#OPEN,"the same action and level again")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state and no humidity issue changed")
+}
+
+/// A resend the Operation does not answer stays pending and is sent once more.
+Method TestNoAnswerKeepsPending()
+{
+    set before=..Snapshot()
+    do ..Prime()
+    set service=..Probe($listbuild("0","none","1"))
+    quit:'$isobject(service)
+
+    do ..Cycle(service,"cycle 1")
+    do $$$AssertEquals(service.Pending,1,"cycle 1: pending")
+    do ..Cycle(service,"cycle 2")
+    do $$$AssertEquals(service.Pending,1,"cycle 2: still pending without an answer")
+    do $$$AssertEquals(service.ReplayDone,0,"cycle 2: the replay is not complete")
+    do ..Cycle(service,"cycle 3")
+    do $$$AssertEquals(service.Pending,0,"cycle 3: applied")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.AppliedLevel,"critical","the open is applied")
+    do ..Cycle(service,"cycle 4")
+    do $$$AssertEquals(service.ReplayDone,1,"cycle 4: the replay is complete")
+    do $$$AssertEquals(service.Sent.Count(),3,"three sends")
+    for i=1:1:3 do $$$AssertEquals(service.Sent.GetAt(i),..#STOPHOUR,"send "_i_" is the stop hour")
+    do $$$AssertEquals(service.ProcessSent.Count(),3,"three requests")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state and no humidity issue changed")
+}
+
+/// A resend the Process does not answer at all (a send timeout) is logged, keeps the replay open and is
+/// retried.
+Method TestLostResendKeepsPending()
+{
+    do ..Prime()
+    set service=..Probe($listbuild("0","lost","1"))
+    quit:'$isobject(service)
+    set logId=..LastLogId()
+
+    do ..Cycle(service,"cycle 1")
+    do ..Cycle(service,"cycle 2")
+    do $$$AssertEquals(service.Pending,1,"cycle 2: still pending after a lost send")
+    do $$$AssertEquals(service.ReplayDone,0,"cycle 2: the replay is not complete")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR+1,"cycle 2: the cursor stays")
+    do $$$AssertEquals(..Logged(logId,"resend failed at "_..#STOPHOUR),1,"the failed resend is logged")
+    do ..Cycle(service,"cycle 3")
+    do $$$AssertEquals(service.Pending,0,"cycle 3: applied")
+    do ..Cycle(service,"cycle 4")
+    do $$$AssertEquals(service.ReplayDone,1,"cycle 4: the replay is complete")
+    do $$$AssertEquals(service.Sent.Count(),3,"three sends")
+}
+
+/// With nothing pending the replay completes as before, with no resend.
+Method TestNothingPendingCompletes()
+{
+    do ..Prime()
+    set service=..Probe($listbuild("1"))
+    quit:'$isobject(service)
+    set logId=..LastLogId()
+
+    do ..Cycle(service,"cycle 1")
+    do $$$AssertEquals(service.Sent.GetAt(1),..#STOPHOUR,"cycle 1 sends the stop hour")
+    do $$$AssertEquals(service.ReplayDone,0,"cycle 1: not complete yet")
+    do ..Cycle(service,"cycle 2")
+    do $$$AssertEquals(service.ReplayDone,1,"cycle 2: the replay is complete")
+    do $$$AssertEquals(service.Sent.Count(),1,"no resend")
+    do $$$AssertEquals(..Logged(logId,"BasketRisk replay complete at "_..#STOPHOUR),1,"the completion line is logged once")
+}
+
+}
