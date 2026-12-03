@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Zones and Impact
 status: executing
-stopped_at: Completed 03-05-PLAN.md
-last_updated: "2026-12-03T10:58:10.017Z"
+stopped_at: Completed 03-06-PLAN.md
+last_updated: "2026-12-03T11:04:05.789Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 03 execution started
-state_head: 444faba84c68da0f4e734b495ccbfbc7442c453e
+state_head: 116a653d7e0c1ce420e69604bb6765badc7c48a6
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 24
-  completed_plans: 21
+  completed_plans: 22
   percent: 33
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-30)
 ## Current Position
 
 Phase: 03 (Zones and Impact) — EXECUTING
-Plan: 6 of 8
+Plan: 7 of 8
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 03 execution started
 
@@ -78,6 +78,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 03 P03 | 8min | 2 tasks | 5 files |
 | Phase 03 P04 | 7min | 3 tasks | 7 files |
 | Phase 03 P05 | 4min | 3 tasks | 8 files |
+| Phase 03 P06 | 4min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -124,6 +125,9 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-04: executor reading, 03-05 Impact must agree: a zone lists every basket that depends on an exposed item, also with 0 affected orders (none in the current data)
 - [Phase 03]: 03-05: BasketRisk.Humidity.Impact.Chain is the single place of the order rules; it equals the zone key for the four zones (DOCK 29 orders, 9 stores) and the zone data reload now rebuilds the 120 lot links
 - [Phase 03]: 03-05: executor choice, not an author rule: LotZone.Build refuses a lot without expirationDate, a repeated or unknown row of item-zones.csv and a half overflow pair; Chain takes a window of 1 to 999 days
+- [Phase 03]: 03-06: BasketRisk.Humidity.Zones is backed by the BasketRisk objects; Process.ZoneInputs resolves every zone before the reset, so a missing input fails the hour; the full suite is green again (101 methods)
+- [Phase 03]: 03-06: executor choice, not an author rule: only mode live uses the constant zone temperature, any other mode value requires the sensor reading
+- [Phase 03]: 03-06: the running replay was hot-loaded mid-run and mixes constant and hourly temperatures; 03-08 must restart it before comparing with the answer key
 
 ### Pending Todos
 
@@ -148,6 +152,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T10:58:09.871Z
-Stopped at: Completed 03-05-PLAN.md
+Last session: 2026-12-03T11:04:05.663Z
+Stopped at: Completed 03-06-PLAN.md
 Resume file: None
