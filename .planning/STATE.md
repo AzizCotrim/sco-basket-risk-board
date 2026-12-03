@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Zones and Impact
 status: executing
-stopped_at: Completed 03-02-PLAN.md; 03-01 still paused at its author checkpoint
-last_updated: "2026-12-03T10:22:12.717Z"
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-12-03T10:33:10.044Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 03 execution started
-state_head: 334aefe135b35b79b07bab721e33e381f6a82858
+state_head: e21343d02d95651ecaf9221ce1ebd72975d770bb
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 24
-  completed_plans: 17
+  completed_plans: 18
   percent: 33
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-30)
 ## Current Position
 
 Phase: 03 (Zones and Impact) — EXECUTING
-Plan: 2 of 8
+Plan: 3 of 8
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 03 execution started
 
@@ -74,6 +74,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 02 P11 | 70min | 3 tasks | 6 files |
 | Phase 02 P10 | 75min | 3 tasks | 5 files |
 | Phase 03 P02 | 5min | 2 tasks | 4 files |
+| Phase 03 P01 | 18min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -109,6 +110,9 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-02: ReplayUntil is empty in code (D-26, default hour awaits the author in 03-08) and may not be later than 23:00 of Today (planner choice, reversible)
 - [Phase 03]: 03-02: recompiling does not hot-load the running Service (Event Log warning); 03-08 needs a host restart for ReplayUntil to act
 - [Phase 03]: 03-02: no machine RED proof for IRIS %UnitTest (tdd-red-evidence INVALID_RED invalid_record); judged manually while workflow.tdd_mode is false
+- [Phase 03]: 03-01: author chose warmest hour 23 UTC for the synthetic daily cycle (F1, reply 'vou seguir sua sugestao'); STORAGE opens once with max RH 50.62
+- [Phase 03]: 03-01: author approved the three custom object definitions (lotRank and placement required) and the D-02 item to zone table; recorded in 03-NOTES.md
+- [Phase 03]: 03-01: sensor readings are rounded once by the generator (Python ties to even, STORAGE peak 18.62); later plans read the CSV values
 
 ### Pending Todos
 
@@ -133,6 +137,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T10:22:12.584Z
-Stopped at: Completed 03-02-PLAN.md; 03-01 still paused at its author checkpoint
+Last session: 2026-12-03T10:33:09.921Z
+Stopped at: Completed 03-01-PLAN.md
 Resume file: None
