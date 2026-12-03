@@ -16,6 +16,7 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 {
 <Routes>
   <Route Url="/lots/next" Method="GET" Call="Next"/>
+  <Route Url="/baskets/:id/packable" Method="GET" Call="Packable"/>
 </Routes>
 }
 
@@ -55,6 +56,44 @@ ClassMethod NextReply(itemText As %String, today As %String, windowDays As %Inte
     } catch ex {
         do ..Record(ex.AsStatus())
         do ..Problem("","item",.status,.body)
+    }
+}
+
+/// GET /baskets/{id}/packable
+ClassMethod Packable(id As %String) As %Status
+{
+    set (status,body)=""
+    try {
+        set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix)
+        if $$$ISOK(sc) {
+            do ..PackableReply($get(id),today,windowDays,uidPrefix,.status,.body)
+        } else {
+            do ..Record(sc)
+            do ..Problem("","basket",.status,.body)
+        }
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        do ..Problem("","basket",.status,.body)
+    }
+    quit ..Send(status,body)
+}
+
+/// The HTTP status and body of /baskets/{id}/packable for one basket text in the given context. Writes
+/// nothing to the device.
+ClassMethod PackableReply(basketText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, Output status As %String, Output body As %DynamicObject)
+{
+    set (status,body)=""
+    try {
+        set sc=##class(BasketRisk.Lot.Packable).Packable(basketText,today,windowDays,uidPrefix,.result,.kind)
+        if $$$ISOK(sc) {
+            set status="200 OK",body=result
+        } else {
+            if kind="" do ..Record(sc)
+            do ..Problem(kind,"basket",.status,.body)
+        }
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        do ..Problem("","basket",.status,.body)
     }
 }
 
