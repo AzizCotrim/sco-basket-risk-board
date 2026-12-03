@@ -23,16 +23,16 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 ### Zones and Data
 
-- [ ] **ZONE-01**: A zone dataset (3-4 zones with draft factor) exists as `data/zones.csv` and as a custom object in the SCO data model
-- [ ] **ZONE-02**: Synthetic sensor readings (`data/sensor-readings.csv`) are produced by a generator in `scripts/` and loaded
-- [ ] **ZONE-03**: Each lot is linked to a zone; December-peak overflow of soft items sits in the most exposed zone (dock), and the rule is documented
-- [ ] **ZONE-04**: The soft-product list is PART001, PART003, PART004, PART005, PART006 and is the only set humidity applies to
+- [x] **ZONE-01**: A zone dataset (3-4 zones with draft factor) exists as `data/zones.csv` and as a custom object in the SCO data model
+- [x] **ZONE-02**: Synthetic sensor readings (`data/sensor-readings.csv`) are produced by a generator in `scripts/` and loaded
+- [x] **ZONE-03**: Each lot is linked to a zone; December-peak overflow of soft items sits in the most exposed zone (dock), and the rule is documented
+- [x] **ZONE-04**: The soft-product list is PART001, PART003, PART004, PART005, PART006 and is the only set humidity applies to
 
 ### Issues and Impact
 
 - [x] **ISS-01**: `BasketRisk.Issue.Operation` opens one SCO issue per zone when that zone is at risk
 - [x] **ISS-02**: The issue severity rises in the same issue (alert → critical), never a second issue for the same zone
-- [ ] **ISS-03**: The issue lists exposed soft-product lots → baskets that depend on them (via BOM) → affected open sales orders
+- [x] **ISS-03**: The issue lists exposed soft-product lots → baskets that depend on them (via BOM) → affected open sales orders
 - [x] **ISS-04**: The issue closes when the zone normalises (2 hours below the alert threshold, decided by the author; own setting "hours to close")
 
 ### Lot API
@@ -111,11 +111,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ISS-01 | Phase 2 | Complete |
 | ISS-02 | Phase 2 | Complete |
 | ISS-04 | Phase 2 | Complete |
-| ZONE-01 | Phase 3 | Pending |
-| ZONE-02 | Phase 3 | Pending |
-| ZONE-03 | Phase 3 | Pending |
-| ZONE-04 | Phase 3 | Pending |
-| ISS-03 | Phase 3 | Pending |
+| ZONE-01 | Phase 3 | Complete |
+| ZONE-02 | Phase 3 | Complete |
+| ZONE-03 | Phase 3 | Complete |
+| ZONE-04 | Phase 3 | Complete |
+| ISS-03 | Phase 3 | Complete |
 | LOT-01 | Phase 4 | Pending |
 | LOT-02 | Phase 4 | Pending |
 | LOT-03 | Phase 4 | Pending |

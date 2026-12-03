@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Zones and Impact
-status: executing
-stopped_at: Completed 03-07-PLAN.md
-last_updated: "2026-12-03T11:11:29.162Z"
+status: verifying
+stopped_at: Completed 03-08-PLAN.md
+last_updated: "2026-12-03T11:58:44.710Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 03 execution started
-state_head: c0c2ff3b10a5a412beafa4f286cad19e82aca41e
+state_head: 559a5c6381fb1657fe8d43e85be7752c75a8854a
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 24
-  completed_plans: 23
+  completed_plans: 24
   percent: 33
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-30)
 
 Phase: 03 (Zones and Impact) — EXECUTING
 Plan: 8 of 8
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-03 — Phase 03 execution started
 
 Progress: [███░░░░░░░] 33%
@@ -80,6 +80,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 03 P05 | 4min | 3 tasks | 8 files |
 | Phase 03 P06 | 4min | 2 tasks | 5 files |
 | Phase 03 P07 | 4min | 2 tasks | 5 files |
+| Phase 03 P08 | 45min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -132,6 +133,9 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-07: humidity issue text comes from one Impact.Chain call per open, raise, lower or reopen; issueData is fitted to 512 by shedding stores, then baskets (more counts them), also on close; a critical DOCK issue with a peak leaves out 2 stores
 - [Phase 03]: 03-07: only a new issue gets the impacted object (zone's first exposed lot or its BasketRiskZone row); an updated or reopened issue keeps its own
 - [Phase 03]: 03-07: no zone changed state on the running production after the Operation compile, so the new text is unproven there; 03-08 restarts the hosts and installs OrderWindowDays
+- [Phase 03]: 03-08: author chose ReplayUntil default 2026-11-26T17:00 ('pode seguir a sua sugestao') and PICO=A: an open issue shows the peak and episode count of its last level change, and check (i) expects that
+- [Phase 03]: 03-08: author approved the DoInstall fix ('A, approved'); AddDefaults keeps every production item referenced until the save
+- [Phase 03]: 03-08: both replays verified on the running production (VERIFIED-PHASE-3=1); hosts left at CallInterval 30, Today 2026-12-11, ReplayUntil 2026-11-26T17:00; the Workbench human-check is still open
 
 ### Pending Todos
 
@@ -156,6 +160,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T11:11:29.026Z
-Stopped at: Completed 03-07-PLAN.md
+Last session: 2026-12-03T11:58:44.498Z
+Stopped at: Completed 03-08-PLAN.md
 Resume file: None
