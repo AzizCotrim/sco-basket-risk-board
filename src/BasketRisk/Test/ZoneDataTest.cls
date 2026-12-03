@@ -134,6 +134,131 @@ Method TestZonesEqualCsv()
     do $$$AssertEquals(count,4,"SC_Data.BasketRiskZone has 4 rows")
 }
 
+/// SC_Data.BasketRiskSensorReading equals sensor-readings.csv row by row, 528 hours per zone,
+/// and every uid is the zone id, a hyphen and the hour (DOCK-20261121T03).
+Method TestReadingsEqualCsv()
+{
+    set sc=..ReadReadings(.expected,.total)
+    do $$$AssertStatusOK(sc,"sensor-readings.csv is readable")
+    do $$$AssertEquals(total,2112,"sensor-readings.csv has 2112 rows")
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT uid, zoneId, hourUtc, tempC FROM SC_Data.BasketRiskSensorReading ORDER BY uid")
+    do $$$AssertTrue(rs.%SQLCODE'<0,"the reading query runs")
+    set count=0,mismatches=0,first=""
+    while rs.%Next() {
+        set count=count+1
+        set uid=rs.%Get("uid")
+        set same=0
+        if $data(expected(uid)) {
+            set row=expected(uid)
+            set same=(rs.%Get("zoneId")=$piece(row,",",1))&&(rs.%Get("hourUtc")=$piece(row,",",2))&&(+rs.%Get("tempC")=+$piece(row,",",3))
+            kill expected(uid)
+        }
+        if 'same {
+            set mismatches=mismatches+1
+            if first="" set first=uid
+        }
+    }
+    do $$$AssertEquals(count,2112,"SC_Data.BasketRiskSensorReading has 2112 rows")
+    do $$$AssertEquals(mismatches,0,"stored rows that differ from the CSV, first "_first)
+    do $$$AssertEquals($order(expected("")),"","no CSV row is missing in the table")
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT zoneId, COUNT(*) AS n FROM SC_Data.BasketRiskSensorReading GROUP BY zoneId")
+    set zones=0
+    while rs.%Next() {
+        set zones=zones+1
+        do $$$AssertEquals(rs.%Get("n"),528,rs.%Get("zoneId")_" has 528 readings")
+    }
+    do $$$AssertEquals(zones,4,"four zones have readings")
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT zoneId, hourUtc FROM SC_Data.BasketRiskSensorReading WHERE uid = ?","DOCK-20261121T03")
+    do $$$AssertTrue(rs.%Next(),"DOCK-20261121T03 exists")
+    do $$$AssertEquals(rs.%Get("zoneId")_" "_rs.%Get("hourUtc"),"DOCK 2026-11-21T03:00","uid rule")
+}
+
+/// Every 2-decimal temperature of the CSV reads back as the same number (A2, Numeric scale 2).
+Method TestNumericRoundTrip()
+{
+    set sc=..ReadReadings(.expected,.total)
+    do $$$AssertStatusOK(sc,"sensor-readings.csv is readable")
+    set statement=##class(%SQL.Statement).%New()
+    set sc=statement.%Prepare("SELECT tempC FROM SC_Data.BasketRiskSensorReading WHERE uid = ?")
+    do $$$AssertStatusOK(sc,"the reading query prepares")
+    return:$$$ISERR(sc)
+    set uid="",checked=0,mismatches=0,first=""
+    for {
+        set uid=$order(expected(uid))
+        quit:uid=""
+        set text=$piece(expected(uid),",",3)
+        set rs=statement.%Execute(uid)
+        set stored=$select(rs.%Next():rs.%Get("tempC"),1:"")
+        set checked=checked+1
+        if (stored="")||(+stored'=+text) {
+            set mismatches=mismatches+1
+            if first="" set first=uid_" CSV "_text_" stored "_stored
+        }
+    }
+    do $$$AssertEquals(checked,2112,"2112 values checked")
+    do $$$AssertEquals(mismatches,0,"values that do not round trip, first: "_first)
+}
+
+/// A rerun of the loader gives the same rows and leaves the CrunchCo tables alone (D-17b).
+Method TestReloadIsIdempotent()
+{
+    set before=..CrunchCoCounts()
+    do $$$AssertEquals($listget(before,1),120,"SC_Data.ProductInventory has 120 rows before the reload")
+    do $$$AssertEquals($listget(before,2),39,"SC_Data.BOM has 39 rows before the reload")
+    do $$$AssertTrue($listget(before,3)>0,"SC_Data.SalesOrder has rows before the reload")
+    for run=1:1:2 {
+        do $$$AssertStatusOK(##class(BasketRisk.Setup.ZoneData).Install(),"reload "_run_" succeeds")
+        do $$$AssertStatusOK(##class(BasketRisk.Setup.ZoneData).Counts(.zones,.readings,.lotzones),"counts after reload "_run)
+        do $$$AssertEquals(zones,4,"zones after reload "_run)
+        do $$$AssertEquals(readings,2112,"readings after reload "_run)
+        set print(run)=..Fingerprint()
+        do $$$AssertEquals($listtostring(..CrunchCoCounts()),$listtostring(before),"ProductInventory, BOM and SalesOrder counts after reload "_run)
+    }
+    do $$$AssertEquals(print(2),print(1),"both reloads give the same zone and reading rows")
+}
+
+/// Row counts of ProductInventory, BOM and SalesOrder.
+ClassMethod CrunchCoCounts() As %List
+{
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT (SELECT COUNT(*) FROM SC_Data.ProductInventory) AS lots, (SELECT COUNT(*) FROM SC_Data.BOM) AS bom, (SELECT COUNT(*) FROM SC_Data.SalesOrder) AS orders")
+    if (rs.%SQLCODE<0)||'rs.%Next() quit ""
+    quit $listbuild(rs.%Get("lots"),rs.%Get("bom"),rs.%Get("orders"))
+}
+
+/// Row count, temperature sum and a chained CRC over the ordered zone and reading rows.
+ClassMethod Fingerprint() As %String
+{
+    set crc=0,count=0,sum=0
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT uid, zoneId, hourUtc, tempC FROM SC_Data.BasketRiskSensorReading ORDER BY uid")
+    while rs.%Next() {
+        set count=count+1,sum=sum+rs.%Get("tempC")
+        set crc=$zcrc(crc_"|"_rs.%Get("uid")_"|"_rs.%Get("zoneId")_"|"_rs.%Get("hourUtc")_"|"_rs.%Get("tempC"),7)
+    }
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT uid, zoneName, zoneTempC, tdBaseC, draftFactor, exposureRank, softLotSlots, overflowZone FROM SC_Data.BasketRiskZone ORDER BY uid")
+    while rs.%Next() {
+        set count=count+1
+        set crc=$zcrc(crc_"|"_rs.%Get("uid")_"|"_rs.%Get("zoneName")_"|"_rs.%Get("zoneTempC")_"|"_rs.%Get("tdBaseC")_"|"_rs.%Get("draftFactor")_"|"_rs.%Get("exposureRank")_"|"_rs.%Get("softLotSlots")_"|"_rs.%Get("overflowZone"),7)
+    }
+    quit count_" "_sum_" "_crc
+}
+
+/// sensor-readings.csv as expected(uid) = the CSV line; the uid is built by the zone and hour rule.
+ClassMethod ReadReadings(Output expected, Output total As %Integer) As %Status
+{
+    kill expected
+    set total=0
+    set sc=..ReadCsv(..#DATADIR_"sensor-readings.csv",.header,.rows)
+    if $$$ISERR(sc) quit sc
+    if header'="zoneId,hourUtc,tempC" quit $$$ERROR($$$GeneralError,"unexpected header "_header)
+    for i=1:1:rows {
+        set zone=$piece(rows(i),",",1)
+        set uid=zone_"-"_$extract($translate($piece(rows(i),",",2),"-:"),1,11)
+        set expected(uid)=rows(i)
+    }
+    set total=rows
+    quit $$$OK
+}
+
 /// A zone row is accepted as the impacted object of an issue (D-20, A4).
 Method TestZoneCanBeImpactedObject()
 {
