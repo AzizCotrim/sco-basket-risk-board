@@ -6,6 +6,12 @@ Include Ensemble
 /// applies the event rule (BasketRisk.Humidity.Rule), keeps the counters in BasketRisk.Humidity.ZoneState
 /// (D-22) and sends BasketRisk.Issue.Operation only state changes: open, raise, lower or close.
 ///
+/// The zones and their numbers come from BasketRisk.Humidity.Zones. The inputs of every zone are
+/// resolved before the reset and before any step (ZoneInputs): in replay mode the zone temperature is
+/// the sensor reading of the sample hour (03-CONTEXT D-07), in live mode the zone's constant
+/// temperature (D-10). With no zones, or a reading missing in replay mode, the sample fails with an
+/// error in the Event Log: no state and no issue changes and the Service keeps the hour (D-17).
+///
 /// The rule decides the desired level, but the action is computed from the applied level, which moves
 /// only after the Operation answered OK. A failed call therefore leaves the applied level alone and the
 /// next hour sends the same action again (D-05, D-20). A sample whose hour is not later than the zone's
@@ -42,10 +48,15 @@ Property HoursToClose As %Integer [ InitialExpression = 2 ];
 /// The host that writes the SCO issues.
 Property TargetConfigName As Ens.DataType.ConfigName [ InitialExpression = "BasketRisk.Issue.Operation" ];
 
-/// One sample: optional reset, then every zone in order.
+/// One sample: the inputs of every zone, then the optional reset, then every zone in order.
 Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens.Response) As %Status
 {
     set pResponse=##class(Ens.Response).%New()
+    set sc=..ZoneInputs(pRequest.Hour,pRequest.Mode,.inputs)
+    if $$$ISERR(sc) {
+        $$$LOGERROR("Zone inputs for "_pRequest.Hour_": "_$system.Status.GetErrorText(sc))
+        quit sc
+    }
     if pRequest.Reset {
         set reset=##class(BasketRisk.Issue.Request).%New()
         set reset.Action="reset"
@@ -59,10 +70,8 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens
         set sc=..ResetState()
         if $$$ISERR(sc) quit sc
     }
-    set zones=##class(BasketRisk.Humidity.Zones).List()
-    for i=1:1:$listlength(zones) {
-        set zone=$list(zones,i)
-        if '##class(BasketRisk.Humidity.Zones).Get(zone,.tZone,.tdBase,.factor) continue
+    for i=1:1:inputs {
+        set zone=$list(inputs(i),1),tZone=$list(inputs(i),2),tdBase=$list(inputs(i),3),factor=$list(inputs(i),4)
         set sc=..Step(zone,tZone,tdBase,factor,pRequest.Hour,pRequest.DewPointOut,..AlertThreshold,..CriticalThreshold,..ConsecutiveHours,..HoursToClose,pRequest.AsOf,.req)
         if $$$ISERR(sc) {
             $$$LOGERROR("Zone "_zone_" at "_pRequest.Hour_": "_$system.Status.GetErrorText(sc))
@@ -80,6 +89,47 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens
         set why=$select($$$ISERR(sc):$system.Status.GetErrorText(sc),$isobject(resp):resp.Message,1:"no answer")
         $$$LOGERROR("Zone "_zone_" action "_req.Action_" failed, the next hour retries: "_why)
     }
+    quit $$$OK
+}
+
+/// The inputs of every zone for one sample hour (see ZoneInputsFrom), for the zones of
+/// BasketRisk.Humidity.Zones.List().
+ClassMethod ZoneInputs(hour As %String, mode As %String, Output inputs) As %Status
+{
+    quit ..ZoneInputsFrom(##class(BasketRisk.Humidity.Zones).List(),hour,mode,.inputs)
+}
+
+/// Resolves the inputs of the given zones for one hour and changes nothing (D-17). On success
+/// inputs is the count and inputs(i) is $listbuild(zone, zone temperature, Td_base, draft factor),
+/// in the order of zones. In mode "live" there are no sensor readings and the temperature is the
+/// zone's constant (D-10); in every other mode it is the sensor reading of the hour (D-07). An empty
+/// zone list, an unknown zone or a missing reading is an error and inputs is 0.
+ClassMethod ZoneInputsFrom(zones As %List, hour As %String, mode As %String, Output inputs) As %Status
+{
+    kill inputs
+    set inputs=0
+    if zones="" quit $$$ERROR($$$GeneralError,"no zones in BasketRiskZone")
+    set sc=$$$OK
+    for i=1:1:$listlength(zones) {
+        set zone=$list(zones,i)
+        if '##class(BasketRisk.Humidity.Zones).Get(zone,.tZone,.tdBase,.factor) {
+            set sc=$$$ERROR($$$GeneralError,"zone "_zone_" is not in BasketRiskZone")
+            quit
+        }
+        if mode'="live" {
+            if '##class(BasketRisk.Humidity.Zones).TempAt(zone,hour,.tZone) {
+                set sc=$$$ERROR($$$GeneralError,"no sensor reading for "_zone_" at "_hour)
+                quit
+            }
+        }
+        set inputs(i)=$listbuild(zone,tZone,tdBase,factor)
+    }
+    if $$$ISERR(sc) {
+        kill inputs
+        set inputs=0
+        quit sc
+    }
+    set inputs=$listlength(zones)
     quit $$$OK
 }
 
