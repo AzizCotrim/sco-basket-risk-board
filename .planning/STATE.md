@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-03-PLAN.md
-last_updated: "2026-12-03T18:46:49.678Z"
+stopped_at: Completed 04-05-PLAN.md
+last_updated: "2026-12-03T18:54:37.930Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 04 execution started
-state_head: 3ba75ff4ebe7e1caf8a91b7cc1261fb4099fb2da
+state_head: 5f5a72523021a31e0dd75f056b454b1593b710a6
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 31
-  completed_plans: 28
+  completed_plans: 29
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 5 of 7
+Plan: 6 of 7
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 04 execution started
 
@@ -86,6 +86,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P02 | 6min | 2 tasks | 8 files |
 | Phase 04 P04 | 6min | 2 tasks | 3 files |
 | Phase 04 P03 | 17min | 3 tasks | 5 files |
+| Phase 04 P05 | 7min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -148,6 +149,9 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-04: executor choice, not an author rule: the 503 link check runs after the 400 and 404 checks and a blank basket id is 404; no key case covers either
 - [Phase 04]: 04-03: author replied 'Reiniciar, manter 2 (Recommended)': three BasketRisk hosts restarted on the 04-01 to 04-03 code, CallInterval stays 2 (keep-2); state A rebuilt and verified (VERIFIED-RESTART=1); Production.Defaults keeps 30
 - [Phase 04]: 04-03: planner choice, not an author rule: ExpiryWindowDays (default 21, D-05) sits on BasketRisk.Issue.Operation, installed on the running production
+- [Phase 04]: 04-05: GET /lots/next built (Lot.Stock, Lot.Next, API.Lots, Setup.WebApp at /api/SC/basketrisk/v1, password only); key cases 1 to 7 hold
+- [Phase 04]: 04-05: executor choice, not an author rule: Exposure.CheckLinks returns the unlinked count, so only a counted missing link answers 503 and a failed read answers 500
+- [Phase 04]: 04-05: executor choice, not an author rule: Next checks today and window (500), blank item (400), unknown item (404), link check (503), then holds and lots; in REST an unreadable context answers 500 first
 
 ### Pending Todos
 
@@ -172,6 +176,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T18:46:49.462Z
-Stopped at: Completed 04-03-PLAN.md
+Last session: 2026-12-03T18:54:37.714Z
+Stopped at: Completed 04-05-PLAN.md
 Resume file: None
