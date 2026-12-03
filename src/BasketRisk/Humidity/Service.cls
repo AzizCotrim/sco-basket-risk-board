@@ -33,9 +33,10 @@ Parameter SYNCTIMEOUT = 30;
 Property Today As %String [ InitialExpression = "2026-12-11" ];
 
 /// Last replay hour to send, as yyyy-mm-ddThh:00 (UTC), not later than 23:00 of Today (D-25). Empty
-/// means the end of Today. The default hour is the author's decision (D-26), so it stays empty until
-/// the author approves one. Replay mode only: live mode ignores it.
-Property ReplayUntil As %String [ InitialExpression = "" ];
+/// means the end of Today. The default 2026-11-26T17:00, the hour the demo board shows, was approved by
+/// the author (D-26, .planning/phases/03-zones-and-impact/03-NOTES.md, "Author decision: replay
+/// until"). Replay mode only: live mode ignores it.
+Property ReplayUntil As %String [ InitialExpression = "2026-11-26T17:00" ];
 
 /// Seconds between two live polls (D-21: the live interval is one hour).
 Property LivePollSeconds As %Integer [ InitialExpression = 3600 ];

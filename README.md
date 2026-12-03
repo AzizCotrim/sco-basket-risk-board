@@ -56,7 +56,7 @@ Set in the Management Portal (Interoperability, Configure, Production) or with `
 | Host | Setting | Default |
 |---|---|---|
 | `BasketRisk.Humidity.Service` | Today | 2026-12-11 |
-| `BasketRisk.Humidity.Service` | ReplayUntil | (empty: end of Today) |
+| `BasketRisk.Humidity.Service` | ReplayUntil | 2026-11-26T17:00 |
 | `BasketRisk.Humidity.Service` | CallInterval (adapter) | 30 s |
 | `BasketRisk.Humidity.Service` | LivePollSeconds | 3600 |
 | `BasketRisk.Humidity.Process` | AlertThreshold | 50 |
@@ -65,7 +65,7 @@ Set in the Management Portal (Interoperability, Configure, Production) or with `
 | `BasketRisk.Humidity.Process` | HoursToClose | 2 |
 | `BasketRisk.Issue.Operation` | OrderWindowDays | 7 |
 
-`ReplayUntil` (UTC hour, `YYYY-MM-DDTHH:00`, not later than 23:00 of Today) stops the weather replay at that hour, while `Today` stays the business date for expiry, exposure and orders. `OrderWindowDays` is the "at risk this week" window: open orders requested before Today plus that many days are affected.
+`ReplayUntil` (UTC hour, `YYYY-MM-DDTHH:00`, not later than 23:00 of Today; empty means the end of Today) stops the weather replay at that hour, while `Today` stays the business date for expiry, exposure and orders. The default 2026-11-26T17:00 is the hour the demo board shows: DOCK and RECEIVING critical and STORAGE at alert. To set `Today` earlier than 2026-11-26, change or clear `ReplayUntil` in the same step. `OrderWindowDays` is the "at risk this week" window: open orders requested before Today plus that many days are affected.
 
 Changing a Service setting restarts the Service, which restarts the replay from 2026-11-20 and deletes only the `BasketRisk-humidity-*` issues; issues that are not ours are never touched. For a demo, a faster CallInterval shows DOCK going alert -> critical -> closed within minutes, for example:
 
@@ -95,8 +95,10 @@ Both commands recreate the `sco` container while SCO data persists, and the Serv
 ### Check
 
 ```bash
-bash scripts/check_humidity.sh --today 2026-12-11 --wait 1200                               # replay to the end of Today
-bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T23:00 --wait 1200     # replay with ReplayUntil set
+bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --wait 1200     # the default ReplayUntil
+# replay to the end of Today: clear ReplayUntil (this restarts the replay), then check without --until
+bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).SetSetting("BasketRisk.Humidity.Service","ReplayUntil","")'
+bash scripts/check_humidity.sh --today 2026-12-11 --wait 1200
 ```
 
 Compares the running production with the answer key `data/humidity-expected.json` (requests received, zone state, one issue per zone, status and severity, and the peak RH, peak hour and critical episode count of every request, zone and issue) and prints `CHECK-HUMIDITY-OK` or the differences. For a still-open issue the expected peak and episode count are those of the zone's last level change, not the zone's current peak. `--until` names the `ReplayUntil` hour of the Service; the pair (Today, until) must be a run of the answer key. The check also compares the impact on every issue with the zone key `data/zone-expected.json` (exposed lots, units, affected orders and the impacted object) and enforces the SCO limits of 128 characters for the description and 512 for `issueData`. `--wait` assumes a CallInterval of 1; at 30 s a full replay takes more than four hours. `--report FILE` checks a saved `Report()` output instead of the running production.
