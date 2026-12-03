@@ -147,6 +147,23 @@ Method AssertIssuePeak(uid As %String, peakRh As %String, peakHour As %String, e
     }
 }
 
+/// Asserts that the issueData of one uid carries the affected lot and order counts of ISSUEZONE in
+/// the zone key.
+Method AssertIssueImpact(uid As %String, tag As %String)
+{
+    set data=..IssueData(uid,.status)
+    do $$$AssertTrue($isobject(data),tag_": issueData parses")
+    quit:'$isobject(data)
+    set zones=..ZoneRun().zones.%GetIterator()
+    while zones.%GetNext(.i,.entry) {
+        if entry.zone'=..#ISSUEZONE continue
+        do $$$AssertEquals(data.%Get("lots"),entry.lots,tag_": lots")
+        do $$$AssertEquals(data.%Get("orders"),entry.orders,tag_": affected orders")
+        return
+    }
+    do $$$AssertTrue(0,tag_": the zone key has no entry for "_..#ISSUEZONE)
+}
+
 /// The first DOCK transition of the first run with today = 2026-12-11 in the answer key, as
 /// $listbuild(hour, action, level). Both runs of the key have that today and differ only in the
 /// replay-until hour, so they share their first hours.
@@ -281,6 +298,7 @@ Method TestPeakAndEpisodesReachTheIssue()
         if got'="none" do $$$AssertEquals(resp.Ok,1,"hour "_(i-1)_" Ok: "_resp.Message)
         if i=2 {
             do ..AssertIssuePeak(uid,"","",0,"after the open")
+            do ..AssertIssueImpact(uid,"after the open")
             set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
             do $$$AssertEquals(state.PeakRh,"","no peak RH in the state after the open")
             do $$$AssertEquals(state.PeakHour,"","no peak hour in the state after the open")
@@ -292,7 +310,8 @@ Method TestPeakAndEpisodesReachTheIssue()
             do ..AssertIssuePeak(uid,"61.0",peakHour,2,"after the close")
             set data=..IssueData(uid,.status)
             do $$$AssertEquals(status,"closed","the issue is closed")
-            for key="zone","level","rh","since","hour" do $$$AssertEquals(data.%IsDefined(key),1,"the closed issue keeps issueData."_key)
+            for key="zone","level","rh","since","hour","lots","orders" do $$$AssertEquals(data.%IsDefined(key),1,"the closed issue keeps issueData."_key)
+            do ..AssertIssueImpact(uid,"after the close")
             set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
             do $$$AssertEquals(state.AppliedLevel,"","the applied level is empty after the close")
             do $$$AssertEquals(state.CriticalEpisodes,2,"the state keeps 2 episodes after the close")
