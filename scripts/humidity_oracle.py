@@ -1,10 +1,25 @@
 #!/usr/bin/env python3
 """Independent oracle for the humidity event rule (plan 02-04, decision D-25).
 
-Reads the recorded weather file, estimates the relative humidity (RH) of every warehouse zone for
-every hour and applies the event rule (D-10, D-11, D-08 and the author's GRACE answer recorded in
+Reads the recorded weather file, the zone table (data/zones.csv) and the hourly zone temperatures
+(data/sensor-readings.csv), estimates the relative humidity (RH) of every warehouse zone for every
+hour and applies the event rule (D-10, D-11, D-08 and the author's GRACE answer recorded in
 .planning/phases/02-humidity-pipeline/02-NOTES.md). It writes (--out) or re-derives and compares
 (--check) the answer key data/humidity-expected.json.
+
+Zone temperatures (Phase 3, decisions D-07, D-10, D-11). The temperature of a zone at an hour is its
+reading in data/sensor-readings.csv, taken as written (the generator rounds once; nothing is
+recomputed here). A missing reading stops the oracle: a replay never falls back (D-17). The key's
+zone entries keep the constant tempC of data/zones.csv, the value live mode uses. The key records
+the sha256 and the row count of both files.
+
+Runs (D-25, D-27). A run is (today, until): the replay covers the recorded hours up to and
+including until, which is TODAY or TODAY@UNTIL and defaults to 23:00 of today. until may not be
+later than that, the same bound as BasketRisk.Humidity.Weather.ReplayStop.
+
+--best-hours N (D-26) ranks the hours of one run by the zone issues open after that hour (most
+first), then the critical ones (most first), then the hour (earliest first). It decides nothing:
+the replay-until default is the author's.
 
 Peak and critical episodes (plan 02-09, UAT gap G-02-2). Author decision of 2026-12-02 and the
 confirmed assumptions A2 and A4 (02-NOTES.md, "Author decision: critical episodes stay visible" and
@@ -21,30 +36,29 @@ tunable. All of it is derived by looking back over the level series, not with ru
 
 It shares no code with the IRIS classes BasketRisk.Humidity.Risk and .Rule. The streaks are
 measured by looking back over the RH series, not with running counters, so a counter bug in the
-ObjectScript rule cannot hide here. The answer key is written BEFORE the IRIS rule exists and is
-never regenerated from, or edited to match, the IRIS output.
+ObjectScript rule cannot hide here. The answer key is written BEFORE the IRIS code that it judges
+and is never regenerated from, or edited to match, the IRIS output.
 
 Usage:
-  python3 -I scripts/humidity_oracle.py --weather data/weather-replay.json --grace keep \\
-      --today 2026-11-26 --today 2026-12-11 --out data/humidity-expected.json
-  python3 -I scripts/humidity_oracle.py --weather data/weather-replay.json --grace keep \\
-      --today 2026-11-26 --today 2026-12-11 --check data/humidity-expected.json
+  python3 -I scripts/humidity_oracle.py --weather data/weather-replay.json --zones data/zones.csv \\
+      --readings data/sensor-readings.csv --grace keep \\
+      --run 2026-12-11 --run 2026-12-11@2026-11-26T23:00 --out data/humidity-expected.json
+  (the same arguments with --check data/humidity-expected.json instead of --out)
+  python3 -I scripts/humidity_oracle.py --weather data/weather-replay.json --zones data/zones.csv \\
+      --readings data/sensor-readings.csv --grace keep --run 2026-12-11 --best-hours 5
+data/sensor-readings.csv is generated: python3 -I scripts/gen_sensor_readings.py
 
 Stdlib only.
 """
 import argparse
+import csv
+import datetime
+import hashlib
+import io
 import json
 import math
+import re
 import sys
-
-# Zone inputs, a private copy of decision D-14 (PROVISIONAL, author approved; same order as
-# BasketRisk.Humidity.Zones.List). Fields: id, zone temperature (C), Td_base (C), draft factor.
-ZONES = [
-    ("DOCK", 14.0, 5.0, 0.8),
-    ("RECEIVING", 16.0, 6.0, 0.5),
-    ("STORAGE", 18.0, 6.0, 0.25),
-    ("PICKING", 20.0, 7.0, 0.1),
-]
 
 # Magnus constants (D-09, Alduchov-Eskridge set); the pre-factor cancels in the ratio.
 MAGNUS_A = 17.625
@@ -141,31 +155,123 @@ def run_zone(rh, settings):
     return out, status, level, issue_level, levels
 
 
-def build(weather_path, settings, todays):
+def read_csv(path, columns):
+    """Rows of a CSV file that has the given columns, with the sha256 and row count of the file."""
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except OSError as e:
+        raise SystemExit("cannot read %s: %s" % (path, e))
+    reader = csv.DictReader(io.StringIO(data.decode("utf-8"), newline=""))
+    missing = [c for c in columns if c not in (reader.fieldnames or [])]
+    if missing:
+        raise SystemExit("%s has no column %s" % (path, ", ".join(missing)))
+    rows = list(reader)
+    if not rows:
+        raise SystemExit("%s has no data row" % path)
+    return rows, {"path": path, "sha256": hashlib.sha256(data).hexdigest(), "rows": len(rows)}
+
+
+def number(text, what):
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        value = math.nan
+    if not math.isfinite(value):
+        raise SystemExit("%s: %r is not a number" % (what, text))
+    return value
+
+
+def load_zones(path):
+    """The zones of data/zones.csv in exposureRank order, and the file's record for the key."""
+    rows, info = read_csv(path, ("zoneId", "tempC", "tdBaseC", "draftFactor", "exposureRank"))
+    zones = []
+    for row in rows:
+        zid = row["zoneId"]
+        zones.append({"id": zid,
+                      "t_zone": number(row["tempC"], zid + " tempC"),
+                      "td_base": number(row["tdBaseC"], zid + " tdBaseC"),
+                      "factor": number(row["draftFactor"], zid + " draftFactor"),
+                      "rank": int(number(row["exposureRank"], zid + " exposureRank"))})
+    if len({z["id"] for z in zones}) != len(zones) or len({z["rank"] for z in zones}) != len(zones):
+        raise SystemExit("%s: zone ids or exposure ranks are repeated" % path)
+    return sorted(zones, key=lambda z: z["rank"]), info
+
+
+def load_readings(path):
+    """(zoneId, hourUtc) -> zone temperature, and the file's record for the key."""
+    rows, info = read_csv(path, ("zoneId", "hourUtc", "tempC"))
+    readings = {}
+    for row in rows:
+        pair = (row["zoneId"], row["hourUtc"])
+        if pair in readings:
+            raise SystemExit("%s: two readings for zone %s at %s" % ((path,) + pair))
+        readings[pair] = number(row["tempC"], "%s: zone %s at %s" % ((path,) + pair))
+    return readings, info
+
+
+def temperature(readings, zone_id, hour):
+    if (zone_id, hour) not in readings:
+        raise SystemExit("no sensor reading for zone %s at %s" % (zone_id, hour))
+    return readings[(zone_id, hour)]
+
+
+def parse_run(text):
+    """TODAY or TODAY@UNTIL -> (today, until); until defaults to 23:00 of today."""
+    today, sep, until = text.partition("@")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", today):
+        raise SystemExit("--run %r: Today is not a date (yyyy-mm-dd)" % text)
+    try:
+        datetime.date.fromisoformat(today)
+    except ValueError:
+        raise SystemExit("--run %r: Today is not a date (yyyy-mm-dd)" % text)
+    last = today + "T23:00"
+    if not sep:
+        return today, last
+    valid = re.fullmatch(r"\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):00", until) is not None
+    if valid:
+        try:
+            datetime.date.fromisoformat(until[:10])
+        except ValueError:
+            valid = False
+    if not valid:
+        raise SystemExit("--run %r: until is not a valid hour (yyyy-mm-ddThh:00, UTC)" % text)
+    if until > last:
+        raise SystemExit("--run %r: until is later than the end of Today, %s" % (text, last))
+    return today, until
+
+
+def build(weather_path, zones_path, readings_path, settings, run_list):
+    """The answer key and, per run, the (hours, level series by zone) behind it."""
     with open(weather_path, encoding="utf-8") as fh:
         w = json.load(fh)
     times = w["hourly"]["time"]
     dew = w["hourly"]["dew_point_2m"]
     if len(times) != len(dew):
         raise SystemExit("time and dew_point_2m differ in length")
+    zones, zones_info = load_zones(zones_path)
+    readings, readings_info = load_readings(readings_path)
     runs = []
-    for today in todays:
-        last_stamp = today + "T23:00"
+    series = []
+    for today, until in run_list:
         count = 0
         for t in times:
-            if t <= last_stamp:
+            if t <= until:
                 count += 1
             else:
                 break
         transitions = []
         final = []
-        per_zone = []
-        for zid, t_zone, td_base, factor in ZONES:
-            rh = [zone_rh(dew[i], t_zone, td_base, factor) for i in range(count)]
+        per_zone = {}
+        for order, zone in enumerate(zones):
+            zid = zone["id"]
+            rh = [zone_rh(dew[i], temperature(readings, zid, times[i]), zone["td_base"], zone["factor"])
+                  for i in range(count)]
             tr, status, level, issue_level, levels = run_zone(rh, settings)
+            per_zone[zid] = levels
             for x in tr:
                 pj, eps = peak_and_episodes(rh, levels, x["i"])
-                transitions.append((x["i"], [z[0] for z in ZONES].index(zid), {
+                transitions.append((x["i"], order, {
                     "hour": times[x["i"]],
                     "zone": zid,
                     "action": x["action"],
@@ -180,10 +286,11 @@ def build(weather_path, settings, todays):
                           "peak_rh": None if pj is None else rh[pj],
                           "peak_hour": "" if pj is None else times[pj],
                           "critical_episodes": eps})
-            per_zone.append((zid, status, level))
         transitions.sort(key=lambda x: (x[0], x[1]))
+        series.append((times[:count], per_zone))
         runs.append({
             "today": today,
+            "until": until,
             "first_hour": times[0] if count else "",
             "last_hour": times[count - 1] if count else "",
             "hours": count,
@@ -193,10 +300,26 @@ def build(weather_path, settings, todays):
     return {
         "generated_by": GENERATED_BY,
         "weather_file": weather_path,
+        "zones_file": zones_info,
+        "sensor_readings": readings_info,
         "settings": settings,
-        "zones": [{"id": z[0], "t_zone": z[1], "td_base": z[2], "factor": z[3]} for z in ZONES],
+        "zones": zones,
         "runs": runs,
-    }
+    }, series
+
+
+def best_hours(zone_ids, hours, levels, n):
+    """The n best hours as lines. levels[zone][i] is the level of the zone's issue after the
+    transitions up to hour i ("" = no open issue). Order: open issues, critical issues, hour."""
+    ranked = []
+    for i, hour in enumerate(hours):
+        at = [levels[z][i] for z in zone_ids]
+        ranked.append((-sum(1 for x in at if x), -sum(1 for x in at if x == "critical"), hour, at))
+    ranked.sort(key=lambda x: x[:3])
+    return ["BEST rank=%d hour=%s open=%d critical=%d levels=%s"
+            % (rank, hour, -opened, -critical,
+               ",".join("%s:%s" % (z, level or "-") for z, level in zip(zone_ids, at)))
+            for rank, (opened, critical, hour, at) in enumerate(ranked[:n], 1)]
 
 
 def compare(a, b, path, diffs):
@@ -226,8 +349,10 @@ def main(argv):
     p.add_argument("--weather", required=True, help="recorded weather JSON (data/weather-replay.json)")
     p.add_argument("--grace", required=True, choices=["keep", "alert", "custom"],
                    help="author's GRACE answer from 02-NOTES.md (never defaulted)")
-    p.add_argument("--today", action="append", required=True, metavar="YYYY-MM-DD",
-                   help="Today setting; repeatable")
+    p.add_argument("--zones", required=True, help="zone table (data/zones.csv)")
+    p.add_argument("--readings", required=True, help="hourly zone temperatures (data/sensor-readings.csv)")
+    p.add_argument("--run", action="append", required=True, metavar="TODAY[@UNTIL]", dest="runs",
+                   help="Today setting and optional replay-until hour; repeatable")
     p.add_argument("--alert", type=float, default=50.0, help="alert threshold, RH %% (D-10)")
     p.add_argument("--critical", type=float, default=60.0, help="critical threshold, RH %% (D-10)")
     p.add_argument("--hours", type=int, default=2, help="consecutive hours to alert/critical (D-10)")
@@ -236,7 +361,14 @@ def main(argv):
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", help="write the answer key here")
     g.add_argument("--check", help="recompute and compare with this answer key")
+    g.add_argument("--best-hours", type=int, metavar="N", dest="best",
+                   help="print the N best replay-until hours of the single --run (D-26)")
     a = p.parse_args(argv)
+    run_list = [parse_run(x) for x in a.runs]
+    if len(set(run_list)) != len(run_list):
+        p.error("the same (today, until) run is given twice")
+    if a.best is not None and (a.best < 1 or len(run_list) != 1):
+        p.error("--best-hours needs N of 1 or more and exactly one --run")
 
     settings = {
         "alert_threshold": a.alert,
@@ -245,12 +377,18 @@ def main(argv):
         "hours_to_close": a.hours_to_close,
         "grace": a.grace,
     }
-    key = build(a.weather, settings, a.today)
+    key, series = build(a.weather, a.zones, a.readings, settings, run_list)
     for r in key["runs"]:
         openz = [f["zone"] for f in r["final"] if f["status"] == "open"]
-        print("run today=%s hours=%d transitions=%d open=%s episodes=%s"
-              % (r["today"], r["hours"], len(r["transitions"]), ",".join(openz) or "-",
+        print("run today=%s until=%s hours=%d transitions=%d open=%s episodes=%s"
+              % (r["today"], r["until"], r["hours"], len(r["transitions"]), ",".join(openz) or "-",
                  ",".join("%s:%d" % (f["zone"], f["critical_episodes"]) for f in r["final"])))
+
+    if a.best is not None:
+        hours, levels = series[0]
+        for line in best_hours([z["id"] for z in key["zones"]], hours, levels, a.best):
+            print(line)
+        return 0
 
     if a.out:
         with open(a.out, "w", encoding="utf-8") as fh:
