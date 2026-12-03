@@ -407,23 +407,23 @@ set %response=##class(%CSP.Response).%New()
 | A7 | `%DeleteExtent` / SQL `DELETE` on custom tables does not fire side effects that break a reload | Alternatives | Reload (D-17b) needs another reset path |
 | A8 | The warmest-hour table in F1 (computed with unrounded temperatures and cosine) is representative; rounding to 2 decimals can move cases that sit within 0.1 point of 50 | F1 | The author picks a phase whose margin is thin; re-run the oracle with rounded CSV values before the checkpoint |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Warmest hour of the cycle (F1)**
+1. **Warmest hour of the cycle (F1)** (RESOLVED: author decides at the 03-01 Task 2 `checkpoint:decision`)
    - What we know: phases 13 to 21 UTC remove the STORAGE issue; 0 to 10 UTC open it with margin.
    - What's unclear: whether the author prefers a physically natural cycle or the three-issue demo.
    - Recommendation: `checkpoint:decision` before finalizing the generator, with the table.
 
-2. **Impacted object when a zone has no exposed lot (D-20, A4)**
+2. **Impacted object when a zone has no exposed lot (D-20, A4)** (RESOLVED: probed in 03-03 Task 1, stop-and-ask on refusal)
    - What we know: `CreateIssue` looks the object up by `uid` (`No Product with uid [NOPE999] was found.`) [CITED: SPK-01-issue-lifecycle.md]; `ProductInventory` as a type already works (Phase 2). The container holds a single site `LOC-WARE-001` with 17 `Location` rows [VERIFIED: SQL].
    - What's unclear: whether a custom object type is accepted.
    - Recommendation: first task tries it after the objects exist; on refusal the planner stops and asks, offering `Location` row `LOC-WARE-001` as a candidate only (the author decides).
 
-3. **Name of the `K` setting home** - on `BasketRiskZone` (`softLotSlots`) is proposed; confirm at the D-13 checkpoint.
+3. **Name of the `K` setting home** (RESOLVED: confirmed at the 03-01 Task 2 checkpoint) - on `BasketRiskZone` (`softLotSlots`) is proposed; confirm at the D-13 checkpoint.
 
-4. **Where the overflow rule is documented now** - proposed `docs/zones-and-impact.md`, folded into the README in Phase 6 (the README is still the contest template).
+4. **Where the overflow rule is documented now** (RESOLVED: 03-05 README/docs section) - proposed `docs/zones-and-impact.md`, folded into the README in Phase 6 (the README is still the contest template).
 
-5. **How tests get a zone** - `TESTZONE` has no zone or lot rows (Pitfall 6); the planner picks the seam.
+5. **How tests get a zone** (RESOLVED: ISSUEZONE seam in 03-07) - `TESTZONE` has no zone or lot rows (Pitfall 6); the planner picks the seam.
 
 ## Environment Availability
 
