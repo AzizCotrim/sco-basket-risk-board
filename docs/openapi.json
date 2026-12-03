@@ -1,0 +1,472 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "BasketRisk Lot API",
+    "version": "1",
+    "description": "Which lot of an item to use next, and how many of a gift basket can be packed today. Read only. Today and the expiry window are settings of the running production, not request parameters. Item and basket ids ignore case and trailing blanks."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:52773/api/SC/basketrisk/v1"
+    }
+  ],
+  "security": [
+    {
+      "basicAuth": []
+    }
+  ],
+  "paths": {
+    "/lots/next": {
+      "get": {
+        "operationId": "nextLot",
+        "summary": "The in-stock lot of an item that expires next",
+        "description": "Returns the first lot in FEFO order (expiration date, then uid) that is neither expired nor expiring inside the window. A soft lot in a zone with an open humidity issue is not skipped: it is returned with zoneIssue.",
+        "parameters": [
+          {
+            "name": "item",
+            "in": "query",
+            "required": true,
+            "description": "Id of a basket component, for example PART004.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The next lot, or lot null with a reason when the item has no good lot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "item is missing or blank.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials. The body is empty."
+          },
+          "404": {
+            "description": "item is not a basket component with a product record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A soft lot with stock has no zone link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/baskets/{id}/packable": {
+      "get": {
+        "operationId": "packableBasket",
+        "summary": "How many of a basket can be packed today",
+        "description": "Counts good stock only: not expired, not expiring inside the window and not held by an open humidity issue. Each basket is computed on its own against all good stock, so the counts of different baskets do not add up.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id of a basket with a bill of materials, for example PROD002.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The packable count with the lots used, excluded and held.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackableResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials. The body is empty."
+          },
+          "404": {
+            "description": "The basket has no bill of materials.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A soft lot with stock has no zone link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic"
+      }
+    },
+    "schemas": {
+      "NextResponse": {
+        "type": "object",
+        "required": ["item", "name", "today", "expiryWindowDays", "lot", "reason", "skipped"],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "expiryWindowDays": {
+            "type": "integer"
+          },
+          "lot": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Lot"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["noGoodLot", "noStock", null],
+            "description": "null when there is a lot. noGoodLot: every lot with stock is expired or expiring. noStock: no lot has stock."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkippedLot"
+            }
+          }
+        }
+      },
+      "Lot": {
+        "type": "object",
+        "required": ["uid", "item", "name", "quantity", "expirationDate", "daysToExpiry", "zone", "zoneIssue"],
+        "properties": {
+          "uid": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "expirationDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD hh:mm:ss"
+          },
+          "daysToExpiry": {
+            "type": "integer"
+          },
+          "zone": {
+            "type": "string",
+            "nullable": true
+          },
+          "zoneIssue": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ZoneIssue"
+              }
+            ],
+            "description": "Set only for a soft item whose lot is in a zone with an open humidity issue."
+          }
+        }
+      },
+      "ZoneIssue": {
+        "type": "object",
+        "required": ["zone", "level"],
+        "properties": {
+          "zone": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "description": "alert or critical; empty when the issue carries no known level."
+          }
+        }
+      },
+      "SkippedLot": {
+        "type": "object",
+        "required": ["uid", "quantity", "expirationDate", "daysToExpiry", "zone", "reason"],
+        "properties": {
+          "uid": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "expirationDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD hh:mm:ss"
+          },
+          "daysToExpiry": {
+            "type": "integer"
+          },
+          "zone": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["expired", "expiringSoon"]
+          }
+        }
+      },
+      "PackableResponse": {
+        "type": "object",
+        "required": ["basket", "name", "today", "expiryWindowDays", "packable", "packableIncludingHeld", "limitingComponents", "summary", "components", "heldLots"],
+        "properties": {
+          "basket": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "expiryWindowDays": {
+            "type": "integer"
+          },
+          "packable": {
+            "type": "integer",
+            "description": "Baskets that can be packed today from good stock."
+          },
+          "packableIncludingHeld": {
+            "type": "integer",
+            "description": "The count if the lots held only by humidity were released."
+          },
+          "limitingComponents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Component"
+            }
+          },
+          "heldLots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeldLot"
+            }
+          }
+        }
+      },
+      "Component": {
+        "type": "object",
+        "required": ["item", "name", "quantityPerBasket", "goodStock", "heldStock", "maxBaskets", "usedLots", "excludedLots"],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantityPerBasket": {
+            "type": "integer"
+          },
+          "goodStock": {
+            "type": "number"
+          },
+          "heldStock": {
+            "type": "number"
+          },
+          "maxBaskets": {
+            "type": "integer"
+          },
+          "usedLots": {
+            "type": "array",
+            "description": "Lots consumed in FEFO order by the packable baskets; empty when packable is 0.",
+            "items": {
+              "$ref": "#/components/schemas/UsedLot"
+            }
+          },
+          "excludedLots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExcludedLot"
+            }
+          }
+        }
+      },
+      "UsedLot": {
+        "type": "object",
+        "required": ["uid", "quantityTaken", "expirationDate", "zone"],
+        "properties": {
+          "uid": {
+            "type": "string"
+          },
+          "quantityTaken": {
+            "type": "number"
+          },
+          "expirationDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD hh:mm:ss"
+          },
+          "zone": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ExcludedLot": {
+        "type": "object",
+        "required": ["uid", "quantity", "expirationDate", "daysToExpiry", "zone", "reason", "zoneIssue"],
+        "properties": {
+          "uid": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "expirationDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD hh:mm:ss"
+          },
+          "daysToExpiry": {
+            "type": "integer"
+          },
+          "zone": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["expired", "expiringSoon", "humidityIssue"]
+          },
+          "zoneIssue": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ZoneIssue"
+              }
+            ],
+            "description": "Set only when reason is humidityIssue."
+          }
+        }
+      },
+      "HeldLot": {
+        "type": "object",
+        "required": ["uid", "item", "quantity", "expirationDate", "zone", "level"],
+        "properties": {
+          "uid": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "expirationDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD hh:mm:ss"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "description": "alert or critical; empty when the issue carries no known level."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error", "message"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": ["badRequest", "notFound", "linkIncomplete", "internal"]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
