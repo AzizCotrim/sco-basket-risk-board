@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Compare the running humidity production with the answer key (data/humidity-expected.json).
 #
-#   bash scripts/check_humidity.sh --today 2026-12-11 [--wait SECONDS] [--other N] [--report FILE]
+#   bash scripts/check_humidity.sh --today 2026-12-11 [--until HOUR] [--wait SECONDS] [--other N]
+#                                  [--report FILE]
 #
-#   --today D     the Today the Service is set to; must be a run in the answer key
-#   --wait S      poll Report() every 5 s until the replay has reached the last hour of Today
+#   --today D     the Today the Service is set to
+#   --until H     the Service's ReplayUntil hour (YYYY-MM-DDTHH:00, UTC); without it the replay
+#                 ends at 23:00 of Today. (D, H) must be a run of the answer key. A replay that
+#                 stops on 2026-11-26 (the former Today 2026-11-26 run) is
+#                 --today 2026-12-11 --until 2026-11-26T23:00
+#   --wait S      poll Report() every 5 s until the replay has reached the last hour of the run
 #                 and two consecutive reports show the same requests, or S seconds elapsed
 #   --other N     the number of issues that are not ours; must still be N (they stay untouched)
 #   --report FILE check a saved Report() output instead of calling IRIS (not together with --wait)
@@ -12,28 +17,33 @@
 # Checks: (a) the requests the Operation received since the last reset equal the key's transitions,
 # in order; (b) every zone's last hour, level and applied level; (c) one issue per zone with an event,
 # status and severity as the key's final state; (d) no region with two issues; (e) --other;
-# (f) the Service reads the replay source; (g) every request carries the key's critical_episodes,
+# (f) the Service reads the replay source and its source line carries the same until (without
+# --until the line may also say until=- or have no until, the Service's empty setting); (g) every request carries the key's critical_episodes,
 # peak_hour and peak_rh of its transition; (h) every zone's peak, peakh and ce equal the key's final
 # entry; (i) every issue's ce, peakh (the key's hour plus Z) and peak (within 0.05) equal the key's
 # final entry. A zone that never reached critical has peak=- and peakh=- and ce=0 (G-02-2).
 #
-# Output: the @@SOURCE line, then CHECK-HUMIDITY-OK today=<d> transitions=<n> issues=<n> (exit 0),
-# or CHECK-HUMIDITY-FAIL today=<d> and one DIFF line per mismatch (exit 1).
-# Exit 2: usage error, unknown Today, or the report could not be read.
+# Output: the @@SOURCE line, then CHECK-HUMIDITY-OK today=<d> until=<h> transitions=<n> issues=<n>
+# (exit 0), or CHECK-HUMIDITY-FAIL today=<d> until=<h> and one DIFF line per mismatch (exit 1).
+# Exit 2: usage error, (Today, until) not a run of the key, or the report could not be read.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 KEY=data/humidity-expected.json
 TODAY=""
+UNTIL=""
 WAIT=0
 OTHER=""
 REPORT_FILE=""
 
-usage() { echo "usage: $0 --today YYYY-MM-DD [--wait SECONDS] [--other N] [--report FILE]" >&2; exit 2; }
+usage() { echo "usage: $0 --today YYYY-MM-DD [--until YYYY-MM-DDTHH:00] [--wait SECONDS] [--other N] [--report FILE]" >&2; exit 2; }
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --today) [ "$#" -ge 2 ] || usage; TODAY="$2"; shift 2 ;;
+    --until) [ "$#" -ge 2 ] || usage
+             [[ "$2" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):00$ ]] || usage
+             UNTIL="$2"; shift 2 ;;
     --wait)  [ "$#" -ge 2 ] || usage; WAIT="$2"; shift 2 ;;
     --other) [ "$#" -ge 2 ] || usage; OTHER="$2"; shift 2 ;;
     --report) [ "$#" -ge 2 ] || usage; REPORT_FILE="$2"; shift 2 ;;
@@ -62,21 +72,25 @@ fetch() {
   grep -q '^@@REPORT-END' "$1" || { echo "check_humidity: report incomplete (no @@REPORT-END)" >&2; return 1; }
 }
 
-# python3 -I comparison. Modes: ready (exit 0 when the replay reached the last hour), check, today (validate).
+# python3 -I comparison. Modes: ready (exit 0 when the replay reached the last hour), check,
+# run (only validate that (today, until) is a run of the key).
 compare() {
   local mode="$1" report="${2:-/dev/null}"
-  python3 -I - "$mode" "$KEY" "$TODAY" "$report" "$OTHER" <<'PY'
+  python3 -I - "$mode" "$KEY" "$TODAY" "$report" "$OTHER" "$UNTIL" <<'PY'
 import json, sys
 
-mode, key_path, today, report_path, other = sys.argv[1:6]
+mode, key_path, today, report_path, other, wanted_until = sys.argv[1:7]
 key = json.load(open(key_path))
-runs = [r for r in key["runs"] if r["today"] == today]
+last_of_today = today + "T23:00"
+until = wanted_until or last_of_today
+runs = [r for r in key["runs"] if r["today"] == today and r["until"] == until]
 if not runs:
-    print("check_humidity: Today %s is not a run of %s (known: %s)"
-          % (today, key_path, ", ".join(r["today"] for r in key["runs"])), file=sys.stderr)
+    print("check_humidity: (today, until) %s@%s is not a run of %s (known: %s)"
+          % (today, until, key_path, ", ".join("%s@%s" % (r["today"], r["until"]) for r in key["runs"])),
+          file=sys.stderr)
     sys.exit(2)
 run = runs[0]
-if mode == "today":
+if mode == "run":
     sys.exit(0)
 
 
@@ -201,18 +215,23 @@ if other != "" and other_n != int(other):
     diffs.append("other issues: %s expected %s" % (other_n, other))
 if "mode=replay" not in source:
     diffs.append("source is not replay: %s" % (source or "-"))
+# The Service writes until=- for an empty ReplayUntil setting, which is the end of Today.
+said = next((x[len("until="):] for x in source.split(" ") if x.startswith("until=")), None)
+same = said == until or (until == last_of_today and (said == "-" or (said is None and not wanted_until)))
+if not same:
+    diffs.append("source until: %s, expected %s" % ("none" if said is None else "until=" + said, until))
 
 print("@@SOURCE " + (source or "-"))
 if diffs:
-    print("CHECK-HUMIDITY-FAIL today=%s" % today)
+    print("CHECK-HUMIDITY-FAIL today=%s until=%s" % (today, until))
     for d in diffs:
         print("DIFF " + d)
     sys.exit(1)
-print("CHECK-HUMIDITY-OK today=%s transitions=%d issues=%d" % (today, len(reqs), len(issues)))
+print("CHECK-HUMIDITY-OK today=%s until=%s transitions=%d issues=%d" % (today, until, len(reqs), len(issues)))
 PY
 }
 
-compare today || exit 2
+compare run || exit 2
 
 REPORT="$TMP/report.txt"
 if [ -n "$REPORT_FILE" ]; then
