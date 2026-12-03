@@ -117,7 +117,7 @@ Plans:
   3. Every lot is linked to a zone, the December-peak overflow of soft items sits in the dock (the most exposed zone), and that rule is documented
   4. Humidity applies only to PART001, PART003, PART004, PART005 and PART006: a zone issue lists only lots of those items as exposed
   5. An open zone issue shows exposed soft-product lots → the baskets that depend on them (via BOM) → the affected open sales orders
-**Plans**: 6/8 plans executed in 5 waves
+**Plans**: 7/8 plans executed in 5 waves
 
 Plans:
 **Wave 1**
@@ -133,7 +133,7 @@ Plans:
 - [x] 03-06-PLAN.md — Tracer: Zones backed by BasketRiskZone with hourly TempAt, fail-loud ZoneInputs preflight, Phase 2 tests re-run on the regenerated key (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 03-07-PLAN.md — Tracer: issue headline and budgeted issueData from the chain, zone fallback object, OrderWindowDays setting, close with long data, per-zone exposed lot (wave 4)
+- [x] 03-07-PLAN.md — Tracer: issue headline and budgeted issueData from the chain, zone fallback object, OrderWindowDays setting, close with long data, per-zone exposed lot (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 03-08-PLAN.md — Tracer: Report and check with the impact fields, README for judges; author picks the ReplayUntil default and approves the run; both replays verified on the running production (wave 5, checkpoint)
@@ -209,7 +209,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 |-------|----------------|--------|-----------|
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
-| 3. Zones and Impact | 6/8 | In Progress | - |
+| 3. Zones and Impact | 7/8 | In Progress | - |
 | 4. Lot API | 0/0 | Not started | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |

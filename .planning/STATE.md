@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Zones and Impact
 status: executing
-stopped_at: Completed 03-06-PLAN.md
-last_updated: "2026-12-03T11:04:05.789Z"
+stopped_at: Completed 03-07-PLAN.md
+last_updated: "2026-12-03T11:11:29.162Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 03 execution started
-state_head: 116a653d7e0c1ce420e69604bb6765badc7c48a6
+state_head: c0c2ff3b10a5a412beafa4f286cad19e82aca41e
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 24
-  completed_plans: 22
+  completed_plans: 23
   percent: 33
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-30)
 ## Current Position
 
 Phase: 03 (Zones and Impact) — EXECUTING
-Plan: 7 of 8
+Plan: 8 of 8
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 03 execution started
 
@@ -79,6 +79,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 03 P04 | 7min | 3 tasks | 7 files |
 | Phase 03 P05 | 4min | 3 tasks | 8 files |
 | Phase 03 P06 | 4min | 2 tasks | 5 files |
+| Phase 03 P07 | 4min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -128,6 +129,9 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-06: BasketRisk.Humidity.Zones is backed by the BasketRisk objects; Process.ZoneInputs resolves every zone before the reset, so a missing input fails the hour; the full suite is green again (101 methods)
 - [Phase 03]: 03-06: executor choice, not an author rule: only mode live uses the constant zone temperature, any other mode value requires the sensor reading
 - [Phase 03]: 03-06: the running replay was hot-loaded mid-run and mixes constant and hourly temperatures; 03-08 must restart it before comparing with the answer key
+- [Phase 03]: 03-07: humidity issue text comes from one Impact.Chain call per open, raise, lower or reopen; issueData is fitted to 512 by shedding stores, then baskets (more counts them), also on close; a critical DOCK issue with a peak leaves out 2 stores
+- [Phase 03]: 03-07: only a new issue gets the impacted object (zone's first exposed lot or its BasketRiskZone row); an updated or reopened issue keeps its own
+- [Phase 03]: 03-07: no zone changed state on the running production after the Operation compile, so the new text is unproven there; 03-08 restarts the hosts and installs OrderWindowDays
 
 ### Pending Todos
 
@@ -152,6 +156,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T11:04:05.663Z
-Stopped at: Completed 03-06-PLAN.md
+Last session: 2026-12-03T11:11:29.026Z
+Stopped at: Completed 03-07-PLAN.md
 Resume file: None
