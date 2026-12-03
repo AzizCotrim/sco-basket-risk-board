@@ -14,11 +14,15 @@ Include Ensemble
 /// changes and the Service keeps the hour (D-17).
 ///
 /// The rule decides the desired level, but the action is computed from the applied level, which moves
-/// only after the Operation answered OK. A failed call therefore leaves the applied level alone and the
-/// next hour sends the same action again (D-05, D-20). A sample whose hour is not later than the zone's
-/// last hour changes nothing, so a live poll that sees the same hour twice counts it once
-/// (RESEARCH Pitfall 6). Each call to the Operation waits at most SYNCTIMEOUT seconds, and an
-/// unanswered call counts as a failed call.
+/// only after the Operation answered OK. A failed call therefore leaves the applied level alone, and
+/// before the last replay hour the next hour sends the action again (D-05, D-20). A sample whose hour
+/// is not later than the zone's last hour changes no saved state, so a live poll that sees the same
+/// hour twice counts it once (RESEARCH Pitfall 6); a repeat of the last hour sends the action again
+/// only while it is unapplied, built from the saved state, and an earlier hour sends nothing. The
+/// answer to the Service (BasketRisk.Humidity.SampleResponse) says Pending when a zone failed or an
+/// action was not applied, and the Service resends the last hour at the end of the replay until nothing
+/// is pending (D-31). Each call to the Operation waits at most SYNCTIMEOUT seconds, and an unanswered
+/// call counts as a failed call.
 ///
 /// The zone's peak RH over critical-level hours, its hour and its count of critical episodes are kept
 /// in the ZoneState with Rule.Track and travel on the requests already sent (G-02-2).
@@ -49,10 +53,12 @@ Property HoursToClose As %Integer [ InitialExpression = 2 ];
 /// The host that writes the SCO issues.
 Property TargetConfigName As Ens.DataType.ConfigName [ InitialExpression = "BasketRisk.Issue.Operation" ];
 
-/// One sample: the inputs of every zone, then the optional reset, then every zone in order.
-Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens.Response) As %Status
+/// One sample: the inputs of every zone, then the optional reset, then every zone in order. A failure
+/// of the inputs or of the reset is an error status, so the Service keeps the hour. A failure of one
+/// zone is logged, the other zones go on and the answer says Pending (D-31).
+Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As BasketRisk.Humidity.SampleResponse) As %Status
 {
-    set pResponse=##class(Ens.Response).%New()
+    set pResponse=##class(BasketRisk.Humidity.SampleResponse).%New()
     set sc=..ZoneInputs(pRequest.Hour,pRequest.Mode,.inputs)
     if $$$ISERR(sc) {
         $$$LOGERROR("Zone inputs for "_pRequest.Hour_": "_$system.Status.GetErrorText(sc))
@@ -76,6 +82,7 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens
         set sc=..Step(zone,tZone,tdBase,factor,pRequest.Hour,pRequest.DewPointOut,..AlertThreshold,..CriticalThreshold,..ConsecutiveHours,..HoursToClose,pRequest.AsOf,.req)
         if $$$ISERR(sc) {
             $$$LOGERROR("Zone "_zone_" at "_pRequest.Hour_": "_$system.Status.GetErrorText(sc))
+            set pResponse.Pending=1
             continue
         }
         if '$isobject(req) continue
@@ -84,11 +91,15 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens
         set sc=##class(BasketRisk.Humidity.Service).Answered(sc,$get(resp),..TargetConfigName,..#SYNCTIMEOUT)
         if $$$ISOK(sc),$isobject(resp),resp.Ok {
             set sc=..MarkApplied(zone,req.Level,resp.Uid)
-            if $$$ISERR(sc) $$$LOGERROR("Zone "_zone_": could not save the applied level: "_$system.Status.GetErrorText(sc))
+            if $$$ISERR(sc) {
+                $$$LOGERROR("Zone "_zone_": could not save the applied level: "_$system.Status.GetErrorText(sc))
+                set pResponse.Pending=1
+            }
             continue
         }
         set why=$select($$$ISERR(sc):$system.Status.GetErrorText(sc),$isobject(resp):resp.Message,1:"no answer")
         $$$LOGERROR("Zone "_zone_" action "_req.Action_" failed, the next hour retries: "_why)
+        set pResponse.Pending=1
     }
     quit $$$OK
 }
@@ -144,12 +155,20 @@ ClassMethod ZoneInputsFrom(zones As %List, hour As %String, mode As %String, Out
 
 /// One zone, one hour. Updates and saves the ZoneState and returns in request the Issue.Request to
 /// send, or "" when nothing must be sent. The applied level is NOT touched here (see MarkApplied).
+/// An hour that is not later than the zone's last hour saves nothing; when it is that last hour and
+/// its action is still unapplied, request is the PendingRequest of the saved state (D-31).
 ClassMethod Step(zoneId As %String, tZone As %Double, tdBase As %Double, factor As %Double, hour As %String, tdOut As %Double, alertTh As %Double, critTh As %Double, hours As %Integer, hoursToClose As %Integer, asOf As %String, Output request As BasketRisk.Issue.Request) As %Status
 {
     set request=""
     set state=##class(BasketRisk.Humidity.ZoneState).ForZone(zoneId)
-    // an hour that is not later than the last one changes nothing (Pitfall 6)
-    if (state.LastHour'="")&&('(hour]state.LastHour)) quit $$$OK
+    // an hour that is not later than the last one changes nothing (Pitfall 6); the last hour itself
+    // is sent again while its action is unapplied (D-31)
+    if (state.LastHour'="")&&('(hour]state.LastHour)) {
+        if (hour=state.LastHour)&&(##class(BasketRisk.Humidity.Rule).Action(state.AppliedLevel,state.Level)'="") {
+            set request=..PendingRequest(state,zoneId,asOf)
+        }
+        quit $$$OK
+    }
     set rh=##class(BasketRisk.Humidity.Risk).Rh(tdOut,tZone,factor,tdBase)
     set ha=+state.HoursAlert,hc=+state.HoursCritical,hb=+state.HoursBelow
     set old=state.Level
@@ -170,19 +189,36 @@ ClassMethod Step(zoneId As %String, tZone As %Double, tdBase As %Double, factor 
     if new="" set state.Since=""
     set action=##class(BasketRisk.Humidity.Rule).Action(state.AppliedLevel,new)
     if action'="" {
-        set request=##class(BasketRisk.Issue.Request).%New()
-        set request.Action=action
-        set request.ZoneId=zoneId
-        set request.Level=new
-        set request.Rh=rh
-        set request.Hour=hour
-        set request.Since=since
-        set request.AsOf=asOf
-        set request.PeakRh=peakRh
-        set request.PeakHour=peakHour
-        set request.CriticalEpisodes=episodes
+        set request=..NewRequest(action,zoneId,new,rh,hour,since,asOf,peakRh,peakHour,episodes)
     }
     quit state.%Save()
+}
+
+/// The request of the action a zone has not applied yet, rebuilt from its saved state for its last
+/// hour (D-31). Changes and saves nothing. After a close the saved Since is empty; the Operation's
+/// close does not use it.
+ClassMethod PendingRequest(state As BasketRisk.Humidity.ZoneState, zoneId As %String, asOf As %String) As BasketRisk.Issue.Request
+{
+    set action=##class(BasketRisk.Humidity.Rule).Action(state.AppliedLevel,state.Level)
+    quit ..NewRequest(action,zoneId,state.Level,state.LastRh,state.LastHour,state.Since,asOf,state.PeakRh,state.PeakHour,+state.CriticalEpisodes)
+}
+
+/// The one construction of a state change request, for a new hour (Step) and for a resend
+/// (PendingRequest), so the two cannot drift.
+ClassMethod NewRequest(action As %String, zoneId As %String, level As %String, rh As %Double, hour As %String, since As %String, asOf As %String, peakRh As %Double, peakHour As %String, episodes As %Integer) As BasketRisk.Issue.Request
+{
+    set request=##class(BasketRisk.Issue.Request).%New()
+    set request.Action=action
+    set request.ZoneId=zoneId
+    set request.Level=level
+    set request.Rh=rh
+    set request.Hour=hour
+    set request.Since=since
+    set request.AsOf=asOf
+    set request.PeakRh=peakRh
+    set request.PeakHour=peakHour
+    set request.CriticalEpisodes=episodes
+    quit request
 }
 
 /// Records that SCO now shows level (empty after a close) for the zone. Called only after the
