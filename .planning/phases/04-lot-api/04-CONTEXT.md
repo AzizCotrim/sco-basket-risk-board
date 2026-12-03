@@ -91,6 +91,11 @@ Not in this phase: discounting open sales orders from stock (OPT-05), the briefi
 ### Scope cuts
 - **D-34:** If the window gets tight (it overlaps Phase 5 on 12-12 and 12-13), cut `openapi.json` first, then `summary`, then WR-05. Keep both endpoints, the answer key, WR-03 and WR-01.
 
+### Decided after research (plan-phase, 2026-12-03)
+- **D-35:** A zone holds its soft lots while its humidity issue exists with any status other than `closed` (`open`, the `workflow*` values and an empty status all hold). Refines D-06 and D-07; answers research Open Question 1.
+- **D-36:** In `packable`, `usedLots` lists only the FEFO lots consumed to assemble the `packable` baskets; it is empty when `packable` is 0. The remaining stock shows in good stock and maximum baskets per component. Refines D-11 and D-12.
+- **D-37:** A known item is a BOM component with a record in `Product`. With no lot at all it answers 200 with `lot: null`; anything else is 404. Refines D-19.
+
 ### Claude's Discretion
 - JSON key names and layout beyond the ones named above; names of service and setup classes; where the window setting lives (D-05); case handling of the `item` and basket ids; HTTP handling of other methods.
 - A failure to read the issue state or any query must surface as an error, never as "good stock" (same intent as D-10).
