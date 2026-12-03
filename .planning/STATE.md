@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-04-PLAN.md
-last_updated: "2026-12-03T18:28:15.879Z"
+stopped_at: Completed 04-03-PLAN.md
+last_updated: "2026-12-03T18:46:49.678Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 04 execution started
-state_head: 4f1677a917d624ff24c0bb9de8f90abb471d73ac
+state_head: 3ba75ff4ebe7e1caf8a91b7cc1261fb4099fb2da
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 31
-  completed_plans: 27
+  completed_plans: 28
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 4 of 7
+Plan: 5 of 7
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 04 execution started
 
@@ -85,6 +85,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P01 | 4min | 2 tasks | 6 files |
 | Phase 04 P02 | 6min | 2 tasks | 8 files |
 | Phase 04 P04 | 6min | 2 tasks | 3 files |
+| Phase 04 P03 | 17min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -145,6 +146,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-02: WR-01 fixed; Process answers SampleResponse.Pending and re-emits only the unapplied action for a repeated hour; Service resends the stop hour until applied before replay complete; running hosts not restarted (04-03)
 - [Phase 04]: 04-04: lot answer key (13 cases, D-27) committed alone in 4f1677a before any lot code; every CONTEXT figure reproduced
 - [Phase 04]: 04-04: executor choice, not an author rule: the 503 link check runs after the 400 and 404 checks and a blank basket id is 404; no key case covers either
+- [Phase 04]: 04-03: author replied 'Reiniciar, manter 2 (Recommended)': three BasketRisk hosts restarted on the 04-01 to 04-03 code, CallInterval stays 2 (keep-2); state A rebuilt and verified (VERIFIED-RESTART=1); Production.Defaults keeps 30
+- [Phase 04]: 04-03: planner choice, not an author rule: ExpiryWindowDays (default 21, D-05) sits on BasketRisk.Issue.Operation, installed on the running production
 
 ### Pending Todos
 
@@ -169,6 +172,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T18:28:15.661Z
-Stopped at: Completed 04-04-PLAN.md
+Last session: 2026-12-03T18:46:49.462Z
+Stopped at: Completed 04-03-PLAN.md
 Resume file: None
