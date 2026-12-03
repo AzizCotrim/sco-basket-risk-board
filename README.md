@@ -41,6 +41,7 @@ Each zone issue keeps, in its details (`issueData`), the highest estimated RH th
 ```bash
 bash scripts/weather_up.sh                    # weather source: the weather-mock container (replay)
 bash scripts/compile.sh                       # load and compile the BasketRisk classes
+bash scripts/setup_zones.sh                   # zone objects, zone data, sensor readings and lot links
 bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).Install()'      # adds the three hosts, disabled
 bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).Enable(1)'      # enables them
 bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).Status()'       # hosts, settings, running state
@@ -55,12 +56,16 @@ Set in the Management Portal (Interoperability, Configure, Production) or with `
 | Host | Setting | Default |
 |---|---|---|
 | `BasketRisk.Humidity.Service` | Today | 2026-12-11 |
+| `BasketRisk.Humidity.Service` | ReplayUntil | (empty: end of Today) |
 | `BasketRisk.Humidity.Service` | CallInterval (adapter) | 30 s |
 | `BasketRisk.Humidity.Service` | LivePollSeconds | 3600 |
 | `BasketRisk.Humidity.Process` | AlertThreshold | 50 |
 | `BasketRisk.Humidity.Process` | CriticalThreshold | 60 |
 | `BasketRisk.Humidity.Process` | ConsecutiveHours | 2 |
 | `BasketRisk.Humidity.Process` | HoursToClose | 2 |
+| `BasketRisk.Issue.Operation` | OrderWindowDays | 7 |
+
+`ReplayUntil` (UTC hour, `YYYY-MM-DDTHH:00`, not later than 23:00 of Today) stops the weather replay at that hour, while `Today` stays the business date for expiry, exposure and orders. `OrderWindowDays` is the "at risk this week" window: open orders requested before Today plus that many days are affected.
 
 Changing a Service setting restarts the Service, which restarts the replay from 2026-11-20 and deletes only the `BasketRisk-humidity-*` issues; issues that are not ours are never touched. For a demo, a faster CallInterval shows DOCK going alert -> critical -> closed within minutes, for example:
 
@@ -73,7 +78,7 @@ Set it back to 30 the same way.
 Several settings of one host change at once, with one save and one restart of the Service, through `SetSettings` and a list of `$lb(target, name, value)`, for example:
 
 ```bash
-bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).SetSettings("BasketRisk.Humidity.Service",$lb($lb("Adapter","CallInterval",1),$lb("Host","Today","2026-11-26")))'
+bash scripts/iris.sh 'do ##class(BasketRisk.Setup.Production).SetSettings("BasketRisk.Humidity.Service",$lb($lb("Adapter","CallInterval",1),$lb("Host","ReplayUntil","2026-11-26T23:00")))'
 ```
 
 The update prints `@@APPLY-OK`, or `@@APPLY-ERROR` with the Ensemble error text and the pending reason, and is not retried.
@@ -90,15 +95,19 @@ Both commands recreate the `sco` container while SCO data persists, and the Serv
 ### Check
 
 ```bash
-bash scripts/check_humidity.sh --today 2026-12-11 --wait 1200
+bash scripts/check_humidity.sh --today 2026-12-11 --wait 1200                               # replay to the end of Today
+bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T23:00 --wait 1200     # replay with ReplayUntil set
 ```
 
-Compares the running production with the answer key `data/humidity-expected.json` (requests received, zone state, one issue per zone, status and severity, and the peak RH, peak hour and critical episode count of every request, zone and issue) and prints `CHECK-HUMIDITY-OK` or the differences. `--report FILE` checks a saved `Report()` output instead of the running production.
+Compares the running production with the answer key `data/humidity-expected.json` (requests received, zone state, one issue per zone, status and severity, and the peak RH, peak hour and critical episode count of every request, zone and issue) and prints `CHECK-HUMIDITY-OK` or the differences. `--until` names the `ReplayUntil` hour of the Service; the pair (Today, until) must be a run of the answer key. The check also compares the impact on every issue with the zone key `data/zone-expected.json` (exposed lots, units, affected orders and the impacted object) and enforces the SCO limits of 128 characters for the description and 512 for `issueData`. `--wait` assumes a CallInterval of 1; at 30 s a full replay takes more than four hours. `--report FILE` checks a saved `Report()` output instead of the running production.
 
 ### What the data is
 
 - **Replay.** The replay is Open-Meteo archive weather of 2025-11-20 to 2025-12-11 for the CrunchCo warehouse, replayed with its dates moved to 2026 (2026-11-20 to 2026-12-11).
-- **Synthetic zone values.** Zone temperatures, base dew points and draft factors are synthetic, provisional values; the thresholds are the project author's decisions.
+- **Synthetic zone values.** The zone temperatures, base dew points and draft factors in `data/zones.csv` are final synthetic values, and the thresholds are the project author's decisions.
+- **Synthetic item placement and readings.** Which zone holds each item is a fixed synthetic table (`data/item-zones.csv`); the lot to zone link is computed from it at setup. The hourly zone temperatures are generated by `scripts/gen_sensor_readings.py`, which is deterministic and writes a file that is not committed (`data/sensor-readings.csv`).
+- **Real weather.** The replayed weather in `data/weather-replay.json` is real Open-Meteo data, the one exception to the rule that the project's own data is synthetic and generated.
+- **Zone temperature by mode.** Replay uses the hourly readings; live mode has no readings and uses the constant zone temperatures of `data/zones.csv`.
 - **Live mode** is opt-in and not deterministic: it reads the current forecast, so two runs differ. The phase and the demo default to replay.
 - **Open-Meteo** is used without an API key under its free, non-commercial terms (https://open-meteo.com/en/terms).
 
@@ -111,6 +120,8 @@ Compares the running production with the answer key `data/humidity-expected.json
 **Exposure.** Only the five soft items (PART001, PART003, PART004, PART005, PART006) are exposed to humidity. A lot is exposed when it is in the zone, has stock and is not expired at Today.
 
 **Impact.** The baskets at risk are those that use the item of an exposed lot, according to the bill of materials (`BOM.csv`). An affected order is an open store order (status `Open`) with a line of such a basket, requested before Today + 7 days. The window has no lower bound, so overdue orders are included. Totals count each order once, even when it holds several affected baskets. `BasketRisk.Humidity.Impact` computes the full chain (lots, baskets, orders, stores) on demand.
+
+**On the issue.** The description of a zone issue is a headline: `<zone> <rh>% <level>: <n> lots, <n> baskets, <n> orders`, or `no exposed soft lots`. Its `issueData` holds the zone, level and RH, the lot, unit and order counts, each basket with its affected orders and each store with its order count and earliest requested date. When all of that does not fit in 512 characters, store rows and then basket rows are left out and counted in `more`. The issue is written when the zone changes level, so an open issue shows the values as of its last change. The impacted object of a new issue is the zone's earliest-expiring exposed lot, or the zone itself when it has none.
 
 **Data setup.** With the SCO container running and the CrunchCo data loaded:
 

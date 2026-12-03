@@ -245,3 +245,67 @@ All 2112 temperatures of `data/sensor-readings.csv` read back as the same number
 ProductInventory (120), BOM (39) and SalesOrder with their counts. A bad row put into the container
 copy of the readings (line 1000) was refused with its file and line, and the former 4 zones and 2112
 readings stayed.
+
+## Replay until candidates (D-26)
+
+Date: 2026-12-03 (plan 03-08, Task 1). No default is chosen here; the hour is the author's decision.
+
+```bash
+python3 -I scripts/humidity_oracle.py --weather data/weather-replay.json --zones data/zones.csv \
+    --readings data/sensor-readings.csv --grace "$(sed -n 's/^GRACE=//p' .planning/phases/02-humidity-pipeline/02-NOTES.md | head -n 1)" \
+    --run 2026-12-11 --best-hours 10
+```
+
+Ranking: most open zone issues first, then most critical ones, then the earliest hour.
+
+```text
+BEST rank=1 hour=2026-11-26T17:00 open=3 critical=2 levels=DOCK:critical,RECEIVING:critical,STORAGE:alert,PICKING:-
+BEST rank=2 hour=2026-11-26T18:00 open=3 critical=2 levels=DOCK:critical,RECEIVING:critical,STORAGE:alert,PICKING:-
+BEST rank=3 hour=2026-11-26T15:00 open=2 critical=2 levels=DOCK:critical,RECEIVING:critical,STORAGE:-,PICKING:-
+BEST rank=4 hour=2026-11-26T16:00 open=2 critical=2 levels=DOCK:critical,RECEIVING:critical,STORAGE:-,PICKING:-
+BEST rank=5 hour=2026-11-21T15:00 open=2 critical=1 levels=DOCK:critical,RECEIVING:alert,STORAGE:-,PICKING:-
+BEST rank=6 hour=2026-11-21T16:00 open=2 critical=1 levels=DOCK:critical,RECEIVING:alert,STORAGE:-,PICKING:-
+BEST rank=7 hour=2026-11-22T06:00 open=2 critical=1 levels=DOCK:critical,RECEIVING:alert,STORAGE:-,PICKING:-
+BEST rank=8 hour=2026-11-22T07:00 open=2 critical=1 levels=DOCK:critical,RECEIVING:alert,STORAGE:-,PICKING:-
+BEST rank=9 hour=2026-11-22T08:00 open=2 critical=1 levels=DOCK:critical,RECEIVING:alert,STORAGE:-,PICKING:-
+BEST rank=10 hour=2026-11-22T09:00 open=2 critical=1 levels=DOCK:critical,RECEIVING:alert,STORAGE:-,PICKING:-
+```
+
+Headlines of the open zone issues at ranks 1 to 3. Lots, baskets and orders are the zone key's
+(`data/zone-expected.json`, Today 2026-12-11, 7-day window). The RH is that of the zone's last level
+change up to the hour (the issue is written only then), recomputed with the same oracle with
+`--run 2026-12-11@<hour>` into a scratch file; the committed key was not touched.
+
+| Rank, hour | Zone | Level | Headline |
+|---|---|---|---|
+| 1 and 2, 2026-11-26T17:00 and 18:00 | DOCK | critical | `DOCK 62.4% critical: 15 lots, 5 baskets, 29 orders` |
+| | RECEIVING | critical | `RECEIVING 61.6% critical: no exposed soft lots` |
+| | STORAGE | alert | `STORAGE 50.6% alert: 23 lots, 5 baskets, 29 orders` |
+| 3, 2026-11-26T15:00 | DOCK | critical | `DOCK 62.4% critical: 15 lots, 5 baskets, 29 orders` |
+| | RECEIVING | critical | `RECEIVING 61.6% critical: no exposed soft lots` |
+
+At ranks 5 and 6 the open issues are `DOCK 60.9% critical: 15 lots, 5 baskets, 29 orders` and
+`RECEIVING 51.5% alert: no exposed soft lots`; at ranks 7 to 10 they are
+`DOCK 64.5% critical: 15 lots, 5 baskets, 29 orders` and `RECEIVING 50.3% alert: no exposed soft lots`.
+
+### Peak on a still-open issue (found while listing the candidates)
+
+The issue is rewritten only on a level change (Phase 2 A3, kept by D-21 and D-24), so the peak stored
+on an open issue is the one of that last change. Check (i) of `check_humidity.sh` compares every
+issue with the zone's peak at the end of the run. Both agree for the two runs of the committed key,
+but not at every candidate hour:
+
+| Hour (rank) | Issue peak against zone peak |
+|---|---|
+| 2026-11-26T17:00 (1), 18:00 (2) | DOCK 72.3 (11-22T10) against 81.7 (11-26T17); RECEIVING 61.6 (11-26T15) against 64.0 (11-26T17) |
+| 2026-11-26T15:00 (3) | DOCK 72.3 against 77.1 (11-26T15) |
+| 2026-11-26T16:00 (4) | DOCK 72.3 against 81.4 (11-26T16); RECEIVING 61.6 against 63.8 (11-26T16) |
+| 2026-11-21T15:00 (5), 16:00 (6), 2026-11-22T06:00 (7) | equal |
+| 2026-11-22T07:00 (8), 08:00 (9), 09:00 (10) | DOCK 64.5 (11-22T06) against 67.7, 69.9, 71.4 |
+| 2026-11-26T23:00 and 2026-12-11T23:00 (committed runs) | equal |
+
+Episode counts agree at every listed hour. A simulation on a scratch copy of the check, with the
+2026-11-26T17:00 run and issues carrying the peak of their last level change, ends with
+`CHECK-HUMIDITY-FAIL` and four `DIFF issue` lines (peak and peakh of DOCK and RECEIVING); the same
+simulation at 2026-11-22T06:00 ends with `CHECK-HUMIDITY-OK`. Nothing was changed for this: what
+a still-open issue should show, and what the check should expect of it, is the author's decision.

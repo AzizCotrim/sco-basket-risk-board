@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Compare the running humidity production with the answer key (data/humidity-expected.json).
+# Compare the running humidity production with the answer keys (data/humidity-expected.json for the
+# rule, data/zone-expected.json for the impact on each issue).
 #
 #   bash scripts/check_humidity.sh --today 2026-12-11 [--until HOUR] [--wait SECONDS] [--other N]
 #                                  [--report FILE]
@@ -21,15 +22,22 @@
 # --until the line may also say until=- or have no until, the Service's empty setting); (g) every request carries the key's critical_episodes,
 # peak_hour and peak_rh of its transition; (h) every zone's peak, peakh and ce equal the key's final
 # entry; (i) every issue's ce, peakh (the key's hour plus Z) and peak (within 0.05) equal the key's
-# final entry. A zone that never reached critical has peak=- and peakh=- and ce=0 (G-02-2).
+# final entry. A zone that never reached critical has peak=- and peakh=- and ce=0 (G-02-2);
+# (j) every issue's impact against the zone key's run of the same Today (D-22, D-23): lots, units and
+# orders as the zone's entry, the impacted object (lot=) its first exposed lot, or the zone id when it
+# has none, issueData (jlen) at most 512 characters, description (dlen) at most 128, and more (the
+# basket and store rows left out of issueData) a number of 0 or more. A missing token is a mismatch.
 #
 # Output: the @@SOURCE line, then CHECK-HUMIDITY-OK today=<d> until=<h> transitions=<n> issues=<n>
-# (exit 0), or CHECK-HUMIDITY-FAIL today=<d> until=<h> and one DIFF line per mismatch (exit 1).
-# Exit 2: usage error, (Today, until) not a run of the key, or the report could not be read.
+# impact=<issues whose impact was checked> (exit 0), or CHECK-HUMIDITY-FAIL today=<d> until=<h> and one
+# DIFF line per mismatch (exit 1).
+# Exit 2: usage error, (Today, until) not a run of the key, Today not a run of the zone key, or the
+# report could not be read.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 KEY=data/humidity-expected.json
+ZONE_KEY=data/zone-expected.json
 TODAY=""
 UNTIL=""
 WAIT=0
@@ -56,6 +64,7 @@ if [ -n "$OTHER" ]; then case "$OTHER" in *[!0-9]*) usage ;; esac; fi
 if [ -n "$REPORT_FILE" ] && [ "$WAIT" -gt 0 ]; then echo "check_humidity: --report cannot be combined with --wait" >&2; usage; fi
 if [ -n "$REPORT_FILE" ] && [ ! -f "$REPORT_FILE" ]; then echo "check_humidity: report file $REPORT_FILE not found" >&2; exit 2; fi
 [ -f "$KEY" ] || { echo "check_humidity: $KEY not found" >&2; exit 2; }
+[ -f "$ZONE_KEY" ] || { echo "check_humidity: $ZONE_KEY not found" >&2; exit 2; }
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -73,13 +82,13 @@ fetch() {
 }
 
 # python3 -I comparison. Modes: ready (exit 0 when the replay reached the last hour), check,
-# run (only validate that (today, until) is a run of the key).
+# run (only validate that (today, until) is a run of the key and today a run of the zone key).
 compare() {
   local mode="$1" report="${2:-/dev/null}"
-  python3 -I - "$mode" "$KEY" "$TODAY" "$report" "$OTHER" "$UNTIL" <<'PY'
+  python3 -I - "$mode" "$KEY" "$TODAY" "$report" "$OTHER" "$UNTIL" "$ZONE_KEY" <<'PY'
 import json, sys
 
-mode, key_path, today, report_path, other, wanted_until = sys.argv[1:7]
+mode, key_path, today, report_path, other, wanted_until, zone_key_path = sys.argv[1:8]
 key = json.load(open(key_path))
 last_of_today = today + "T23:00"
 until = wanted_until or last_of_today
@@ -90,6 +99,10 @@ if not runs:
           file=sys.stderr)
     sys.exit(2)
 run = runs[0]
+zone_runs = [r for r in json.load(open(zone_key_path))["runs"] if r["today"] == today]
+if not zone_runs:
+    print("check_humidity: today %s is not a run of %s" % (today, zone_key_path), file=sys.stderr)
+    sys.exit(2)
 if mode == "run":
     sys.exit(0)
 
@@ -211,6 +224,26 @@ for z in by_region:
         diffs.append("issue region %s: %d issues, the key has none" % (z, len(by_region[z])))
 for region, n in dups:
     diffs.append("duplicate: region %s has %s issues" % (region, n))
+
+# (j) the impact of every issue against the zone key, and the SCO field limits
+impact = {z["zone"]: z for z in zone_runs[0]["zones"]}
+checked = 0
+for i in issues:
+    z = clean(i.get("region", "-"))
+    k = impact.get(z)
+    if k is None:
+        diffs.append("issue %s: region is not a zone of %s" % (z or i["uid"], zone_key_path))
+        continue
+    checked += 1
+    for name, value in (("lots", str(k["lots"])), ("units", str(k["units"])), ("orders", str(k["orders"])),
+                        ("lot", k["first_lot"] or z)):
+        if i.get(name) != value:
+            diffs.append("issue %s: %s %s expected %s" % (z, name, i.get(name, "missing"), value))
+    for name, top in (("more", None), ("dlen", 128), ("jlen", 512)):
+        got = i.get(name, "missing")
+        if not got.isdigit() or (top is not None and int(got) > top):
+            want = "a number of 0 or more" if top is None else "a number of at most %d" % top
+            diffs.append("issue %s: %s %s expected %s" % (z, name, got, want))
 if other != "" and other_n != int(other):
     diffs.append("other issues: %s expected %s" % (other_n, other))
 if "mode=replay" not in source:
@@ -227,7 +260,8 @@ if diffs:
     for d in diffs:
         print("DIFF " + d)
     sys.exit(1)
-print("CHECK-HUMIDITY-OK today=%s until=%s transitions=%d issues=%d" % (today, until, len(reqs), len(issues)))
+print("CHECK-HUMIDITY-OK today=%s until=%s transitions=%d issues=%d impact=%d"
+      % (today, until, len(reqs), len(issues), checked))
 PY
 }
 

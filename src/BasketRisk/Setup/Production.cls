@@ -328,6 +328,8 @@ ClassMethod SslExists() As %Boolean
 /// (G-02-2): " peak=<RH>" (three decimals on @@ZONE and @@REQ, one decimal on @@ISSUE, "-" when the zone
 /// has no peak), " peakh=<hour>" ("-" when none) and " ce=<count>". @@ZONE reads ZoneState, @@REQ the
 /// persisted Issue.Request, @@ISSUE the issue's issueData (a key that is absent prints "-").
+/// Since 03-08 every @@ISSUE line then ends with the issue's impact (D-22, D-23):
+/// " lots=<n> units=<n> orders=<n> more=<n> dlen=<n> jlen=<n>" (see IssueImpactTail).
 ClassMethod Report() As %Status
 {
     set sc=..DoReport()
@@ -365,6 +367,38 @@ ClassMethod IssuePeakTail(data As %String) As %String
     quit " peak="_peak_" peakh="_hour_" ce="_episodes
 }
 
+/// " lots=<n> units=<n> orders=<n> more=<n> dlen=<n> jlen=<n>" of an issue: the exposed lots, their
+/// units, the affected orders and the basket and store rows left out, read from the issueData JSON ("-"
+/// for a key that is absent, and for all four when the text cannot be parsed), then the lengths of the
+/// stored description and issueData (the SCO limits are 128 and 512). The text is parsed as data, never
+/// executed, and a bad value never stops the report.
+ClassMethod IssueImpactTail(data As %String, description As %String) As %String
+{
+    set (lots,units,orders,more)="-",text=""
+    try {
+        if $isobject(data) {
+            do data.Rewind()
+            set text=data.Read(32000)
+        } else {
+            set text=data
+        }
+        if text'="" {
+            set obj={}.%FromJSON(text)
+            set value=obj.%Get("lots")
+            if value'="" set lots=+value
+            set value=obj.%Get("units")
+            if value'="" set units=+value
+            set value=obj.%Get("orders")
+            if value'="" set orders=+value
+            set value=obj.%Get("more")
+            if value'="" set more=+value
+        }
+    } catch ex {
+        set (lots,units,orders,more)="-"
+    }
+    quit " lots="_lots_" units="_units_" orders="_orders_" more="_more_" dlen="_$length(description)_" jlen="_$length(text)
+}
+
 ClassMethod DoReport() As %Status
 {
     set prefix=##class(BasketRisk.Issue.Operation).#UIDPREFIX
@@ -397,11 +431,11 @@ ClassMethod DoReport() As %Status
     }
 
     set stmt=##class(%SQL.Statement).%New()
-    set sc=stmt.%Prepare("SELECT uid, issueRegion, status, severity, urgency, source, impactedObjectId, issueData FROM SC_Data.Issue WHERE uid %STARTSWITH ? ORDER BY uid")
+    set sc=stmt.%Prepare("SELECT uid, issueRegion, status, severity, urgency, source, impactedObjectId, issueData, description FROM SC_Data.Issue WHERE uid %STARTSWITH ? ORDER BY uid")
     if $$$ISERR(sc) quit sc
     set rs=stmt.%Execute(prefix)
     while rs.%Next() {
-        do ..Out("@@ISSUE "_rs.%Get("uid")_" region="_..Dash(rs.%Get("issueRegion"))_" status="_..Dash(rs.%Get("status"))_" severity="_..Dash(rs.%Get("severity"))_" urgency="_..Dash(rs.%Get("urgency"))_" source="_..Dash(rs.%Get("source"))_" lot="_..Dash(rs.%Get("impactedObjectId"))_..IssuePeakTail(rs.%Get("issueData")))
+        do ..Out("@@ISSUE "_rs.%Get("uid")_" region="_..Dash(rs.%Get("issueRegion"))_" status="_..Dash(rs.%Get("status"))_" severity="_..Dash(rs.%Get("severity"))_" urgency="_..Dash(rs.%Get("urgency"))_" source="_..Dash(rs.%Get("source"))_" lot="_..Dash(rs.%Get("impactedObjectId"))_..IssuePeakTail(rs.%Get("issueData"))_..IssueImpactTail(rs.%Get("issueData"),rs.%Get("description")))
     }
 
     set stmt=##class(%SQL.Statement).%New()
