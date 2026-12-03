@@ -2,8 +2,9 @@
 /// humidity-replay-not-advancing, author answer Q2 in 02-NOTES.md).
 ///
 /// Ensemble returns an OK status with no response when a SendRequestSync timeout expires, so
-/// Service.Answered turns that case into an error. These tests are pure: they build in-memory
-/// objects and read class parameters, they never call a host or the production.
+/// Service.Answered turns that case into an error. The class also pins the ReplayUntil host setting
+/// (D-25). These tests are pure: they build in-memory objects and read class parameters and compiled
+/// class definitions, they never call a host or the production.
 Class BasketRisk.Test.ServiceTest Extends %UnitTest.TestCase
 {
 
@@ -48,6 +49,25 @@ Method TestSyncTimeoutIsFinite()
     do $$$AssertEquals(process,30,"the Process waits 30 s for the Operation")
     do $$$AssertTrue(service>0,"the Service timeout is above 0, so it is a real limit")
     do $$$AssertTrue(process>0,"the Process timeout is above 0, so it is a real limit")
+}
+
+/// ReplayUntil is a Basic host setting of type String (D-25). The default hour belongs to the author
+/// (D-26), so no value is pinned: whatever is compiled must be a valid stop for Today 2026-12-11.
+Method TestReplayUntilIsASetting()
+{
+    set settings=","_##class(BasketRisk.Humidity.Service).#SETTINGS_","
+    do $$$AssertTrue(settings[",ReplayUntil:Basic,","ReplayUntil is a Basic setting")
+    do $$$AssertTrue(settings[",Today:Basic,","Today is still a Basic setting")
+
+    set property=##class(%Dictionary.CompiledProperty).%OpenId("BasketRisk.Humidity.Service||ReplayUntil")
+    do $$$AssertTrue($isobject(property),"the compiled class has the ReplayUntil property")
+    quit:'$isobject(property)
+    do $$$AssertEquals(property.Type,"%Library.String","ReplayUntil is a string")
+
+    set default=property.InitialExpression
+    if ($extract(default)="""")&&($extract(default,*)="""") set default=$extract(default,2,*-1)
+    set sc=##class(BasketRisk.Humidity.Weather).ReplayStop("2026-12-11",default,.stop)
+    do $$$AssertStatusOK(sc,"the compiled default '"_default_"' is a valid stop for Today 2026-12-11")
 }
 
 }
