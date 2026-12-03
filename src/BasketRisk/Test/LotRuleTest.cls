@@ -1,6 +1,7 @@
-/// The pure lot rules of BasketRisk.Lot.Stock: the expiry classes of D-01 at their boundaries and the
-/// soft list. No SQL, no host, no issue. The inputs are the tests' own; today 2026-12-11 and the window
-/// of 21 days are the author's (D-01, D-05).
+/// The pure lot rules: the expiry classes of D-01 at their boundaries and the soft list of
+/// BasketRisk.Lot.Stock, and the summary sentence of BasketRisk.Lot.Packable (D-16). No SQL, no host,
+/// no issue. The inputs are the tests' own; today 2026-12-11 and the window of 21 days are the
+/// author's (D-01, D-05).
 Class BasketRisk.Test.LotRuleTest Extends %UnitTest.TestCase
 {
 
@@ -25,6 +26,15 @@ Method TestSoftList()
     do $$$AssertEquals(##class(BasketRisk.Lot.Stock).Soft("PART001"),1,"PART001 is soft")
     do $$$AssertEquals(##class(BasketRisk.Lot.Stock).Soft("PART002"),0,"PART002 is not soft")
     do $$$AssertEquals(##class(BasketRisk.Lot.Stock).Soft("part001"),0,"only the stored id counts")
+}
+
+/// The summary sentence of packable (D-16): the held part appears only when releasing the held lots
+/// would add baskets; limiting components are joined by ", " and held zones by "/" in the order given.
+Method TestSummary()
+{
+    do $$$AssertEquals(##class(BasketRisk.Lot.Packable).Summary("PROD002",0,["PART001"],35,["STORAGE","DOCK"]),"PROD002: 0 packable today, limited by PART001; 35 if lots held in STORAGE/DOCK are cleared","with held lots")
+    do $$$AssertEquals(##class(BasketRisk.Lot.Packable).Summary("PROD002",35,["PART001"],35,[]),"PROD002: 35 packable today, limited by PART001","without held lots")
+    do $$$AssertEquals(##class(BasketRisk.Lot.Packable).Summary("PROD008",0,["PART003","PART004"],95,["DOCK"]),"PROD008: 0 packable today, limited by PART003, PART004; 95 if lots held in DOCK are cleared","two limiting components")
 }
 
 Method Check(expires As %String, window As %Integer, reason As %String, days As %Integer)
