@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Host unittest for scripts/check_humidity.sh: the peak RH, peak hour and critical episode checks
 (G-02-2), the selection of a run by Today and replay-until hour (D-27) and the impact of every issue
-against the zone key (D-22, D-23).
+against the zone key (D-22, D-23). A still-open issue carries the peak and episode count of the zone's
+last level change (author decision PICO=A, 03-NOTES.md).
 
 A report is built from the answer keys (data/humidity-expected.json, data/zone-expected.json) the way a
 correct production would print it, saved to a temporary file and checked with
@@ -62,6 +63,17 @@ def impacted_lot(today: str, zone: str) -> str:
     return zone_impact(today, zone)["first_lot"] or zone
 
 
+def held_by_issue(today: str, until: str, zone: str) -> dict:
+    """The key entry whose peak fields a correct issue of the zone carries. The issue is written only on a
+    level change (Phase 2 A3), so an open issue holds those of the zone's last transition; a closed one
+    was written by its close and holds the final entry's."""
+    run = key_run(today, until)
+    final = next(f for f in run["final"] if f["zone"] == zone)
+    if final["status"] != "open":
+        return final
+    return [t for t in run["transitions"] if t["zone"] == zone][-1]
+
+
 def build_report(today: str, until: str, fields: bool = True) -> list:
     """The report lines a correct production prints for the key's run of (today, until).
 
@@ -82,8 +94,9 @@ def build_report(today: str, until: str, fields: bool = True) -> list:
     for f in sorted(run["final"], key=lambda x: x["zone"]):
         if f["status"] == "none":
             continue
-        peakh = "-" if not f["peak_hour"] else f["peak_hour"] + "Z"
-        tail = " peak=%s peakh=%s ce=%d" % (peak1(f["peak_rh"]), peakh, f["critical_episodes"])
+        held = held_by_issue(today, until, f["zone"])
+        peakh = "-" if not held["peak_hour"] else held["peak_hour"] + "Z"
+        tail = " peak=%s peakh=%s ce=%d" % (peak1(held["peak_rh"]), peakh, held["critical_episodes"])
         z = zone_impact(today, f["zone"])
         impact = " lots=%d units=%d orders=%d more=0 dlen=47 jlen=480" % (z["lots"], z["units"], z["orders"])
         lines.append("@@ISSUE BasketRisk-humidity-%s region=%s status=%s severity=%s urgency=%s source=BasketRisk-humidity lot=%s%s%s"
@@ -233,6 +246,26 @@ class CheckHumidityPeak(CheckHumidity):
                              lambda ln: ln.replace(shown, " peak=- peakh=-"))
                 self.assertTrue(any(" peak=- peakh=- " in ln for ln in lines if ln.startswith("@@ZONE DOCK")))
                 self.assert_fails(today, lines, "DOCK", option(today, until))
+
+    def test_open_issue_with_a_later_zone_peak_fails(self):
+        # an open issue shows the peak as of its last level change, so the zone's later, higher peak on
+        # that issue is a mismatch, while the same zone's @@ZONE line carries it (correct reports pass)
+        seen = []
+        for today, until in RUNS:
+            for f in key_run(today, until)["final"]:
+                if f["status"] != "open":
+                    continue
+                if held_by_issue(today, until, f["zone"])["peak_rh"] == f["peak_rh"]:
+                    continue
+                seen.append((until, f["zone"]))
+                with self.subTest(today=today, until=until, zone=f["zone"]):
+                    report = build_report(today, until)
+                    lines = edit(report, "@@ISSUE BasketRisk-humidity-%s " % f["zone"],
+                                 lambda ln: put(put(ln, "peak", peak1(f["peak_rh"])), "peakh", f["peak_hour"] + "Z"))
+                    self.assertNotEqual(lines, report)
+                    self.assert_fails(today, lines, "issue %s: peak " % f["zone"], option(today, until))
+        self.assertIn(("2026-11-26T17:00", "DOCK"), seen)
+        self.assertIn(("2026-11-26T17:00", "RECEIVING"), seen)
 
     def test_report_without_the_three_fields_fails(self):
         for today, until in RUNS:
