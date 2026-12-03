@@ -1,18 +1,18 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 3
+current_phase: 03
 current_phase_name: Zones and Impact
-status: planning
-stopped_at: Phase 3 context gathered
-last_updated: "2026-12-02T21:37:54.839Z"
-last_activity: 2026-12-02
-last_activity_desc: Phase 02 complete, transitioned to Phase 3
-state_head: 0a833d4dfa757e4cb9503ac5ea957e0750046139
+status: executing
+stopped_at: Completed 03-02-PLAN.md; 03-01 still paused at its author checkpoint
+last_updated: "2026-12-03T10:22:12.717Z"
+last_activity: 2026-12-03
+last_activity_desc: Phase 03 execution started
+state_head: 334aefe135b35b79b07bab721e33e381f6a82858
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 16
-  completed_plans: 16
+  total_plans: 24
+  completed_plans: 17
   percent: 33
 ---
 
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-30)
 
 **Core value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why (humidity, expiring lots, late supply).
-**Current focus:** Phase 02 — Humidity Pipeline
+**Current focus:** Phase 03 — Zones and Impact
 
 ## Current Position
 
-Phase: 3 — Zones and Impact
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-02 — Phase 02 complete, transitioned to Phase 3
+Phase: 03 (Zones and Impact) — EXECUTING
+Plan: 2 of 8
+Status: Ready to execute
+Last activity: 2026-12-03 — Phase 03 execution started
 
 Progress: [███░░░░░░░] 33%
 
@@ -73,6 +73,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 02 P09 | 45min | 2 tasks | 9 files |
 | Phase 02 P11 | 70min | 3 tasks | 6 files |
 | Phase 02 P10 | 75min | 3 tasks | 5 files |
+| Phase 03 P02 | 5min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -105,6 +106,9 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-09: peak RH counts critical-level hours only and episodes follow the rule level (author-confirmed A2, A4); DOCK first peak shows 2026-11-22T08:00 on the tie
 - [Phase 02]: 02-11: SYNCTIMEOUT 30 and APPLYUPDATETIMEOUT 120 are the author's values; Enable keeps EnableConfigItem with doUpdate 0 and ends in one Apply (Q1 planner choice)
 - [Phase 02]: 02-10: G-02-2 verified on the running production for Today 2026-11-26 and 2026-12-11 (DOCK ce=2 peak 81.7, STORAGE no peak); hosts left at CallInterval 30, Today 2026-12-11
+- [Phase 03]: 03-02: ReplayUntil is empty in code (D-26, default hour awaits the author in 03-08) and may not be later than 23:00 of Today (planner choice, reversible)
+- [Phase 03]: 03-02: recompiling does not hot-load the running Service (Event Log warning); 03-08 needs a host restart for ReplayUntil to act
+- [Phase 03]: 03-02: no machine RED proof for IRIS %UnitTest (tdd-red-evidence INVALID_RED invalid_record); judged manually while workflow.tdd_mode is false
 
 ### Pending Todos
 
@@ -129,6 +133,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T21:37:54.749Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-zones-and-impact/03-CONTEXT.md
+Last session: 2026-12-03T10:22:12.584Z
+Stopped at: Completed 03-02-PLAN.md; 03-01 still paused at its author checkpoint
+Resume file: None
