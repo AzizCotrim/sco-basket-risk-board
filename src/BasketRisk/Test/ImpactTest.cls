@@ -40,6 +40,143 @@ Method TestDockChainMatchesKey()
     do ..AssertChain(chain,expected,run)
 }
 
+/// The chain of every zone of the run equals the key; a zone without exposed lots gives an empty
+/// chain, not an error.
+Method TestChainMatchesKeyAllZones()
+{
+    set sc=..ReadKey(.key)
+    do $$$AssertStatusOK(sc,"the answer key is readable")
+    return:$$$ISERR(sc)
+    set zones=0,empty=0
+    set iterator=key.runs.%Get(0).zones.%GetIterator()
+    while iterator.%GetNext(.i,.entry) {
+        set expected=..KeyZone(key,..#TODAY,entry.zone,.run)
+        do $$$AssertTrue($isobject(expected),"the key has "_entry.zone_" at "_..#TODAY)
+        continue:'$isobject(expected)
+        set sc=##class(BasketRisk.Humidity.Impact).Chain(expected.zone,..#TODAY,run."window_days",.chain)
+        do $$$AssertStatusOK(sc,"Chain "_expected.zone)
+        continue:$$$ISERR(sc)
+        set zones=zones+1
+        do ..AssertChain(chain,expected,run)
+        if expected.lots=0 {
+            set empty=empty+1
+            do $$$AssertEquals(chain.lots_" ["_chain.firstLot_"] "_chain.exposed.%Size()_" "_chain.baskets.%Size()_" "_chain.orderCount_" "_chain.orders.%Size()_" "_chain.stores.%Size(),"0 [] 0 0 0 0 0",expected.zone_" has an empty chain")
+        }
+    }
+    do $$$AssertEquals(zones,4,"four zones compared")
+    do $$$AssertTrue((empty>0)&&(empty<zones),"the run has zones with and without exposed lots")
+}
+
+/// Only lots of the five soft items are ever exposed (D-06, ZONE-04), checked on the stored lots.
+Method TestSoftOnly()
+{
+    set soft=","_##class(BasketRisk.Humidity.Exposure).#SOFTPRODUCTS_","
+    set checked=0,other=""
+    for zone="DOCK","RECEIVING","STORAGE","PICKING" {
+        set sc=##class(BasketRisk.Humidity.Impact).Chain(zone,..#TODAY,7,.chain)
+        do $$$AssertStatusOK(sc,"Chain "_zone)
+        continue:$$$ISERR(sc)
+        set iterator=chain.exposed.%GetIterator()
+        while iterator.%GetNext(.i,.uid) {
+            set checked=checked+1
+            set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT productId FROM SC_Data.ProductInventory WHERE uid = ?",uid)
+            set item=$select(rs.%Next():rs.%Get("productId"),1:"")
+            if (item="")||'(soft[(","_item_",")) set other=other_" "_zone_":"_uid_":"_item
+        }
+    }
+    do $$$AssertTrue(checked>0,"some lot is exposed")
+    do $$$AssertEquals(other,"","exposed lots that are not of a soft item")
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(*) AS n FROM SC_Data.BasketRiskLotZone z JOIN SC_Data.ProductInventory p ON p.uid = z.lotId WHERE z.zoneId = ? AND p.quantity > ?","RECEIVING",0)
+    do $$$AssertTrue(rs.%Next()&&(rs.%Get("n")>0),"RECEIVING holds lots in stock, none of them soft")
+}
+
+/// The number of affected DOCK orders, counted by a second SQL with its own joins that uses
+/// neither Impact nor Exposure (D-18, D-19, D-28).
+Method TestOrderCountIndependentSql()
+{
+    set sc=##class(BasketRisk.Humidity.Impact).Chain("DOCK",..#TODAY,7,.chain)
+    do $$$AssertStatusOK(sc,"Chain DOCK")
+    return:$$$ISERR(sc)
+    set count=..IndependentOrderCount("DOCK",..#TODAY_" 00:00:00","2026-12-18 00:00:00")
+    do $$$AssertTrue(count>0,"the independent SQL finds orders")
+    do $$$AssertEquals(chain.orderCount,count,"DOCK affected orders equal the independent count")
+}
+
+/// An order with lines of two affected baskets counts once.
+Method TestTotalIsDistinct()
+{
+    set sc=##class(BasketRisk.Humidity.Impact).Chain("DOCK",..#TODAY,7,.chain)
+    do $$$AssertStatusOK(sc,"Chain DOCK")
+    return:$$$ISERR(sc)
+    set sum=0
+    set iterator=chain.baskets.%GetIterator()
+    while iterator.%GetNext(.i,.basket) {
+        set sum=sum+basket.orders
+    }
+    set iterator=chain.orders.%GetIterator()
+    while iterator.%GetNext(.i,.order) {
+        set seen(order.uid)=""
+    }
+    set uid="",distinct=0
+    for {
+        set uid=$order(seen(uid))
+        quit:uid=""
+        set distinct=distinct+1
+    }
+    do $$$AssertTrue(chain.orderCount<sum,"the total "_chain.orderCount_" is below the sum of the basket counts "_sum)
+    do $$$AssertEquals(chain.orderCount,distinct,"the total is the number of distinct order uids")
+    do $$$AssertEquals(chain.orders.%Size(),distinct,"no order is listed twice")
+    set perStore=0
+    set iterator=chain.stores.%GetIterator()
+    while iterator.%GetNext(.i,.store) {
+        set perStore=perStore+store.orders
+    }
+    do $$$AssertEquals(perStore,distinct,"the store counts add up to the total")
+}
+
+/// The window is a parameter: 8 days end one day later and agree with the independent count.
+Method TestWindowDays()
+{
+    set sc=##class(BasketRisk.Humidity.Impact).Chain("DOCK",..#TODAY,7,.week)
+    do $$$AssertStatusOK(sc,"Chain DOCK, 7 days")
+    return:$$$ISERR(sc)
+    set sc=##class(BasketRisk.Humidity.Impact).Chain("DOCK",..#TODAY,8,.longer)
+    do $$$AssertStatusOK(sc,"Chain DOCK, 8 days")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(longer.windowDays,8,"windowDays")
+    do $$$AssertEquals(longer.windowEnd,"2026-12-19 00:00:00","window end of 8 days")
+    do $$$AssertTrue(longer.orderCount'<week.orderCount,"a longer window keeps every order")
+    do $$$AssertEquals(longer.orderCount,..IndependentOrderCount("DOCK",..#TODAY_" 00:00:00","2026-12-19 00:00:00"),"8-day orders equal the independent count")
+}
+
+/// Bad input is refused and no chain is returned.
+Method TestInputErrors()
+{
+    do ..AssertRefused("NOZONE",..#TODAY,7,"unknown zone")
+    do ..AssertRefused("",..#TODAY,7,"empty zone")
+    do ..AssertRefused("DOCK","2026-13-01",7,"today that is no date")
+    do ..AssertRefused("DOCK","",7,"empty today")
+    for days=0,"",-1,1.5,1000,"7a" {
+        do ..AssertRefused("DOCK",..#TODAY,days,"window of """_days_""" days")
+    }
+    set sc=##class(BasketRisk.Humidity.Exposure).ExposedLots("DOCK","2026-13-01",.lots)
+    do $$$AssertStatusNotOK(sc,"ExposedLots refuses a date that is no date")
+}
+
+Method AssertRefused(zone As %String, today As %String, days As %String, label As %String)
+{
+    set sc=##class(BasketRisk.Humidity.Impact).Chain(zone,today,days,.chain)
+    do $$$AssertStatusNotOK(sc,label_" is an error")
+    do $$$AssertEquals($isobject($get(chain)),0,label_" gives no chain")
+}
+
+/// Distinct OPEN orders requested before windowEnd with a line of a basket whose BOM uses an item
+/// that has, in the zone, a soft lot in stock and not expired at todayStart.
+ClassMethod IndependentOrderCount(zone As %String, todayStart As %String, windowEnd As %String) As %String
+{
+    quit ..Number("SELECT COUNT(DISTINCT o.uid) AS n FROM SC_Data.SalesOrder o JOIN SC_Data.SalesOrderLine l ON l.salesOrderId = o.uid JOIN SC_Data.BOM b ON b.productId = l.productId JOIN SC_Data.ProductInventory p ON p.productId = b.itemId JOIN SC_Data.BasketRiskLotZone z ON z.lotId = p.uid WHERE z.zoneId = ? AND p.productId IN (?,?,?,?,?) AND p.quantity > ? AND p.expirationDate >= ? AND o.orderStatus = ? AND o.requestedDeliveryDate < ?",zone,"PART001","PART003","PART004","PART005","PART006",0,todayStart,"OPEN",windowEnd)
+}
+
 /// Every field of a chain against the key's entry of the zone in a run.
 Method AssertChain(chain As %DynamicObject, expected As %DynamicObject, run As %DynamicObject)
 {
