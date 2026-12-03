@@ -101,3 +101,24 @@ Compares the running production with the answer key `data/humidity-expected.json
 - **Synthetic zone values.** Zone temperatures, base dew points and draft factors are synthetic, provisional values; the thresholds are the project author's decisions.
 - **Live mode** is opt-in and not deterministic: it reads the current forecast, so two runs differ. The phase and the demo default to replay.
 - **Open-Meteo** is used without an API key under its free, non-commercial terms (https://open-meteo.com/en/terms).
+
+## Zones and impact
+
+**Zones.** The four zones (DOCK, RECEIVING, STORAGE, PICKING) are defined in `data/zones.csv` (temperature, base dew point, draft factor, exposure rank) and loaded into the SCO custom object `BasketRiskZone`. Each item has a home zone in the fixed table `data/item-zones.csv`.
+
+**Overflow rule.** For each soft item the lots are ordered by expiration date, then uid. The first 5 (`softLotSlots` on the STORAGE row) stay in STORAGE and every later lot goes to DOCK for lack of space in the December peak. A lot with zero quantity still takes a slot. The lot to zone link is computed at setup from the loaded lots and stored in the custom object `BasketRiskLotZone`.
+
+**Exposure.** Only the five soft items (PART001, PART003, PART004, PART005, PART006) are exposed to humidity. A lot is exposed when it is in the zone, has stock and is not expired at Today.
+
+**Impact.** The baskets at risk are those that use the item of an exposed lot, according to the bill of materials (`BOM.csv`). An affected order is an open store order (status `Open`) with a line of such a basket, requested before Today + 7 days. The window has no lower bound, so overdue orders are included. Totals count each order once, even when it holds several affected baskets. `BasketRisk.Humidity.Impact` computes the full chain (lots, baskets, orders, stores) on demand.
+
+**Data setup.** With the SCO container running and the CrunchCo data loaded:
+
+```bash
+bash scripts/compile.sh       # load and compile the BasketRisk classes
+bash scripts/setup_zones.sh   # zone data, sensor readings and lot links
+```
+
+`setup_zones.sh` generates the sensor readings, creates the three custom objects (`BasketRiskZone`, `BasketRiskSensorReading`, `BasketRiskLotZone`) if they are missing and reloads only these BasketRisk tables, so it can be rerun. It ends with `SETUP-ZONES-OK zones=4 readings=2112 lotzones=120`.
+
+**Synthetic data.** The zones, the item placement and the hourly zone sensor readings are synthetic data made for this project.
