@@ -496,15 +496,15 @@ No change relevant to this phase. `%CSP.REST` with a hand-written `UrlMap` is wh
 | A7 | Adding `ExpiryWindowDays` to the production by `Install()` restarts the Service (same as other settings) | Pattern 7 | Timing of the restart checkpoint |
 | A8 | The three-host restart (disable, enable) is the right way to load the new Process and Service code | Pitfall 4 | A second restart and replay |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Which issue statuses count as open?**
+1. **Which issue statuses count as open?** (RESOLVED: author decision D-35, 2026-12-03: every status other than `closed` holds, including the `workflow*` values and an empty status)
    - Known: six values plus empty; only `open` and `closed` were ever observed.
    - Recommendation: everything except `closed` holds. Ask the author in a checkpoint; it is a business reading of D-07.
-2. **What is "used lot" when `packable` is 0 or below a component's maximum?**
+2. **What is "used lot" when `packable` is 0 or below a component's maximum?** (RESOLVED: author decision D-36, 2026-12-03: `usedLots` lists only the FEFO lots consumed for the `packable` baskets and is empty when `packable` is 0)
    - Recommendation: lots consumed for `packable` baskets; `maxBaskets` and `goodStock` already show the rest. Confirm before the key is committed.
-3. **"Not a component with a product record/lot" (D-19):** record, lot or both? No dataset row distinguishes them. Recommend A3 and record it in the plan.
-4. **`CallInterval` after the restart:** the Service is at 2 (was 30). Restoring 30 restarts the replay (about 81 minutes). Ask once, in the restart checkpoint.
+3. **"Not a component with a product record/lot" (D-19):** record, lot or both? No dataset row distinguishes them. Recommend A3 and record it in the plan. (RESOLVED: author decision D-37, 2026-12-03: a known item is a BOM component with a `Product` record; with no lot it answers 200 with `lot: null`, anything else is 404)
+4. **`CallInterval` after the restart:** the Service is at 2 (was 30). Restoring 30 restarts the replay (about 81 minutes). Ask once, in the restart checkpoint. (RESOLVED: decided by the author at the 04-03 Task 2 `checkpoint:decision`; the planner does not choose it, and 04-03 Task 3 and 04-07 Task 2 apply the recorded `CALL_INTERVAL_AFTER` value)
 
 ## Environment Availability
 
