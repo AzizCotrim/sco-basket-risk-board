@@ -154,7 +154,7 @@ Plans:
   3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
   4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
   5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
-**Plans**: 7/7 plans executed in 7 waves
+**Plans**: 7/13 plans complete (7 in 7 waves, plus 6 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2)
 
 Plans:
 **Wave 1**
@@ -177,6 +177,16 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [x] 04-07-PLAN.md — Tracer: check_lots.sh (service, REST, independent SQL against the key); README "Lot API"; docs/openapi.json (wave 7)
+
+**Gap closure G-04-8** *(tests for the Process answering Pending after a failed Step or a failed MarkApplied, D-31)*
+- [ ] 04-08-PLAN.md — StepErrorProbe and MarkErrorProbe; ReplayRetryTest proves Pending 1 for both failures and the resend that follows (gap wave 1)
+
+**Gap closure G-04-2** *(review WR-01, author option B: both lot answers expose the humidity board state, D-38 to D-40)*
+- [ ] 04-09-PLAN.md — oracle learns the board rule; answer key regenerated and committed alone; HumidityBoard in openapi.json (gap wave 1)
+- [ ] 04-10-PLAN.md — BasketRisk.Humidity.BoardState; the Service persists the board state at start, reset, each answer, failed send and replay complete; tests through real Service cycles (gap wave 2, after 04-08)
+- [ ] 04-11-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the board code, state A and a complete board verified (gap wave 3, checkpoint)
+- [ ] 04-12-PLAN.md — humidityBoard in /lots/next and /baskets/{id}/packable, summary warning; lot tests and full suite (gap wave 4)
+- [ ] 04-13-PLAN.md — check_lots.sh compares the board; README rule with the rebuild window and outputs; WR-01 fixed in the disposition (gap wave 5)
 **Notes**:
   - Brief decision 7: `packable` counts only good stock; discounting open sales orders is optional (OPT-05, v2).
   - Natural test case from the brief: Candy Canes have 70 units against a minimum of 700, and the Peppermint Lovers Basket uses 2 per basket (cap of 35 on total stock; `packable` counts good stock only, so it can be lower).
