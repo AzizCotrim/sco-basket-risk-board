@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-12-03T18:13:57.906Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-12-03T18:21:22.015Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 04 execution started
-state_head: 3fc01943233577ce05e6c66584755fb3c808745a
+state_head: 2d5154c15a609def51a4ff4673f723b3488c171f
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 31
-  completed_plans: 25
+  completed_plans: 26
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 2 of 7
+Plan: 3 of 7
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 04 execution started
 
@@ -83,6 +83,7 @@ Progress: [█████░░░░░] 50%
 | Phase 03 P07 | 4min | 2 tasks | 5 files |
 | Phase 03 P08 | 45min | 3 tasks | 8 files |
 | Phase 04 P01 | 4min | 2 tasks | 6 files |
+| Phase 04 P02 | 6min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -140,6 +141,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-08: both replays verified on the running production (VERIFIED-PHASE-3=1); hosts left at CallInterval 30, Today 2026-12-11, ReplayUntil 2026-11-26T17:00; the Workbench human-check is still open
 - [Phase 03]: UAT passed 3/3 on 2026-12-03; the author accepted the Workbench board (DETAILS shown as raw JSON with ids); D-17 is covered end to end by BasketRisk.Test.MissingReadingTest, which must run while the replay is not advancing
 - [Phase 04]: 04-01: WR-03 and WR-05 fixed; Exposure.CheckLinks is the one lot to zone link check (soft lots with stock), called by Process.ZoneInputs and to be reused by the Lot API 503; running hosts not restarted (04-03)
+- [Phase 04]: 04-02: WR-01 fixed; Process answers SampleResponse.Pending and re-emits only the unapplied action for a repeated hour; Service resends the stop hour until applied before replay complete; running hosts not restarted (04-03)
 
 ### Pending Todos
 
@@ -164,6 +166,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T18:13:57.664Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-12-03T18:21:21.750Z
+Stopped at: Completed 04-02-PLAN.md
 Resume file: None
