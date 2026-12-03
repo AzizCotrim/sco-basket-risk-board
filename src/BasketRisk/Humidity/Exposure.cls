@@ -7,6 +7,9 @@
 ///
 /// zoneId is the Phase 3 seam: today it is ignored, Phase 3 replaces this rule with the zone-to-lot
 /// link and keeps the signature.
+///
+/// Phase 3 adds the per-zone list, ExposedLots, on the lot to zone link of SC_Data.BasketRiskLotZone.
+/// MostExposedLot is unchanged until the issue builder moves to that list (plan 03-07).
 Class BasketRisk.Humidity.Exposure Extends %RegisteredObject
 {
 
@@ -25,6 +28,30 @@ ClassMethod MostExposedLot(zoneId As %String, refDate As %String, Output lotUid 
     if rs.%SQLCODE<0 quit $$$ERROR($$$GeneralError,"MostExposedLot SQLCODE "_rs.%SQLCODE_" "_rs.%Message)
     if 'rs.%Next() quit $$$ERROR($$$GeneralError,"no soft lot in stock on or after "_refDate)
     set lotUid=rs.%Get("uid")
+    quit $$$OK
+}
+
+/// The exposed lots of a zone at refDate (yyyy-mm-dd): lots linked to the zone that are a soft
+/// item, have quantity above 0 and an expirationDate on or after refDate (D-06, D-18). Each element
+/// is {uid, item, quantity, expires}, ordered by expirationDate, then uid. A zone without such a
+/// lot gives an empty array. The query is bound, never concatenated.
+ClassMethod ExposedLots(zoneId As %String, refDate As %String, Output lots As %DynamicArray) As %Status
+{
+    set lots=[]
+    if '##class(BasketRisk.Humidity.Weather).ValidToday(refDate) quit $$$ERROR($$$GeneralError,"the reference date is not a real date (yyyy-mm-dd): "_refDate)
+    set statement=##class(%SQL.Statement).%New()
+    set sc=statement.%Prepare("SELECT l.uid, l.productId, l.quantity, l.expirationDate FROM SC_Data.BasketRiskLotZone z JOIN SC_Data.ProductInventory l ON l.uid = z.lotId WHERE z.zoneId = ? AND l.productId IN (?,?,?,?,?) AND l.quantity > ? AND l.expirationDate >= ? ORDER BY l.expirationDate, l.uid")
+    if $$$ISERR(sc) quit sc
+    set rs=statement.%Execute(zoneId,$piece(..#SOFTPRODUCTS,",",1),$piece(..#SOFTPRODUCTS,",",2),$piece(..#SOFTPRODUCTS,",",3),$piece(..#SOFTPRODUCTS,",",4),$piece(..#SOFTPRODUCTS,",",5),0,refDate_" 00:00:00")
+    while rs.%Next() {
+        set lot={}
+        do lot.%Set("uid",rs.%Get("uid"),"string")
+        do lot.%Set("item",rs.%Get("productId"),"string")
+        do lot.%Set("quantity",+rs.%Get("quantity"),"number")
+        do lot.%Set("expires",rs.%Get("expirationDate"),"string")
+        do lots.%Push(lot)
+    }
+    if rs.%SQLCODE<0 quit $$$ERROR($$$GeneralError,"ExposedLots SQLCODE "_rs.%SQLCODE_" "_rs.%Message)
     quit $$$OK
 }
 

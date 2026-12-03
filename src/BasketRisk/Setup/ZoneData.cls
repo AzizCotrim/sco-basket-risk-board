@@ -150,8 +150,9 @@ ClassMethod IsHour(text As %String) As %Boolean [ Private ]
     quit $zdateh($extract(text,1,10),3,,,,,,,-1)'=-1
 }
 
-/// Opens a CSV file and checks its header line.
-ClassMethod Open(file As %String, header As %String, Output stream As %Stream.FileCharacter) As %Status [ Private ]
+/// Opens a CSV file and checks its header line. Open, Fields and BadLine are also the CSV reader
+/// of BasketRisk.Setup.LotZone.
+ClassMethod Open(file As %String, header As %String, Output stream As %Stream.FileCharacter) As %Status
 {
     set stream=""
     if '##class(%File).Exists(file) quit $$$ERROR($$$GeneralError,"missing file "_file)
@@ -166,7 +167,7 @@ ClassMethod Open(file As %String, header As %String, Output stream As %Stream.Fi
 
 /// The next line split into exactly count fields. The data files hold no quotes and no commas
 /// inside a field, so a quote or another field count is an error.
-ClassMethod Fields(stream As %Stream.FileCharacter, file As %String, number As %Integer, count As %Integer, Output fields) As %Status [ Private ]
+ClassMethod Fields(stream As %Stream.FileCharacter, file As %String, number As %Integer, count As %Integer, Output fields) As %Status
 {
     kill fields
     set line=$translate(stream.ReadLine(,.readStatus),$char(13))
@@ -178,7 +179,7 @@ ClassMethod Fields(stream As %Stream.FileCharacter, file As %String, number As %
     quit $$$OK
 }
 
-ClassMethod BadLine(file As %String, number As %Integer, text As %String) As %Status [ Private ]
+ClassMethod BadLine(file As %String, number As %Integer, text As %String) As %Status
 {
     quit $$$ERROR($$$GeneralError,file_" line "_number_": "_text)
 }
