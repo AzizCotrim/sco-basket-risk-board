@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-12-03T18:21:22.015Z"
+stopped_at: Completed 04-04-PLAN.md
+last_updated: "2026-12-03T18:28:15.879Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 04 execution started
-state_head: 2d5154c15a609def51a4ff4673f723b3488c171f
+state_head: 4f1677a917d624ff24c0bb9de8f90abb471d73ac
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 31
-  completed_plans: 26
+  completed_plans: 27
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 3 of 7
+Plan: 4 of 7
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 04 execution started
 
@@ -84,6 +84,7 @@ Progress: [█████░░░░░] 50%
 | Phase 03 P08 | 45min | 3 tasks | 8 files |
 | Phase 04 P01 | 4min | 2 tasks | 6 files |
 | Phase 04 P02 | 6min | 2 tasks | 8 files |
+| Phase 04 P04 | 6min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -142,6 +143,8 @@ Recent decisions affecting current work:
 - [Phase 03]: UAT passed 3/3 on 2026-12-03; the author accepted the Workbench board (DETAILS shown as raw JSON with ids); D-17 is covered end to end by BasketRisk.Test.MissingReadingTest, which must run while the replay is not advancing
 - [Phase 04]: 04-01: WR-03 and WR-05 fixed; Exposure.CheckLinks is the one lot to zone link check (soft lots with stock), called by Process.ZoneInputs and to be reused by the Lot API 503; running hosts not restarted (04-03)
 - [Phase 04]: 04-02: WR-01 fixed; Process answers SampleResponse.Pending and re-emits only the unapplied action for a repeated hour; Service resends the stop hour until applied before replay complete; running hosts not restarted (04-03)
+- [Phase 04]: 04-04: lot answer key (13 cases, D-27) committed alone in 4f1677a before any lot code; every CONTEXT figure reproduced
+- [Phase 04]: 04-04: executor choice, not an author rule: the 503 link check runs after the 400 and 404 checks and a blank basket id is 404; no key case covers either
 
 ### Pending Todos
 
@@ -166,6 +169,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T18:21:21.750Z
-Stopped at: Completed 04-02-PLAN.md
+Last session: 2026-12-03T18:28:15.661Z
+Stopped at: Completed 04-04-PLAN.md
 Resume file: None
