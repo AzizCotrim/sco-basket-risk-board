@@ -1,7 +1,8 @@
 /// Loads the author's zone data into the BasketRisk custom objects with bound SQL (D-16).
 /// The files are the copy of the repository data/ directory that scripts/setup_zones.sh and
 /// scripts/run_tests.sh put into the container. A rerun deletes and reloads only the three
-/// BasketRisk tables and never touches another table (D-17b).
+/// BasketRisk tables and never touches another table (D-17b). The reload ends by rebuilding the lot
+/// to zone links (BasketRisk.Setup.LotZone, D-05).
 /// Run BasketRisk.Setup.DataModel.Install first.
 Class BasketRisk.Setup.ZoneData Extends %RegisteredObject
 {
@@ -12,9 +13,10 @@ Parameter ZONEHEADER = "zoneId,zoneName,tempC,tdBaseC,draftFactor,exposureRank,s
 
 Parameter READINGHEADER = "zoneId,hourUtc,tempC";
 
-/// Reloads the zone data in one transaction, so a bad file leaves the former rows in place.
-/// Prints one line, "@@ZONEDATA-OK zones=<n> readings=<n> lotzones=<n>" (counts read back by SQL)
-/// or "@@ZONEDATA-ERROR <text>".
+/// Reloads the zone data and rebuilds the lot links in one transaction, so a bad file leaves the
+/// former rows in place. Prints the line of LotZone.Build and then one line,
+/// "@@ZONEDATA-OK zones=<n> readings=<n> lotzones=<n>" (counts read back by SQL) or
+/// "@@ZONEDATA-ERROR <text>".
 ClassMethod Install() As %Status
 {
     set level=$tlevel
@@ -23,6 +25,7 @@ ClassMethod Install() As %Status
         set sc=..Clear()
         if $$$ISOK(sc) set sc=..LoadZones()
         if $$$ISOK(sc) set sc=..LoadReadings()
+        if $$$ISOK(sc) set sc=##class(BasketRisk.Setup.LotZone).Build()
         if $$$ISOK(sc) {
             tcommit
         }

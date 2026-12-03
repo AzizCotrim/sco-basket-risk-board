@@ -7,7 +7,8 @@
 #
 # Steps: generate data/sensor-readings.csv, copy data/ to /tmp/basketrisk-data/ in the container,
 # create the missing custom objects and attributes (BasketRisk.Setup.DataModel), reload the zone
-# data (BasketRisk.Setup.ZoneData). Safe to rerun: nothing is created twice and only the three
+# data and rebuild the lot to zone links (BasketRisk.Setup.ZoneData, which calls
+# BasketRisk.Setup.LotZone). Safe to rerun: nothing is created twice and only the three
 # BasketRisk tables are reloaded. Creating an object is one-way: the SCO data model has no delete.
 # A host lock serializes the work on the one container.
 #
@@ -40,12 +41,13 @@ printf '%s\n' "$out"
 
 # here-strings, not pipes: under pipefail an early exit of the reader would fail the pipeline
 model=$(sed -n '/^@@DATAMODEL-OK /p' <<<"$out")
+links=$(sed -n '/^@@LOTZONE-OK /p' <<<"$out")
 data=$(sed -n 's/^@@ZONEDATA-OK \(zones=[0-9]* readings=[0-9]* lotzones=[0-9]*\)$/\1/p' <<<"$out")
 
-if [ "$rc" -eq 0 ] && [ -n "$model" ] && [ -n "$data" ]; then
+if [ "$rc" -eq 0 ] && [ -n "$model" ] && [ -n "$links" ] && [ -n "$data" ]; then
   echo "SETUP-ZONES-OK $data"
   exit 0
 fi
 
-error=$(grep -E -m 1 '^@@(DATAMODEL|ZONEDATA)-ERROR |^([A-Za-z0-9%]+>)*<[A-Z][A-Z ]*>' <<<"$out" || true)
+error=$(grep -E -m 1 '^@@(DATAMODEL|LOTZONE|ZONEDATA)-ERROR |^([A-Za-z0-9%]+>)*<[A-Z][A-Z ]*>' <<<"$out" || true)
 fail "${error:-no result line from IRIS (iris.sh exit $rc)}"
