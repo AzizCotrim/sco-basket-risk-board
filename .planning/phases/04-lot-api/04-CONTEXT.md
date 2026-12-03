@@ -95,6 +95,9 @@ Not in this phase: discounting open sales orders from stock (OPT-05), the briefi
 - **D-35:** A zone holds its soft lots while its humidity issue exists with any status other than `closed` (`open`, the `workflow*` values and an empty status all hold). Refines D-06 and D-07; answers research Open Question 1.
 - **D-36:** In `packable`, `usedLots` lists only the FEFO lots consumed to assemble the `packable` baskets; it is empty when `packable` is 0. The remaining stock shows in good stock and maximum baskets per component. Refines D-11 and D-12.
 - **D-37:** A known item is a BOM component with a record in `Product`. With no lot at all it answers 200 with `lot: null`; anything else is 404. Refines D-19.
+- **D-38:** (UAT, 2026-12-03, closes WR-01) Both lot responses expose the humidity board state. The board is complete only when the replay reached its stop hour with no action pending; in live mode, when the last sample was evaluated with nothing pending.
+- **D-39:** The field is `humidityBoard: {"complete": boolean, "lastHour": "yyyy-mm-ddThh:00"}` in `/lots/next` and `/baskets/{id}/packable`; `lastHour` is the last evaluated hour, null when nothing was ever evaluated.
+- **D-40:** When the board is incomplete, the packable `summary` also ends with the warning `(humidity board incomplete: check again before shipping)`; with a complete board the sentence is unchanged. The README "Lot API" rules mention the rebuild window.
 
 ### Claude's Discretion
 - JSON key names and layout beyond the ones named above; names of service and setup classes; where the window setting lives (D-05); case handling of the `item` and basket ids; HTTP handling of other methods.
