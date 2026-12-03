@@ -602,6 +602,243 @@
      "critical_episodes": 0
     }
    ]
+  },
+  {
+   "today": "2026-12-11",
+   "until": "2026-11-26T17:00",
+   "first_hour": "2026-11-20T00:00",
+   "last_hour": "2026-11-26T17:00",
+   "hours": 162,
+   "transitions": [
+    {
+     "hour": "2026-11-21T06:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 52.83485501791014,
+     "peak_rh": null,
+     "peak_hour": "",
+     "critical_episodes": 0
+    },
+    {
+     "hour": "2026-11-21T08:00",
+     "zone": "RECEIVING",
+     "action": "open",
+     "level": "alert",
+     "rh": 51.52682453425016,
+     "peak_rh": null,
+     "peak_hour": "",
+     "critical_episodes": 0
+    },
+    {
+     "hour": "2026-11-21T15:00",
+     "zone": "DOCK",
+     "action": "raise",
+     "level": "critical",
+     "rh": 60.948000946767586,
+     "peak_rh": 60.948000946767586,
+     "peak_hour": "2026-11-21T15:00",
+     "critical_episodes": 1
+    },
+    {
+     "hour": "2026-11-21T17:00",
+     "zone": "DOCK",
+     "action": "lower",
+     "level": "alert",
+     "rh": 59.034230802585206,
+     "peak_rh": 60.948000946767586,
+     "peak_hour": "2026-11-21T15:00",
+     "critical_episodes": 1
+    },
+    {
+     "hour": "2026-11-21T23:00",
+     "zone": "RECEIVING",
+     "action": "close",
+     "level": "",
+     "rh": 49.897145803708504,
+     "peak_rh": null,
+     "peak_hour": "",
+     "critical_episodes": 0
+    },
+    {
+     "hour": "2026-11-22T01:00",
+     "zone": "RECEIVING",
+     "action": "open",
+     "level": "alert",
+     "rh": 50.26376615752386,
+     "peak_rh": null,
+     "peak_hour": "",
+     "critical_episodes": 0
+    },
+    {
+     "hour": "2026-11-22T06:00",
+     "zone": "DOCK",
+     "action": "raise",
+     "level": "critical",
+     "rh": 64.51663924344194,
+     "peak_rh": 64.51663924344194,
+     "peak_hour": "2026-11-22T06:00",
+     "critical_episodes": 2
+    },
+    {
+     "hour": "2026-11-22T17:00",
+     "zone": "DOCK",
+     "action": "lower",
+     "level": "alert",
+     "rh": 56.477572869390684,
+     "peak_rh": 72.32203630208527,
+     "peak_hour": "2026-11-22T10:00",
+     "critical_episodes": 2
+    },
+    {
+     "hour": "2026-11-22T19:00",
+     "zone": "RECEIVING",
+     "action": "close",
+     "level": "",
+     "rh": 46.170273483608625,
+     "peak_rh": null,
+     "peak_hour": "",
+     "critical_episodes": 0
+    },
+    {
+     "hour": "2026-11-22T20:00",
+     "zone": "DOCK",
+     "action": "close",
+     "level": "",
+     "rh": 45.34767383445329,
+     "peak_rh": 72.32203630208527,
+     "peak_hour": "2026-11-22T10:00",
+     "critical_episodes": 2
+    },
+    {
+     "hour": "2026-11-23T13:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 50.497955633568225,
+     "peak_rh": 72.32203630208527,
+     "peak_hour": "2026-11-22T10:00",
+     "critical_episodes": 2
+    },
+    {
+     "hour": "2026-11-23T19:00",
+     "zone": "DOCK",
+     "action": "close",
+     "level": "",
+     "rh": 40.396922965897346,
+     "peak_rh": 72.32203630208527,
+     "peak_hour": "2026-11-22T10:00",
+     "critical_episodes": 2
+    },
+    {
+     "hour": "2026-11-25T13:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 52.54664811871658,
+     "peak_rh": 72.32203630208527,
+     "peak_hour": "2026-11-22T10:00",
+     "critical_episodes": 2
+    },
+    {
+     "hour": "2026-11-25T17:00",
+     "zone": "DOCK",
+     "action": "close",
+     "level": "",
+     "rh": 47.202374842331075,
+     "peak_rh": 72.32203630208527,
+     "peak_hour": "2026-11-22T10:00",
+     "critical_episodes": 2
+    },
+    {
+     "hour": "2026-11-25T19:00",
+     "zone": "DOCK",
+     "action": "open",
+     "level": "alert",
+     "rh": 57.20210663164354,
+     "peak_rh": 72.32203630208527,
+     "peak_hour": "2026-11-22T10:00",
+     "critical_episodes": 2
+    },
+    {
+     "hour": "2026-11-25T20:00",
+     "zone": "RECEIVING",
+     "action": "open",
+     "level": "alert",
+     "rh": 51.07987170116655,
+     "peak_rh": null,
+     "peak_hour": "",
+     "critical_episodes": 0
+    },
+    {
+     "hour": "2026-11-26T06:00",
+     "zone": "DOCK",
+     "action": "raise",
+     "level": "critical",
+     "rh": 62.42410027547665,
+     "peak_rh": 72.32203630208527,
+     "peak_hour": "2026-11-22T10:00",
+     "critical_episodes": 3
+    },
+    {
+     "hour": "2026-11-26T15:00",
+     "zone": "RECEIVING",
+     "action": "raise",
+     "level": "critical",
+     "rh": 61.63750451782057,
+     "peak_rh": 61.63750451782057,
+     "peak_hour": "2026-11-26T15:00",
+     "critical_episodes": 1
+    },
+    {
+     "hour": "2026-11-26T17:00",
+     "zone": "STORAGE",
+     "action": "open",
+     "level": "alert",
+     "rh": 50.61616829032202,
+     "peak_rh": null,
+     "peak_hour": "",
+     "critical_episodes": 0
+    }
+   ],
+   "final": [
+    {
+     "zone": "DOCK",
+     "status": "open",
+     "level": "critical",
+     "issue_level": "critical",
+     "peak_rh": 81.70036206796759,
+     "peak_hour": "2026-11-26T17:00",
+     "critical_episodes": 3
+    },
+    {
+     "zone": "RECEIVING",
+     "status": "open",
+     "level": "critical",
+     "issue_level": "critical",
+     "peak_rh": 64.03151463742093,
+     "peak_hour": "2026-11-26T17:00",
+     "critical_episodes": 1
+    },
+    {
+     "zone": "STORAGE",
+     "status": "open",
+     "level": "alert",
+     "issue_level": "alert",
+     "peak_rh": null,
+     "peak_hour": "",
+     "critical_episodes": 0
+    },
+    {
+     "zone": "PICKING",
+     "status": "none",
+     "level": "",
+     "issue_level": "",
+     "peak_rh": null,
+     "peak_hour": "",
+     "critical_episodes": 0
+    }
+   ]
   }
  ]
 }
