@@ -1,43 +1,43 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 03
-current_phase_name: Zones and Impact
-status: verifying
-stopped_at: Completed 03-08-PLAN.md
-last_updated: "2026-12-03T11:58:44.710Z"
+current_phase: 4
+current_phase_name: Lot API
+status: planning
+stopped_at: Phase 3 complete, ready to plan Phase 4
+last_updated: "2026-12-03T16:33:10.583Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase 03 execution started
-state_head: 559a5c6381fb1657fe8d43e85be7752c75a8854a
+last_activity_desc: Phase 3 complete, transitioned to Phase 4
+state_head: 4ecbcd3632cff58f9293d539ec56f168921fc17c
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 24
   completed_plans: 24
-  percent: 33
+  percent: 50
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-30)
+See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why (humidity, expiring lots, late supply).
-**Current focus:** Phase 03 — Zones and Impact
+**Current focus:** Phase 4 — Lot API
 
 ## Current Position
 
-Phase: 03 (Zones and Impact) — EXECUTING
-Plan: 8 of 8
-Status: Phase complete — ready for verification
-Last activity: 2026-12-03 — Phase 03 execution started
+Phase: 4 — Lot API
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-03 — Phase 3 complete, transitioned to Phase 4
 
-Progress: [███░░░░░░░] 33%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 16
+- Total plans completed: 24
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -47,6 +47,7 @@ Progress: [███░░░░░░░] 33%
 |-------|-------|-------|----------|
 | 01 | 5 | - | - |
 | 02 | 11 | - | - |
+| 3 | 8 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -136,6 +137,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-08: author chose ReplayUntil default 2026-11-26T17:00 ('pode seguir a sua sugestao') and PICO=A: an open issue shows the peak and episode count of its last level change, and check (i) expects that
 - [Phase 03]: 03-08: author approved the DoInstall fix ('A, approved'); AddDefaults keeps every production item referenced until the save
 - [Phase 03]: 03-08: both replays verified on the running production (VERIFIED-PHASE-3=1); hosts left at CallInterval 30, Today 2026-12-11, ReplayUntil 2026-11-26T17:00; the Workbench human-check is still open
+- [Phase 03]: UAT passed 3/3 on 2026-12-03; the author accepted the Workbench board (DETAILS shown as raw JSON with ids); D-17 is covered end to end by BasketRisk.Test.MissingReadingTest, which must run while the replay is not advancing
 
 ### Pending Todos
 
@@ -144,11 +146,11 @@ None yet.
 ### Blockers/Concerns
 
 - [Phase 1]: Author go-ahead (2026-12-01): code may be written and committed before 2026-12-07, at the author's own risk; revisit if the organizers answer that early coding is not allowed
-- [Phase 2]: Embedded Python is unverified in the SCO CE image; the fallback (index in ObjectScript) is the author's call
-- [Phase 2]: Zone temperature, draft factors and the zone-to-lot rule are needed at Phase 2 build (12-07/08) but brief decision 3 is scheduled for Phase 3's discuss (12-09); the author must supply them earlier or pull the decision forward
-- [Phase 2]: Close time for ISS-04 settled by the author: 2 hours below the alert threshold (D-08, 2026-12-01), own setting "hours to close"
 - [Phase 6]: Clean-clone bootstrap (`setup.sh` gaps: `external/` ownership, password expiry, dataset remap) is pending the author's community question about how judges run the project
 - [Project]: Contest questions unanswered as of 2026-11-30: bonus list (13 vs 4), own dataset extending CrunchCo's, replay weather accepted, Workbench use, 12-11 as "today", LLM, which version is judged
+- [Phase 3]: 15 code review findings are still open (03-REVIEW-DISPOSITION.md); the verifier flagged WR-01 and WR-03 as priority before the demo or Phase 4, and WR-06 (README check commands) before packaging
+- [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
+- [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 
 ## Deferred Items
 
@@ -160,6 +162,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T11:58:44.498Z
-Stopped at: Completed 03-08-PLAN.md
+Last session: 2026-12-03T16:35:00Z
+Stopped at: Phase 3 complete, ready to plan Phase 4
 Resume file: None

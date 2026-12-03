@@ -23,13 +23,13 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 
 - ✓ SCO CE 2026.1-1.7.3 and the Workbench run locally through `setup.sh` (namespace `SC`, ports 52773/1972/3000) — existing
 - ✓ The contest dataset (17 CSVs, snapshot of Friday 2026-12-11, 2026-11-20 to 2027-01-31) is in `dataset/` and `scripts/remap_dataset.py` rewrites its headers to SC_Data names — existing (mapping not yet verified against the real schema, see `.planning/codebase/CONCERNS.md`)
+- ✓ Humidity pipeline: `BasketRisk.Humidity.Service` → `.Process` → `BasketRisk.Issue.Operation`, replay mode ON by default, live Open-Meteo forecast through an environment variable — Phase 2
+- ✓ Zone relative-humidity index computed in Embedded Python (`BasketRisk.Humidity.Risk`); alert ≥ 50% RH, critical ≥ 60% RH; an event is 2 consecutive hours above the limit (adjustable) — Phase 2
+- ✓ One SCO issue per zone; severity rises in the same issue (alert → critical); the issue lists exposed soft-product lots → baskets (via BOM) → open sales orders — Phases 2 and 3
+- ✓ Own synthetic dataset: 3-4 warehouse zones with a draft factor, synthetic sensor readings, lot → zone link (`data/zones.csv`, `data/sensor-readings.csv`, generator in `scripts/`), stored as a custom object in the data model — Phase 3
 
 ### Active
 
-- [ ] Humidity pipeline: `BasketRisk.Humidity.Service` → `.Process` → `BasketRisk.Issue.Operation`, replay mode ON by default, live Open-Meteo forecast through an environment variable
-- [ ] Zone relative-humidity index computed in Embedded Python (`BasketRisk.Humidity.Risk`); alert ≥ 50% RH, critical ≥ 60% RH; an event is 2 consecutive hours above the limit (adjustable)
-- [ ] One SCO issue per zone; severity rises in the same issue (alert → critical); the issue lists exposed soft-product lots → baskets (via BOM) → open sales orders
-- [ ] Own synthetic dataset: 3-4 warehouse zones with a draft factor, synthetic sensor readings, lot → zone link (`data/zones.csv`, `data/sensor-readings.csv`, generator in `scripts/`), stored as a custom object in the data model
 - [ ] Lot API `BasketRisk.API.Lots`: `GET /lots/next?item=` (earliest-expiring lot, skipping expired lots and lots expiring within 21 days) and `GET /baskets/{id}/packable` (lot per component and how many baskets can be assembled today)
 - [ ] Monday briefing `web/index.html` served by IRIS with 4 KPIs (on-time delivery per supplier via cube + SCO KPI, % of stock expiring, late orders, open issues), each pointing to the affected baskets
 - [ ] "Today" fixed at 2026-12-11, configurable
@@ -99,4 +99,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-30 after initialization*
+*Last updated: 2026-12-03 after Phase 3*

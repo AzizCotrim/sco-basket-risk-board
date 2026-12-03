@@ -27,7 +27,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: SCO Spike** - Create, update and close an SCO issue and read lots and BOM from code; dataset loads with no column loss (12-02 to 12-03) (completed 2026-11-30)
 - [x] **Phase 2: Humidity Pipeline** - Service → Process → Operation in replay mode, one SCO issue per zone, alert to critical (discuss 12-04 to 12-06, build 12-07 to 12-08) (completed 2026-12-02)
-- [ ] **Phase 3: Zones and Impact** - Own zone and sensor dataset, lot → zone link, issue lists lots → baskets → open orders (12-09 to 12-10)
+- [x] **Phase 3: Zones and Impact** - Own zone and sensor dataset, lot → zone link, issue lists lots → baskets → open orders (12-09 to 12-10) (completed 2026-12-03)
 - [ ] **Phase 4: Lot API** - `/lots/next` and `/baskets/{id}/packable` with the answer key for 10 lot queries (12-11 to 12-13)
 - [ ] **Phase 5: Monday Briefing** - `web/index.html` with 4 KPIs, cube + SCO KPI, each KPI pointing to affected baskets (12-12 to 12-13)
 - [ ] **Phase 6: Packaging and Demo** - Clean-clone install, local demo mode, humidity evaluation, README, Open Exchange submission, VPS demo (12-14 to 12-18)
@@ -117,7 +117,7 @@ Plans:
   3. Every lot is linked to a zone, the December-peak overflow of soft items sits in the dock (the most exposed zone), and that rule is documented
   4. Humidity applies only to PART001, PART003, PART004, PART005 and PART006: a zone issue lists only lots of those items as exposed
   5. An open zone issue shows exposed soft-product lots → the baskets that depend on them (via BOM) → the affected open sales orders
-**Plans**: 8/8 plans executed in 5 waves
+**Plans**: 8/8 plans complete in 5 waves
 
 Plans:
 **Wave 1**
@@ -209,7 +209,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 |-------|----------------|--------|-----------|
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
-| 3. Zones and Impact | 8/8 | In Progress | - |
+| 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
 | 4. Lot API | 0/0 | Not started | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |
