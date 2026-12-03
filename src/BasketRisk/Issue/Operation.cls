@@ -21,11 +21,18 @@ Class BasketRisk.Issue.Operation Extends Ens.BusinessOperation
 
 Parameter INVOCATION = "Queue";
 
-Parameter SETTINGS = "OrderWindowDays:Basic";
+Parameter SETTINGS = "OrderWindowDays:Basic,ExpiryWindowDays:Basic";
 
 /// Order window of the impact chain in days (D-19, the author's number): an open order counts when it
 /// is requested before Today plus this many days; overdue orders count too. 1 to 999.
 Property OrderWindowDays As %Integer [ InitialExpression = 7 ];
+
+/// Expiry window in days at Today (D-01): a lot expiring before Today plus this many days at 00:00 is
+/// expiring soon; a lot expiring exactly on day 21 is good. 21 is the author's default (D-05). Read by
+/// the Lot API through BasketRisk.Lot.Stock.Context and later by the briefing; the Operation itself does
+/// not use it. It sits on this host so that changing it restarts only the Operation and not the weather
+/// replay (planner choice; research proposed the Service).
+Property ExpiryWindowDays As %Integer [ InitialExpression = 21 ];
 
 /// Every humidity issue uid starts with this prefix (D-03).
 Parameter UIDPREFIX = "BasketRisk-humidity-";

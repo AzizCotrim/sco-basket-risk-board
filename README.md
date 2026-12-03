@@ -64,6 +64,9 @@ Set in the Management Portal (Interoperability, Configure, Production) or with `
 | `BasketRisk.Humidity.Process` | ConsecutiveHours | 2 |
 | `BasketRisk.Humidity.Process` | HoursToClose | 2 |
 | `BasketRisk.Issue.Operation` | OrderWindowDays | 7 |
+| `BasketRisk.Issue.Operation` | ExpiryWindowDays | 21 |
+
+A lot whose expiration date is before Today plus `ExpiryWindowDays` days at 00:00 is "expiring soon" and is not good stock, a lot expiring exactly on day 21 is good, and changing the setting restarts only the Operation (the replay continues).
 
 `ReplayUntil` (UTC hour, `YYYY-MM-DDTHH:00`, not later than 23:00 of Today; empty means the end of Today) stops the weather replay at that hour, while `Today` stays the business date for expiry, exposure and orders. The default 2026-11-26T17:00 is the hour the demo board shows: DOCK and RECEIVING critical and STORAGE at alert. To set `Today` earlier than 2026-11-26, change or clear `ReplayUntil` in the same step. `OrderWindowDays` is the "at risk this week" window: open orders requested before Today plus that many days are affected.
 

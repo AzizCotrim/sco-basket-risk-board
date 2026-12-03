@@ -28,8 +28,9 @@ ClassMethod Items() As %List
 }
 
 /// The decided default settings of an item as a list of $listbuild(target, name, value). Only the
-/// author's decided values appear here (D-10, D-08, D-21, D-23, and from Phase 3 the 7-day order window
-/// of D-19 and the replay-until hour of D-26); nothing else is introduced.
+/// author's decided values appear here (D-10, D-08, D-21, D-23, from Phase 3 the 7-day order window
+/// of D-19 and the replay-until hour of D-26, and from Phase 4 the 21-day expiry window of D-05);
+/// nothing else is introduced.
 ClassMethod Defaults(item As %String) As %List
 {
     if item="BasketRisk.Humidity.Service" {
@@ -39,7 +40,7 @@ ClassMethod Defaults(item As %String) As %List
         quit $listbuild($listbuild("Host","AlertThreshold","50"),$listbuild("Host","CriticalThreshold","60"),$listbuild("Host","ConsecutiveHours","2"),$listbuild("Host","HoursToClose","2"),$listbuild("Host","TargetConfigName","BasketRisk.Issue.Operation"))
     }
     if item="BasketRisk.Issue.Operation" {
-        quit $listbuild($listbuild("Host","OrderWindowDays","7"))
+        quit $listbuild($listbuild("Host","OrderWindowDays","7"),$listbuild("Host","ExpiryWindowDays","21"))
     }
     quit ""
 }
