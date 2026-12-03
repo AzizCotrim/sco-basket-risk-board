@@ -8,6 +8,10 @@
 /// The tracer on the recorded weather takes the DOCK sensor reading of each hour (D-07, D-11). The
 /// synthetic sequences have hours without readings and use the constant DOCK temperature of
 /// Zones.Get; DOCK RH by outside dew point at that temperature: 3 -> 48.83, 6 -> 57.74, 7 -> 61.02.
+///
+/// A repeated hour is silent once its action is applied and is sent again while it is not, and the
+/// Process reports such a sample as Pending (D-31). The Pending tests go through
+/// BasketRisk.TestSupport.RetryProcessProbe, which touches TESTZONE only and no SCO issue.
 Class BasketRisk.Test.PipelineTest Extends %UnitTest.TestCase
 {
 
@@ -246,12 +250,16 @@ Method TestSyntheticSequence()
     do $$$AssertEquals(state.AppliedLevel,"","the applied level is empty after the close")
 }
 
-/// A second Step with the same hour sends nothing and leaves the counters alone.
+/// Once the action is applied, a second Step with the same hour sends nothing and leaves the counters
+/// alone. The MarkApplied before the repeat is what makes it silent: an unapplied action is sent again
+/// for its hour (WR-01, TestRepeatedHourResendsUnapplied).
 Method TestRepeatedHourIgnored()
 {
     do ..Step("2030-01-01T00:00",6,.request)
     do ..Step("2030-01-01T01:00",6,.request)
     do $$$AssertTrue($isobject(request),"the second hour opens")
+    quit:'$isobject(request)
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.Process).MarkApplied(..#ZONE,request.Level,"x"),"the open is applied")
     set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
     set before=state.HoursAlert
     set sc=..Step("2030-01-01T01:00",6,.again)
@@ -263,6 +271,94 @@ Method TestRepeatedHourIgnored()
     do $$$AssertEquals($isobject(older),0,"an earlier hour sends nothing")
     set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
     do $$$AssertEquals(state.HoursAlert,before,"an earlier hour does not move the counter")
+}
+
+/// Every saved field of the test zone's row as one comparable text.
+ClassMethod Saved() As %String
+{
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    set text=""
+    for name="Level","AppliedLevel","HoursAlert","HoursCritical","HoursBelow","LastHour","LastRh","Since","IssueUid","PeakRh","PeakHour","CriticalEpisodes" {
+        set text=text_name_"="_$property(state,name)_"|"
+    }
+    quit text
+}
+
+/// An RH of a request as comparable text; empty stays empty.
+ClassMethod Rounded(rh As %String) As %String
+{
+    quit $select(rh="":"",1:$justify(rh,0,6))
+}
+
+/// Without MarkApplied the same hour sends the same request again, built from the saved state, and
+/// changes no saved field (D-31, WR-01). Dew point 6 opens at alert (no peak), 7 at critical (with a
+/// peak and an episode).
+Method TestRepeatedHourResendsUnapplied()
+{
+    for dew=6,7 {
+        do ..Clean()
+        set tag="dew "_dew
+        do ..Step("2030-01-01T00:00",dew,.request)
+        do ..Step("2030-01-01T01:00",dew,.first)
+        do $$$AssertTrue($isobject(first),tag_": the second hour opens")
+        continue:'$isobject(first)
+        set before=..Saved()
+        set sc=..Step("2030-01-01T01:00",dew,.again)
+        do $$$AssertStatusOK(sc,tag_": the repeated hour is accepted")
+        do $$$AssertTrue($isobject(again),tag_": the unapplied action is sent again")
+        do $$$AssertEquals(..Saved(),before,tag_": no saved field changed")
+        continue:'$isobject(again)
+        for name="Action","ZoneId","Level","Hour","Since","AsOf","PeakHour","CriticalEpisodes" {
+            do $$$AssertEquals($property(again,name),$property(first,name),tag_": "_name)
+        }
+        for name="Rh","PeakRh" {
+            do $$$AssertEquals(..Rounded($property(again,name)),..Rounded($property(first,name)),tag_": "_name)
+        }
+    }
+}
+
+/// Feeds one replay sample without reset (dew point 7) to a probe Process and returns the Pending of
+/// its answer, or the error text.
+ClassMethod Answer(probe As BasketRisk.TestSupport.RetryProcessProbe, hour As %String) As %String
+{
+    set sample=##class(BasketRisk.Humidity.Sample).%New()
+    set sample.Hour=hour
+    set sample.DewPointOut=7
+    set sample.Reset=0
+    set sample.AsOf=..#ASOF
+    set sample.Mode="replay"
+    set sc=probe.OnRequest(sample,.response)
+    if $$$ISERR(sc) quit "error: "_$system.Status.GetErrorText(sc)
+    quit response.Pending
+}
+
+/// The Process answers Pending 1 while an action of the sample is not in place in SCO, whether the
+/// Operation refused it or did not answer, and 0 when there is nothing to send or it was applied
+/// (D-31).
+Method TestPendingFlag()
+{
+    set probe=##class(BasketRisk.TestSupport.RetryProcessProbe).%New("BasketRisk.TestSupport.RetryProbe")
+    do $$$AssertTrue($isobject(probe),"the probe is created")
+    quit:'$isobject(probe)
+    do probe.Answers.Insert("0")
+    do probe.Answers.Insert("1")
+    do $$$AssertEquals(..Answer(probe,"2030-01-01T00:00"),0,"a first hot hour sends nothing: not pending")
+    do $$$AssertEquals(..Answer(probe,"2030-01-01T01:00"),1,"a refused action is pending")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.AppliedLevel,"","nothing is applied after the refusal")
+    do $$$AssertEquals(..Answer(probe,"2030-01-01T01:00"),0,"the same hour is sent again and applied")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.AppliedLevel,"critical","the applied level is the request's level")
+    do $$$AssertEquals(..Answer(probe,"2030-01-01T01:00"),0,"once applied the hour is not pending")
+    do $$$AssertEquals(probe.Sent.Count(),2,"two requests reached the Operation")
+    do $$$AssertEquals(probe.Sent.GetAt(1),"open 2030-01-01T01:00 critical","the refused request")
+    do $$$AssertEquals(probe.Sent.GetAt(2),"open 2030-01-01T01:00 critical","the same request again")
+
+    do ..Clean()
+    set silent=##class(BasketRisk.TestSupport.RetryProcessProbe).%New("BasketRisk.TestSupport.RetryProbe")
+    do silent.Answers.Insert("none")
+    do $$$AssertEquals(..Answer(silent,"2030-01-01T00:00"),0,"nothing to send yet")
+    do $$$AssertEquals(..Answer(silent,"2030-01-01T01:00"),1,"an unanswered call is pending")
 }
 
 /// Without MarkApplied the next hour sends the same action again.
