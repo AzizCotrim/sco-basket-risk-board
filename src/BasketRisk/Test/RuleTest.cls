@@ -17,6 +17,8 @@ ClassMethod Load(name As %String) As %DynamicObject
 /// compares every transition (hour, zone, action, level, RH within 1E-6) and the final state.
 /// Since plan 02-09 (G-02-2) it also tracks the zone's peak RH, peak hour and critical episode
 /// count with Rule.Track and compares them with peak_rh, peak_hour and critical_episodes.
+/// The zone temperature of each hour is the zone's sensor reading (Zones.TempAt, D-07); the key
+/// was regenerated on the same readings (D-11). A missing reading fails the run.
 Method TestAnswerKeyReplay()
 {
     set key=..Load("humidity-expected.json")
@@ -31,14 +33,19 @@ Method TestAnswerKeyReplay()
     set zones=##class(BasketRisk.Humidity.Zones).List()
     set runs=key.%Get("runs")
     for r=0:1:runs.%Size()-1 {
-        set run=runs.%Get(r),today=run.%Get("today"),n=run.%Get("hours")
+        set run=runs.%Get(r),today=run.%Get("today")_" until "_run.%Get("until"),n=run.%Get("hours")
         kill ha,hc,hb,applied,issueLevel,act,pk,ph,ep
-        set cnt=0
+        set cnt=0,missing=0
         for z=1:1:$listlength(zones) set (ha(z),hc(z),hb(z),ep(z))=0,(applied(z),issueLevel(z),pk(z),ph(z))=""
         for i=0:1:n-1 {
             for z=1:1:$listlength(zones) {
                 set zid=$listget(zones,z)
-                do ##class(BasketRisk.Humidity.Zones).Get(zid,.tZone,.tdBase,.factor)
+                do ##class(BasketRisk.Humidity.Zones).Get(zid,.tConstant,.tdBase,.factor)
+                if '##class(BasketRisk.Humidity.Zones).TempAt(zid,times.%Get(i),.tZone) {
+                    do $$$AssertTrue(0,"run "_today_": no sensor reading for "_zid_" at "_times.%Get(i))
+                    set missing=1
+                    quit
+                }
                 set rh=##class(BasketRisk.Humidity.Risk).Rh(dew.%Get(i),tZone,factor,tdBase)
                 // ByRef takes whole variables, so the per-zone counters travel through three scalars
                 set a=ha(z),c=hc(z),b=hb(z)
@@ -55,7 +62,9 @@ Method TestAnswerKeyReplay()
                     if desired'="" set issueLevel(z)=desired
                 }
             }
+            quit:missing
         }
+        continue:missing
         set exp=run.%Get("transitions")
         do $$$AssertEquals(cnt,exp.%Size(),"run "_today_": transition count")
         for k=1:1:exp.%Size() {
