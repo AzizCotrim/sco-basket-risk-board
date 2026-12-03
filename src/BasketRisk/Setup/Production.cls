@@ -60,6 +60,23 @@ ClassMethod DoInstall() As %Status
     if $$$ISERR(sc) quit sc
     set prod=##class(Ens.Config.Production).%OpenId(..#PRODUCTION)
     if '$isobject(prod) quit $$$ERROR($$$GeneralError,"Production "_..#PRODUCTION_" not found")
+    set sc=..AddDefaults(prod,.held)
+    if $$$ISERR(sc) quit sc
+    // config store only: never the class-rewriting save that recompiles the production
+    set sc=prod.%Save()
+    if $$$ISERR(sc) quit sc
+    quit ..Apply()
+}
+
+/// Puts the three hosts and their missing default settings on an opened production, in memory: an
+/// absent host is inserted disabled with PoolSize 1, a setting that exists is left alone. source is the
+/// class whose Defaults() gives the settings (a double in BasketRisk.Test.ProductionTest). The caller
+/// saves, and must keep held until then: held(name) references every item, because a setting added to
+/// an item that already exists is lost when the last reference to the item goes away before the save.
+ClassMethod AddDefaults(prod As Ens.Config.Production, Output held, source As %String = "BasketRisk.Setup.Production") As %Status
+{
+    kill held
+    set sc=$$$OK
     set items=..Items()
     for i=1:1:$listlength(items) {
         set name=$list(items,i)
@@ -73,7 +90,8 @@ ClassMethod DoInstall() As %Status
             set sc=prod.Items.Insert(item)
             if $$$ISERR(sc) quit
         }
-        set defaults=..Defaults(name)
+        set held(name)=item
+        set defaults=$classmethod(source,"Defaults",name)
         for j=1:1:$listlength(defaults) {
             set one=$list(defaults,j)
             if '$isobject(..FindSetting(item,$list(one,2),$list(one,1))) {
@@ -81,11 +99,7 @@ ClassMethod DoInstall() As %Status
             }
         }
     }
-    if $$$ISERR(sc) quit sc
-    // config store only: never the class-rewriting save that recompiles the production
-    set sc=prod.%Save()
-    if $$$ISERR(sc) quit sc
-    quit ..Apply()
+    quit sc
 }
 
 /// The Ens.Config.Setting of an item with this name and target, or "".
