@@ -309,3 +309,43 @@ Episode counts agree at every listed hour. A simulation on a scratch copy of the
 `CHECK-HUMIDITY-FAIL` and four `DIFF issue` lines (peak and peakh of DOCK and RECEIVING); the same
 simulation at 2026-11-22T06:00 ends with `CHECK-HUMIDITY-OK`. Nothing was changed for this: what
 a still-open issue should show, and what the check should expect of it, is the author's decision.
+
+## Author decision: replay until (D-26)
+
+Date: 2026-12-03 (plan 03-08, Task 2 checkpoint).
+
+The checkpoint was presented to the author in Portuguese. It listed the stale peak on a still-open
+issue with options A, B and C, the candidate hours, and the production steps that need approval with
+their consequences: on each restart the `BasketRisk-humidity-*` issues are deleted and recreated by
+the replay and ZoneState is cleared (the presentation said that 2 such closed issues existed); other
+issues, the 7 SCO hosts and the thresholds stay untouched; if Enable or Apply errors, the plan stops
+and the decision returns to the author.
+
+The orchestrator made this explicit suggestion: "11-26T17:00 com A", stated its cost (the board shows
+the DOCK peak 72.3 while the real peak of the zone was 81.7), and gave as the matching example reply:
+
+> `REPLAY_UNTIL=2026-11-26T17:00, PICO=A, approved`
+
+The author's reply, verbatim:
+
+> "pode seguir a sua sugestao"
+
+(Portuguese for "you may follow your suggestion".)
+
+The orchestrator read it as `REPLAY_UNTIL=2026-11-26T17:00, PICO=A, approved` (production steps 0 to 9
+as listed) and told the author this reading before dispatching the executor.
+
+REPLAY_UNTIL=2026-11-26T17:00
+PICO=A
+APPROVED_PRODUCTION_RUN=yes
+
+What PICO=A means: the product stays as it is (D-21, D-24 and A3 unchanged). A still-open issue shows
+the peak and the critical episode count as of its last level change. Check (i) of
+`check_humidity.sh` therefore expects, for each open issue only, the peak and the episode count of the
+zone's last transition in the answer key; closed issues, requests, zone state and the key itself are
+compared as before. This is a change to the check written in the plan, approved by the author with
+option A.
+
+Read before any change (2026-12-03, read only): the 2 `BasketRisk-humidity-*` issues present are
+DOCK and RECEIVING and both are open at this moment (the replay had reached 2026-11-25T20:00), not
+closed as the presentation said. The approved restart deletes them in either state. `@@OTHER 0`.
