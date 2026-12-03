@@ -48,6 +48,24 @@ Method TestNextReplyMapping()
     do $$$AssertEquals(body.%GetTypeOf("lot"),"object","with a lot")
 }
 
+/// PackableReply answers the 404 basket body for an unknown basket, the fixed 500 body for a date that
+/// does not exist and 200 with a count for a known basket.
+Method TestPackableReplyMapping()
+{
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD999",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do $$$AssertEquals(status,"404 Not Found","an unknown basket: status")
+    do $$$AssertEquals(body.%ToJSON(),"{""error"":""notFound"",""message"":""basket has no bill of materials""}","an unknown basket: body")
+
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD002","2026-02-30",..#WINDOW,..#NONE,.status,.body)
+    do $$$AssertEquals(status,"500 Internal Server Error","a date that does not exist: status")
+    do $$$AssertEquals(body.%ToJSON(),"{""error"":""internal"",""message"":""internal error""}","a date that does not exist: body")
+
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do $$$AssertEquals(status,"200 OK","a known basket")
+    do $$$AssertEquals(body.basket,"PROD002","the basket")
+    do $$$AssertEquals(body.%GetTypeOf("packable"),"number","with a count")
+}
+
 /// Every problem kind has its status and fixed body; anything unknown is a generic 500.
 Method TestProblemKinds()
 {

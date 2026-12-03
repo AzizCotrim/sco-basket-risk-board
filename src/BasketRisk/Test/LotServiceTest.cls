@@ -1,6 +1,6 @@
-/// The next-lot service against the answer key data/lot-expected.json, which scripts/lot_oracle.py
-/// wrote from raw rows before this code existed (D-25, D-27). Run scripts/setup_zones.sh first.
-/// run_tests.sh copies data/ into the container.
+/// The next-lot and packable services against the answer key data/lot-expected.json, which
+/// scripts/lot_oracle.py wrote from raw rows before this code existed (D-25, D-27). Run
+/// scripts/setup_zones.sh first. run_tests.sh copies data/ into the container.
 ///
 /// The humidity issues of the demo board are never touched: state B (no open issue) reads a prefix
 /// that has no issue, and state A is reproduced with test issues under BasketRisk-test-lots-, removed
@@ -260,6 +260,187 @@ Method TestContext()
     do $$$AssertEquals(uidPrefix,##class(BasketRisk.Issue.Operation).#UIDPREFIX,"the prefix of the real issues")
 }
 
+/// Key cases 8, 10, 11 and 12: packable in state A, reproduced with test issues of the key's holds.
+Method TestPackableStateA()
+{
+    set sc=..StateA()
+    do $$$AssertStatusOK(sc,"the test issues of state A are open")
+    return:$$$ISERR(sc)
+    for n=8,10,11,12 {
+        do ..AssertPackableCase(n,..#PREFIX)
+    }
+}
+
+/// Key case 9: without any issue PROD002 packs 35, limited by PART001.
+Method TestPackableNoIssues()
+{
+    do ..AssertPackableCase(9,..#NONE)
+    set got=..AskBasket("PROD002",..#NONE)
+    return:'$isobject(got)
+    do $$$AssertEquals(got.packable,35,"packable")
+    do $$$AssertEquals(got.limitingComponents.%ToJSON(),"[""PART001""]","the limiting component")
+}
+
+/// usedLots adds up to packable times quantityPerBasket per component, in FEFO order, and is empty
+/// everywhere when nothing can be packed (D-11, D-36).
+Method TestPackableUsedLots()
+{
+    set open=..AskBasket("PROD002",..#NONE)
+    return:'$isobject(open)
+    do $$$AssertTrue(open.packable>0,"baskets can be packed without issues")
+    set components=open.components.%GetIterator()
+    while components.%GetNext(.i,.component) {
+        set total=0,previous="",unordered=0,overdrawn=0
+        set used=component.usedLots.%GetIterator()
+        while used.%GetNext(.j,.lot) {
+            set total=total+lot.quantityTaken
+            if lot.quantityTaken'>0 set overdrawn=overdrawn+1
+            set position=$listbuild(lot.expirationDate,lot.uid)
+            if previous'="" {
+                set before=$listget(previous,1),beforeUid=$listget(previous,2)
+                if '((lot.expirationDate]before)||((lot.expirationDate=before)&&(lot.uid]beforeUid))) set unordered=unordered+1
+            }
+            set previous=position
+        }
+        do $$$AssertEquals(total,open.packable*component.quantityPerBasket,component.item_": the quantities taken")
+        do $$$AssertEquals(unordered,0,component.item_": used lots are in FEFO order")
+        do $$$AssertEquals(overdrawn,0,component.item_": every used lot gives something")
+    }
+
+    set sc=..StateA()
+    do $$$AssertStatusOK(sc,"the test issues of state A are open")
+    return:$$$ISERR(sc)
+    set held=..AskBasket("PROD002",..#PREFIX)
+    return:'$isobject(held)
+    do $$$AssertEquals(held.packable,0,"nothing can be packed in state A")
+    set components=held.components.%GetIterator()
+    while components.%GetNext(.i,.component) {
+        do $$$AssertEquals(component.usedLots.%Size(),0,component.item_": no lot is used for 0 baskets")
+    }
+}
+
+/// Each basket counts all good stock on its own: PART016 shows the same good stock in two baskets
+/// (D-14).
+Method TestPackableIndependent()
+{
+    set first=..AskBasket("PROD002",..#NONE),second=..AskBasket("PROD003",..#NONE)
+    return:('$isobject(first))||('$isobject(second))
+    set one=..Component(first,"PART016"),two=..Component(second,"PART016")
+    do $$$AssertTrue($isobject(one)&&$isobject(two),"both baskets use PART016")
+    return:('$isobject(one))||('$isobject(two))
+    do $$$AssertTrue(one.goodStock>0,"PART016 has good stock")
+    do $$$AssertEquals(one.goodStock,two.goodStock,"the same good stock in PROD002 and PROD003")
+}
+
+/// Closing the issues releases the held lots: state A then answers as state B, case 9 (D-07, D-35).
+Method TestPackableReleaseOnClose()
+{
+    set sc=..StateA()
+    do $$$AssertStatusOK(sc,"the test issues of state A are open")
+    return:$$$ISERR(sc)
+    set before=..AskBasket("PROD002",..#PREFIX)
+    return:'$isobject(before)
+    do $$$AssertEquals(before.packable,0,"held while the issues are open")
+    set holds=..Key().states.A.holds.%GetIterator()
+    while holds.%GetNext(.zone,.level) {
+        set sc=##class(BasketRisk.Issue.Operation).CloseAndConfirm(..#PREFIX_zone,"zone normalised")
+        do $$$AssertStatusOK(sc,"the test issue of "_zone_" is closed")
+        return:$$$ISERR(sc)
+    }
+    do ..AssertPackableCase(9,..#PREFIX)
+}
+
+/// A text without a bill of materials is notFound: unknown, a component id, a leading blank, blank,
+/// over-long and SQL characters (D-19). Case and trailing blanks give the stored id.
+Method TestPackableErrors()
+{
+    for text="PROD999","PART001"," PROD002","","   " {
+        do ..AssertBasketKind(text,"notFound")
+    }
+    do ..AssertBasketKind($translate($justify("",129)," ","A"),"notFound")
+    do ..AssertBasketKind($translate($justify("",5000)," ","A"),"notFound")
+    do ..AssertBasketKind("PROD002' OR '1'='1","notFound")
+    do ..AssertPackableCase(13,..#NONE,"notFound")
+    set base=..AskBasket("PROD002",..#NONE)
+    return:'$isobject(base)
+    for text="prod002","PROD002  " {
+        set got=..AskBasket(text,..#NONE)
+        continue:'$isobject(got)
+        do $$$AssertEquals(got.basket,"PROD002","the stored id for '"_text_"'")
+        do $$$AssertEquals(got.%ToJSON(),base.%ToJSON(),"the answer of '"_text_"' is the answer of PROD002")
+    }
+}
+
+/// A soft lot with stock and no zone link makes packable answer 503, never a count (D-10). The link is
+/// deleted inside a transaction that is rolled back.
+Method TestPackableLinkIncomplete()
+{
+    set lot=..FirstSoftLot()
+    do $$$AssertTrue(lot'="","a soft lot with stock exists")
+    return:lot=""
+    set level=$tlevel,deleted=0,failure="",kind="not read",result="not read",status="",text="",linked=$$$OK
+    try {
+        tstart
+        set deleted=..Change("DELETE FROM SC_Data.BasketRiskLotZone WHERE lotId = ?",lot)
+        set linked=##class(BasketRisk.Lot.Packable).Packable("PROD005",..#TODAY,..#WINDOW,..#NONE,.result,.kind)
+        do ##class(BasketRisk.API.Lots).PackableReply("PROD005",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+        set text=body.%ToJSON()
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals(deleted,1,"one link was deleted")
+    do $$$AssertStatusNotOK(linked,"packable fails without the link")
+    do $$$AssertEquals(kind,"linkIncomplete","the kind")
+    do $$$AssertEquals(result,"","no count is handed out")
+    do $$$AssertEquals(status,"503 Service Unavailable","the HTTP status")
+    do $$$AssertEquals(text,"{""error"":""linkIncomplete"",""message"":""a soft lot with stock has no zone link: run scripts/setup_zones.sh""}","the body")
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD005",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do $$$AssertEquals(status,"200 OK","after the rollback it answers again")
+}
+
+/// A component without any lot with stock has good stock 0, packs nothing and is the limiting one. The
+/// data has none, so the lots of PART009 are emptied inside a transaction that is rolled back.
+Method TestPackableNoStock()
+{
+    set level=$tlevel,failure="",emptied=0,got=""
+    try {
+        tstart
+        set emptied=..Change("UPDATE SC_Data.ProductInventory SET quantity = ? WHERE productId = ?",0,"PART009")
+        set got=..AskBasket("PROD002",..#NONE)
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertTrue(emptied>0,"the lots of PART009 were emptied: "_emptied)
+    return:'$isobject(got)
+    set component=..Component(got,"PART009")
+    return:'$isobject(component)
+    do $$$AssertEquals(component.goodStock,0,"no good stock")
+    do $$$AssertEquals(component.maxBaskets,0,"no basket")
+    do $$$AssertEquals(component.usedLots.%Size(),0,"nothing used")
+    do $$$AssertEquals(component.excludedLots.%Size(),0,"empty lots are listed nowhere (D-02)")
+    do $$$AssertEquals(got.packable,0,"packable")
+    do $$$AssertEquals(got.limitingComponents.%ToJSON(),"[""PART009""]","it is the limiting component")
+    do $$$AssertEquals(got.summary,"PROD002: 0 packable today, limited by PART009","the summary")
+    do ..AssertPackableCase(9,..#NONE)
+}
+
+/// A bill of materials row that cannot be counted, a quantity of 0 or a component listed twice, is an
+/// internal error and never a count. The rows are changed inside transactions that are rolled back.
+Method TestPackableBadBom()
+{
+    do ..AssertBadBom("UPDATE SC_Data.BOM SET quantity = ? WHERE productId = ? AND itemId = ?",0,"a quantity of 0")
+    do ..AssertBadBom("UPDATE SC_Data.BOM SET itemId = ? WHERE productId = ? AND itemId = ?","PART002","a component listed twice")
+    do ..AssertPackableCase(9,..#NONE)
+}
+
 ClassMethod Key() As %DynamicObject
 {
     quit ##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE)
@@ -359,6 +540,81 @@ Method AssertInternal(today As %String, windowDays As %Integer, prefix As %Strin
     do ##class(BasketRisk.API.Lots).NextReply("PART002",today,windowDays,prefix,.status,.body)
     do $$$AssertEquals(status,"500 Internal Server Error",what_": status")
     do $$$AssertEquals(body.%ToJSON(),"{""error"":""internal"",""message"":""internal error""}",what_": body")
+}
+
+/// The answer of packable for one text at the key's today and window; "" and a failed assertion on
+/// error.
+Method AskBasket(basket As %String, prefix As %String) As %DynamicObject
+{
+    set sc=##class(BasketRisk.Lot.Packable).Packable(basket,..#TODAY,..#WINDOW,prefix,.result,.kind)
+    do $$$AssertStatusOK(sc,"packable answers for '"_basket_"'")
+    quit result
+}
+
+/// The service answer of packable case n equals the key body. With errorKind the case is an error: the
+/// service gives that kind and the REST reply the key's status and body.
+Method AssertPackableCase(n As %Integer, prefix As %String, errorKind As %String = "")
+{
+    set case=..Case(n)
+    do $$$AssertTrue($isobject(case),"the key has case "_n)
+    return:'$isobject(case)
+    do $$$AssertEquals(case.endpoint,"packable","case "_n_" asks packable")
+    set sc=##class(BasketRisk.Lot.Packable).Packable(case.arg,case.today,case.expiryWindowDays,prefix,.result,.kind)
+    if errorKind="" {
+        do $$$AssertStatusOK(sc,"case "_n_" answers")
+        return:$$$ISERR(sc)
+        do $$$AssertEquals(result.%ToJSON(),case.body.%ToJSON(),"case "_n_" equals the key")
+        return
+    }
+    do $$$AssertEquals(kind,errorKind,"case "_n_" kind")
+    do ##class(BasketRisk.API.Lots).PackableReply(case.arg,case.today,case.expiryWindowDays,prefix,.status,.body)
+    do $$$AssertEquals(+status,case.status,"case "_n_" status")
+    do $$$AssertEquals(body.%ToJSON(),case.body.%ToJSON(),"case "_n_" body")
+}
+
+Method AssertBasketKind(text As %String, expected As %String)
+{
+    set what="a basket text of "_$length(text)_" characters starting '"_$extract(text,1,30)_"'"
+    set sc=##class(BasketRisk.Lot.Packable).Packable(text,..#TODAY,..#WINDOW,..#NONE,.result,.kind)
+    do $$$AssertStatusNotOK(sc,what_" is refused")
+    do $$$AssertEquals(kind,expected,what_": kind")
+    do $$$AssertEquals(result,"",what_": no answer")
+}
+
+/// Changes the PART001 row of PROD002 with sql (value, basket, item) inside a transaction that is
+/// rolled back: packable must fail without a kind and without a count.
+Method AssertBadBom(sql As %String, value As %String, what As %String)
+{
+    set level=$tlevel,failure="",changed=0,kind="not read",result="not read",status="",text="",counted=$$$OK
+    try {
+        tstart
+        set changed=..Change(sql,value,"PROD002","PART001")
+        set counted=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,.result,.kind)
+        do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+        set text=body.%ToJSON()
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"",what_": no exception")
+    do $$$AssertEquals(changed,1,what_": one row was changed")
+    do $$$AssertStatusNotOK(counted,what_" is an error")
+    do $$$AssertEquals(kind,"",what_": no kind")
+    do $$$AssertEquals(result,"",what_": no count")
+    do $$$AssertEquals(status,"500 Internal Server Error",what_": status")
+    do $$$AssertEquals(text,"{""error"":""internal"",""message"":""internal error""}",what_": body")
+}
+
+/// The component of an answer for one item, or "".
+ClassMethod Component(answer As %DynamicObject, item As %String) As %DynamicObject
+{
+    set components=answer.components.%GetIterator()
+    while components.%GetNext(.i,.component) {
+        if component.item=item return component
+    }
+    quit ""
 }
 
 /// The item has a lot in zone and it carries no zoneIssue.
