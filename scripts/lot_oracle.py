@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""Independent oracle for the Lot API (plan 04-04, decision D-25).
+
+It writes the answer key data/lot-expected.json BEFORE any IRIS lot code exists and shares no code
+with the IRIS classes. `dump` reads five tables raw (constant SELECTs, no filter); `key` does every
+join, classification and count in Python. The key is never edited to match IRIS output.
+
+Rules (04-CONTEXT):
+  D-01  with today T and window W: expired = expirationDate before T 00:00:00; expiringSoon = not
+        expired and before T+W 00:00:00; a lot expiring on day W is good
+  D-02  only lots with quantity above 0 count; a zero-quantity lot appears in no list
+  D-03  FEFO = (expirationDate, uid)
+  D-06  humidity holds only soft lots; the soft items are read from their single source, Parameter
+        SOFTPRODUCTS of BasketRisk.Humidity.Exposure
+  D-08  next does not skip a held lot: it returns it with zoneIssue
+  D-09  zoneIssue is set only for soft items
+  D-17  next returns the lot with days to expiry, zone and zoneIssue, and the skipped lots
+  D-26  state A holds come from the humidity answer key, run today 2026-12-11 until
+        2026-11-26T17:00, final entries; state B has no hold
+  D-35  a zone holds when its issue exists with any status other than closed, an empty one included
+
+The response contract (key names, order and error bodies) is fixed in
+.planning/phases/04-lot-api/04-04-PLAN.md, <interfaces>. Every lot link in the dump must equal
+data/zone-expected.json, else the oracle stops.
+
+Usage:
+  python3 -I scripts/lot_oracle.py dump --out build/lot-dump.tsv
+  python3 -I scripts/lot_oracle.py key --dump build/lot-dump.tsv \\
+      --humidity-key data/humidity-expected.json --zone-key data/zone-expected.json \\
+      --exposure src/BasketRisk/Humidity/Exposure.cls --today 2026-12-11 --window-days 21 \\
+      (--out data/lot-expected.json | --check data/lot-expected.json)
+
+Stdlib only.
+"""
+import argparse
+import datetime
+import hashlib
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GENERATED_BY = "scripts/lot_oracle.py"
+
+# Dump tag -> (number of fields, constant SELECT). Raw rows: no parameter and no filter.
+TABLES = {
+    "LOT": (4, "SELECT uid, productId, quantity, expirationDate FROM SC_Data.ProductInventory ORDER BY uid"),
+    "PRODUCT": (2, "SELECT uid, name FROM SC_Data.Product ORDER BY uid"),
+    "BOM": (3, "SELECT productId, itemId, quantity FROM SC_Data.BOM ORDER BY productId, itemId"),
+    "LINK": (2, "SELECT lotId, zoneId FROM SC_Data.BasketRiskLotZone ORDER BY lotId"),
+    "ZONE": (1, "SELECT uid FROM SC_Data.BasketRiskZone ORDER BY uid"),
+}
+
+# A terminal prompt such as "SC>" may sit in front of an output line.
+DUMP_LINE = re.compile(r"^(?:[A-Za-z0-9%]+>)*(@@(?:LOT|PRODUCT|BOM|LINK|ZONE|DONE)\t.*)$")
+TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$")
+
+# D-26: the demo board of state A is one run of the humidity answer key.
+STATE_A_TODAY = "2026-12-11"
+STATE_A_UNTIL = "2026-11-26T17:00"
+
+BAD_ITEM = (400, "badRequest", "query parameter item is required")
+UNKNOWN_ITEM = (404, "notFound", "item is not a basket component with a product record")
+
+# The queries of the key: (n, state, endpoint, argument, own today or None for --today).
+CASES = [
+    (2, "A", "next", "PART004", None),
+]
+
+
+def stop(message):
+    raise SystemExit("lot_oracle: " + message)
+
+
+def load_module(name):
+    path = Path(__file__).with_name(name + ".py")
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def dump_statement(tag):
+    """One ObjectScript line that prints every row of a table and then the final SQLCODE."""
+    fields, select = TABLES[tag]
+    row = ",$char(9),".join("r.%%GetData(%d)" % n for n in range(1, fields + 1))
+    return ('set s=##class(%%SQL.Statement).%%New(1),sc=s.%%Prepare("%s"),r=s.%%Execute() '
+            'while r.%%Next() { write !,"@@%s",$char(9),%s } '
+            'write !,"@@DONE",$char(9),"%s",$char(9),r.%%SQLCODE,!' % (select, tag, row, tag))
+
+
+def dump(out_path):
+    p = subprocess.run(["bash", "scripts/iris.sh"] + [dump_statement(tag) for tag in TABLES],
+                       cwd=ROOT, capture_output=True, text=True)
+    if p.returncode != 0:
+        sys.stderr.write(p.stdout[-4000:] + p.stderr)
+        stop("scripts/iris.sh failed with exit code %d" % p.returncode)
+    rows, counts, done = [], dict.fromkeys(TABLES, 0), {}
+    for text in p.stdout.split("\n"):
+        m = DUMP_LINE.match(text.rstrip("\r"))
+        if not m:
+            continue
+        parts = m.group(1).split("\t")
+        if parts[0] == "@@DONE":
+            done[parts[1]] = parts[2]
+            continue
+        counts[parts[0][2:]] += 1
+        rows.append(m.group(1))
+    for tag in TABLES:
+        if done.get(tag) != "100":
+            stop("the %s query did not finish (SQLCODE %s)" % (tag, done.get(tag, "missing")))
+        if not counts[tag]:
+            stop("the %s query returned no row" % tag)
+    target = Path(out_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    print("LOT-DUMP %s out=%s" % (" ".join("%s=%d" % (t, counts[t]) for t in TABLES), out_path))
+    return 0
+
+
+def read_dump(path):
+    """Rows of the dump by tag, each a list of fields; every tag needs rows of the right width."""
+    rows = {tag: [] for tag in TABLES}
+    with open(path, encoding="utf-8") as fh:
+        for number, text in enumerate(fh.read().split("\n"), 1):
+            if not text:
+                continue
+            parts = text.split("\t")
+            tag = parts[0][2:] if parts[0].startswith("@@") else ""
+            if tag not in TABLES:
+                stop("%s line %d: unknown row %r" % (path, number, parts[0]))
+            if len(parts) - 1 != TABLES[tag][0]:
+                stop("%s line %d: a %s row has %d fields, expected %d"
+                     % (path, number, tag, len(parts) - 1, TABLES[tag][0]))
+            rows[tag].append(parts[1:])
+    for tag in TABLES:
+        if not rows[tag]:
+            stop("%s has no %s row" % (path, tag))
+    return rows
+
+
+def number(text, what):
+    try:
+        value = float(text)
+    except ValueError:
+        stop("%s: %r is not a number" % (what, text))
+    return int(value) if value.is_integer() else value
+
+
+def unique(pairs, what):
+    table = {}
+    for key, value in pairs:
+        if key in table:
+            stop("%s %s appears twice in the dump" % (what, key))
+        table[key] = value
+    return table
+
+
+def make_data(rows, soft):
+    """The dump rows as the lookups the rules need."""
+    lots = unique(((uid, {"uid": uid, "item": item, "quantity": number(quantity, "lot %s quantity" % uid),
+                          "expires": expires})
+                   for uid, item, quantity, expires in rows["LOT"]), "lot")
+    bom = unique((((basket, item), number(quantity, "bill of materials %s/%s quantity" % (basket, item)))
+                  for basket, item, quantity in rows["BOM"]), "bill of materials row")
+    for (basket, item), quantity in bom.items():
+        if not isinstance(quantity, int) or quantity <= 0:
+            stop("bill of materials %s/%s: quantity %r is not a positive whole number"
+                 % (basket, item, quantity))
+    return {
+        "lots": list(lots.values()),
+        "products": unique(((uid, name) for uid, name in rows["PRODUCT"]), "product"),
+        "bom": [(basket, item, quantity) for (basket, item), quantity in bom.items()],
+        "links": unique(((lot, zone) for lot, zone in rows["LINK"]), "lot link of"),
+        "zones": {uid for uid, in rows["ZONE"]},
+        "soft": set(soft),
+    }
+
+
+def classify(expires, today, window):
+    """(reason, days to expiry) of a lot by its expiry alone (D-01): days compares date parts."""
+    if not TIMESTAMP.match(expires):
+        stop("expirationDate %r is not a timestamp, the lot cannot be classified" % expires)
+    days = (datetime.date.fromisoformat(expires[:10]) - datetime.date.fromisoformat(today)).days
+    if days < 0:
+        return "expired", days
+    if days < window:
+        return "expiringSoon", days
+    return "good", days
+
+
+def holds_from(final):
+    """Zone -> issue level for every zone whose issue exists and is not closed (D-35)."""
+    return {e["zone"]: e["issue_level"] for e in final if e["status"] not in ("closed", "none")}
+
+
+def item_lots(item, data):
+    """The lots of an item with quantity above 0 (D-02), in FEFO order (D-03)."""
+    return sorted((x for x in data["lots"] if x["item"] == item and x["quantity"] > 0),
+                  key=lambda x: (x["expires"], x["uid"]))
+
+
+def resolve_item(text, data):
+    """The stored id of a known item, a bill of materials component with a product record (D-37)."""
+    for _, item, _ in data["bom"]:
+        if item == text and item in data["products"]:
+            return item
+    return None
+
+
+def error(problem):
+    status, code, message = problem
+    return status, {"error": code, "message": message}
+
+
+def next_result(item_text, today, window, holds, data):
+    """(status, body) of GET /lots/next for one item."""
+    if item_text is None or not item_text.strip():
+        return error(BAD_ITEM)
+    item = resolve_item(item_text, data)
+    if item is None:
+        return error(UNKNOWN_ITEM)
+    name = data["products"][item] or None
+    lots = item_lots(item, data)
+    chosen, skipped = None, []
+    for x in lots:
+        reason, days = classify(x["expires"], today, window)
+        zone = data["links"].get(x["uid"])
+        if reason != "good":
+            skipped.append({"uid": x["uid"], "quantity": x["quantity"], "expirationDate": x["expires"],
+                            "daysToExpiry": days, "zone": zone, "reason": reason})
+        elif chosen is None:
+            held = item in data["soft"] and zone in holds
+            chosen = {"uid": x["uid"], "item": item, "name": name, "quantity": x["quantity"],
+                      "expirationDate": x["expires"], "daysToExpiry": days, "zone": zone,
+                      "zoneIssue": {"zone": zone, "level": holds[zone]} if held else None}
+    none_reason = "noGoodLot" if lots else "noStock"
+    return 200, {"item": item, "name": name, "today": today, "expiryWindowDays": window, "lot": chosen,
+                 "reason": None if chosen else none_reason, "skipped": skipped}
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def check_links(rows, zone_key_path):
+    """The dumped lot to zone link must equal the zone answer key, lot by lot."""
+    dumped = unique(((lot, zone) for lot, zone in rows["LINK"]), "lot link of")
+    expected = {x["uid"]: x["zone"] for x in read_json(zone_key_path)["lot_zones"]["lots"]}
+    for uid in sorted(set(dumped) | set(expected)):
+        if dumped.get(uid) != expected.get(uid):
+            stop("lot %s: the dump links it to %s, %s to %s"
+                 % (uid, dumped.get(uid, "no zone"), zone_key_path, expected.get(uid, "no zone")))
+
+
+def state_a_holds(humidity_key_path):
+    runs = [r for r in read_json(humidity_key_path)["runs"]
+            if r["today"] == STATE_A_TODAY and r["until"] == STATE_A_UNTIL]
+    if len(runs) != 1:
+        stop("%s: expected one run today=%s until=%s, found %d"
+             % (humidity_key_path, STATE_A_TODAY, STATE_A_UNTIL, len(runs)))
+    return holds_from(runs[0]["final"])
+
+
+def build(a):
+    rows = read_dump(a.dump)
+    check_links(rows, a.zone_key)
+    soft = load_module("zone_oracle").read_soft_items(a.exposure)
+    data = make_data(rows, soft)
+    try:
+        datetime.date.fromisoformat(a.today)
+    except ValueError:
+        stop("--today %r is not a date (yyyy-mm-dd)" % a.today)
+    if a.window_days < 1:
+        stop("--window-days %d is not a positive number of days" % a.window_days)
+    holds = {"A": state_a_holds(a.humidity_key), "B": {}}
+    cases = []
+    for n, state, endpoint, arg, own_today in CASES:
+        today = own_today or a.today
+        # D-27: a case of state "any" is asked over REST on the running board, which is state A.
+        status, body = next_result(arg, today, a.window_days, holds["B" if state == "B" else "A"], data)
+        cases.append({"n": n, "state": state, "endpoint": endpoint, "arg": arg, "today": today,
+                      "expiryWindowDays": a.window_days, "status": status, "body": body})
+    return {
+        "generated_by": GENERATED_BY,
+        "dump": {tag: len(rows[tag]) for tag in TABLES},
+        "inputs": {
+            "dump_sha256": sha256(a.dump),
+            "humidity_key_sha256": sha256(a.humidity_key),
+            "zone_key_sha256": sha256(a.zone_key),
+            "humidity_run": {"today": STATE_A_TODAY, "until": STATE_A_UNTIL},
+        },
+        "soft_items": soft,
+        "today": a.today,
+        "expiry_window_days": a.window_days,
+        "states": {
+            "A": {"source": "humidity answer key, run today %s until %s, final entries"
+                            % (STATE_A_TODAY, STATE_A_UNTIL), "holds": holds["A"]},
+            "B": {"source": "no open humidity issue", "holds": holds["B"]},
+        },
+        "cases": cases,
+    }
+
+
+def main(argv):
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = p.add_subparsers(dest="command", required=True)
+    d = sub.add_parser("dump", help="write the raw rows of the five tables through scripts/iris.sh")
+    d.add_argument("--out", required=True, help="dump file, for example build/lot-dump.tsv")
+    k = sub.add_parser("key", help="derive the answer key from a dump")
+    k.add_argument("--dump", required=True, help="file written by the dump command")
+    k.add_argument("--humidity-key", required=True, dest="humidity_key", help="data/humidity-expected.json")
+    k.add_argument("--zone-key", required=True, dest="zone_key", help="data/zone-expected.json")
+    k.add_argument("--exposure", required=True, help="Exposure.cls, the source of the soft items")
+    k.add_argument("--today", required=True, metavar="YYYY-MM-DD")
+    k.add_argument("--window-days", type=int, required=True, dest="window_days",
+                   help="expiry window in days (D-01)")
+    g = k.add_mutually_exclusive_group(required=True)
+    g.add_argument("--out", help="write the answer key here")
+    g.add_argument("--check", help="recompute and compare with this answer key")
+    a = p.parse_args(argv)
+    if a.command == "dump":
+        return dump(a.out)
+
+    key = build(a)
+    print("state A holds %s" % (" ".join("%s=%s" % kv for kv in sorted(key["states"]["A"]["holds"].items()))
+                                or "none"))
+    for c in key["cases"]:
+        print("case=%d state=%s endpoint=%s arg=%r today=%s status=%d"
+              % (c["n"], c["state"], c["endpoint"], c["arg"], c["today"], c["status"]))
+
+    if a.out:
+        with open(a.out, "w", encoding="utf-8") as fh:
+            json.dump(key, fh, indent=1, ensure_ascii=False)
+            fh.write("\n")
+        print("wrote %s" % a.out)
+        return 0
+
+    diffs = []
+    load_module("humidity_oracle").compare(read_json(a.check), key, "key", diffs)
+    if diffs:
+        for line in diffs:
+            print(line)
+        return 1
+    print("LOT-ORACLE-MATCH")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
