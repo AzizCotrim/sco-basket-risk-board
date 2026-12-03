@@ -1,0 +1,5 @@
+zoneId,zoneName,tempC,tdBaseC,draftFactor,exposureRank,softLotSlots,overflowZone
+DOCK,Dock,14,5,0.8,1,,
+RECEIVING,Receiving,16,6,0.5,2,,
+STORAGE,Storage,18,6,0.25,3,5,DOCK
+PICKING,Picking,20,7,0.1,4,,
