@@ -391,3 +391,25 @@ restarted the Service (and the Operation), so the replay was reset: the 2 earlie
 
 Waiting for the author: how to get `OrderWindowDays` saved and continue. The README step that clears
 `ReplayUntil` with an empty value (Check section) is still unproven; step 7 would prove it.
+
+## Author decision: DoInstall fix after the stopped run
+
+Date: 2026-12-03 (plan 03-08, Task 3 checkpoint after `Install()`).
+
+The checkpoint was presented to the author in Portuguese with three options. Option A: fix
+`DoInstall` with an IRIS test first (without saving the production), compile, run the full suite, run
+`Install()` once more (one Apply that should add only `OrderWindowDays=7`), then N0,
+`Enable(0)`/`Enable(1)` and steps 7 to 9. The other options were B and C. The author was also told that
+the extra Apply and the approved restarts delete the humidity issues and clear ZoneState again, and was
+told a correction: the 2 issues that existed before the first production change had been open, not
+closed.
+
+The author's reply, verbatim:
+
+> "A, approved"
+
+APPROVED_DOINSTALL_FIX=A
+
+Read before any change (2026-12-03T11:41:40Z, read only): container healthy, weather-mock listed,
+`@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`, `@@OTHER 0`. Compared with `Defaults()`, the one
+setting missing from the saved production is `BasketRisk.Issue.Operation Host OrderWindowDays`.
