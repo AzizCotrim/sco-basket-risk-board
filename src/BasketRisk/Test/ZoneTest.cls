@@ -14,6 +14,51 @@ Parameter HOUR = "2026-11-21T03:00";
 /// A later hour than the last reading.
 Parameter NOREADING = "2026-12-12T00:00";
 
+/// First recorded replay hour, with a reading for every zone.
+Parameter FIRSTHOUR = "2026-11-20T00:00";
+
+/// Transaction level before the running test, for the guard in OnAfterOneTest.
+Property Level As %Integer;
+
+Method OnBeforeOneTest(testname As %String) As %Status
+{
+    set ..Level=$tlevel
+    quit $$$OK
+}
+
+/// Rolls back any transaction a failed test left open, so a deleted lot to zone link never stays.
+Method OnAfterOneTest(testname As %String) As %Status
+{
+    while $tlevel>..Level {
+        trollback 1
+    }
+    quit $$$OK
+}
+
+/// uid of the first lot by uid that has stock and is (soft) or is not (soft=0) a soft item, "" when
+/// there is none or the read fails.
+ClassMethod FirstLot(soft As %Boolean) As %String
+{
+    set items=$listfromstring(##class(BasketRisk.Humidity.Exposure).#SOFTPRODUCTS)
+    if soft {
+        set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 uid FROM SC_Data.ProductInventory WHERE productId %INLIST ? AND quantity > ? ORDER BY uid",items,0)
+    } else {
+        set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 uid FROM SC_Data.ProductInventory WHERE NOT (productId %INLIST ?) AND quantity > ? ORDER BY uid",items,0)
+    }
+    if (rs.%SQLCODE<0)||'rs.%Next() quit ""
+    quit rs.%GetData(1)
+}
+
+/// Deletes the zone link of one lot and returns the number of rows deleted. Call it only inside a
+/// transaction that is rolled back: the table is the live one.
+ClassMethod DeleteLink(lotUid As %String) As %Integer
+{
+    if $tlevel=0 quit 0
+    set rs=##class(%SQL.Statement).%ExecDirect(,"DELETE FROM SC_Data.BasketRiskLotZone WHERE lotId = ?",lotUid)
+    if rs.%SQLCODE<0 quit 0
+    quit rs.%ROWCOUNT
+}
+
 /// The data rows of a CSV file of the data directory as rows(n, column name) = value, with the
 /// count in rows. An unreadable or empty file gives 0.
 ClassMethod ReadCsv(name As %String, Output rows) As %Integer
@@ -193,6 +238,76 @@ Method TestUnknownZoneFailsLoud()
     do $$$AssertTrue($system.Status.GetErrorText(sc)["NOPE","the error names the zone")
     do $$$AssertEquals($get(inputs),0,"no input is handed out, also for the zones before it")
     do $$$AssertEquals($data(inputs(1)),0,"no entry is handed out")
+}
+
+/// On the loaded data every soft lot with stock has a zone link (D-30).
+Method TestCheckLinksOk()
+{
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.Exposure).CheckLinks(),"every soft lot with stock has a zone link")
+}
+
+/// A soft lot with stock and no zone link is an error that names the count and the setup script, for
+/// the check and for the Process preflight (D-30). The link is deleted in a transaction that is rolled
+/// back; the assertions run after the rollback, which would otherwise remove their results.
+Method TestMissingLinkFailsLoud()
+{
+    set lot=..FirstLot(1)
+    do $$$AssertTrue(lot'="","a soft lot with stock exists")
+    quit:lot=""
+    set level=$tlevel
+    set deleted=0,failure="",count="",entry=""
+    set check=$$$OK,preflight=$$$OK
+    try {
+        tstart
+        set deleted=..DeleteLink(lot)
+        set check=##class(BasketRisk.Humidity.Exposure).CheckLinks()
+        set preflight=##class(BasketRisk.Humidity.Process).ZoneInputs(..#FIRSTHOUR,"replay",.inputs)
+        set count=$get(inputs),entry=$data(inputs(1))
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    set restored=##class(BasketRisk.Humidity.Exposure).CheckLinks()
+
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals(deleted,1,"one link was deleted")
+    do $$$AssertStatusNotOK(check,"the check reports the missing link")
+    set text=$system.Status.GetErrorText(check)
+    do $$$AssertTrue(text["1 soft lot","the error counts the lots: "_text)
+    do $$$AssertTrue(text["setup_zones.sh","the error names the setup script: "_text)
+    do $$$AssertStatusNotOK(preflight,"the preflight fails")
+    set text=$system.Status.GetErrorText(preflight)
+    do $$$AssertTrue(text["setup_zones.sh","the preflight returns the link error: "_text)
+    do $$$AssertEquals(count,0,"no input is handed out")
+    do $$$AssertEquals(entry,0,"no entry is handed out")
+    do $$$AssertStatusOK(restored,"the link is back after the rollback")
+}
+
+/// Only soft lots are held or exposed (D-06): a missing link of another lot does not fail the check.
+Method TestNonSoftLinkIgnored()
+{
+    set lot=..FirstLot(0)
+    do $$$AssertTrue(lot'="","a non-soft lot with stock exists")
+    quit:lot=""
+    set level=$tlevel
+    set deleted=0,failure=""
+    set check=$$$ERROR($$$GeneralError,"CheckLinks did not run")
+    try {
+        tstart
+        set deleted=..DeleteLink(lot)
+        set check=##class(BasketRisk.Humidity.Exposure).CheckLinks()
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals(deleted,1,"one link was deleted")
+    do $$$AssertStatusOK(check,"a lot that is not soft needs no link for this check")
 }
 
 }
