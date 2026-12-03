@@ -81,15 +81,15 @@ ClassMethod ZoneUid(zoneId As %String, Output zone As %String) As %Status [ Priv
     quit $$$OK
 }
 
-/// baskets(id) for every basket whose BOM uses one of items(item). The soft items bound the query.
+/// baskets(id) for every basket whose BOM uses one of items(item). The soft items bound the query:
+/// BasketRisk.Humidity.Exposure SOFTPRODUCTS, bound whole as one %INLIST value (WR-05).
 ClassMethod Baskets(ByRef items, Output baskets) As %Status [ Private ]
 {
     kill baskets
-    set soft=##class(BasketRisk.Humidity.Exposure).#SOFTPRODUCTS
     set statement=##class(%SQL.Statement).%New()
-    set sc=statement.%Prepare("SELECT productId, itemId FROM SC_Data.BOM WHERE itemId IN (?,?,?,?,?)")
+    set sc=statement.%Prepare("SELECT productId, itemId FROM SC_Data.BOM WHERE itemId %INLIST ?")
     if $$$ISERR(sc) quit sc
-    set rs=statement.%Execute($piece(soft,",",1),$piece(soft,",",2),$piece(soft,",",3),$piece(soft,",",4),$piece(soft,",",5))
+    set rs=statement.%Execute($listfromstring(##class(BasketRisk.Humidity.Exposure).#SOFTPRODUCTS))
     while rs.%Next() {
         set item=rs.%Get("itemId"),basket=rs.%Get("productId")
         if (item'="")&&(basket'="")&&$data(items(item)) set baskets(basket)=""

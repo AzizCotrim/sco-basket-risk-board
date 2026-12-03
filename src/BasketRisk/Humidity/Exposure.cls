@@ -43,15 +43,16 @@ ClassMethod MostExposedLot(zoneId As %String, refDate As %String, Output lotUid 
 /// The exposed lots of a zone at refDate (yyyy-mm-dd): lots linked to the zone that are a soft
 /// item, have quantity above 0 and an expirationDate on or after refDate (D-06, D-18). Each element
 /// is {uid, item, quantity, expires}, ordered by expirationDate, then uid. A zone without such a
-/// lot gives an empty array. The query is bound, never concatenated.
+/// lot gives an empty array. The query is bound, never concatenated, and the soft list is bound whole
+/// as one %INLIST value, so a change to SOFTPRODUCTS reaches every query (WR-05).
 ClassMethod ExposedLots(zoneId As %String, refDate As %String, Output lots As %DynamicArray) As %Status
 {
     set lots=[]
     if '##class(BasketRisk.Humidity.Weather).ValidToday(refDate) quit $$$ERROR($$$GeneralError,"the reference date is not a real date (yyyy-mm-dd): "_refDate)
     set statement=##class(%SQL.Statement).%New()
-    set sc=statement.%Prepare("SELECT l.uid, l.productId, l.quantity, l.expirationDate FROM SC_Data.BasketRiskLotZone z JOIN SC_Data.ProductInventory l ON l.uid = z.lotId WHERE z.zoneId = ? AND l.productId IN (?,?,?,?,?) AND l.quantity > ? AND l.expirationDate >= ? ORDER BY l.expirationDate, l.uid")
+    set sc=statement.%Prepare("SELECT l.uid, l.productId, l.quantity, l.expirationDate FROM SC_Data.BasketRiskLotZone z JOIN SC_Data.ProductInventory l ON l.uid = z.lotId WHERE z.zoneId = ? AND l.productId %INLIST ? AND l.quantity > ? AND l.expirationDate >= ? ORDER BY l.expirationDate, l.uid")
     if $$$ISERR(sc) quit sc
-    set rs=statement.%Execute(zoneId,$piece(..#SOFTPRODUCTS,",",1),$piece(..#SOFTPRODUCTS,",",2),$piece(..#SOFTPRODUCTS,",",3),$piece(..#SOFTPRODUCTS,",",4),$piece(..#SOFTPRODUCTS,",",5),0,refDate_" 00:00:00")
+    set rs=statement.%Execute(zoneId,$listfromstring(..#SOFTPRODUCTS),0,refDate_" 00:00:00")
     while rs.%Next() {
         set lot={}
         do lot.%Set("uid",rs.%Get("uid"),"string")

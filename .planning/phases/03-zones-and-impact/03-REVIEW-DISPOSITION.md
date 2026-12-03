@@ -13,7 +13,7 @@ findings:
     title: "`ReplayUntil` (ou `Today`) recusado vira \"replay complete\" e mantém as issues do replay anterior"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Vínculo lote-zona vazio ou desatualizado é publicado como \"no exposed soft lots\""
   - id: WR-04
     severity: warning
@@ -21,7 +21,7 @@ findings:
     title: "Rerodar o setup com a produção ativa pode gravar impacto errado em uma issue"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A lista de produtos soft tem tamanho fixo de 5 em duas consultas"
   - id: WR-06
     severity: warning
@@ -63,7 +63,7 @@ findings:
     severity: info
     disposition: open
     title: "Comentário desatualizado sobre o gabarito"
-open: 15
+open: 13
 total: 15
 recorded: 2026-12-03T12:05:15.699Z
 ---
@@ -74,9 +74,9 @@ recorded: 2026-12-03T12:05:15.699Z
 |---------|----------|-------------|--------|
 | WR-01 | warning | open | - |
 | WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
+| WR-03 | warning | fixed | 04-01 |
 | WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
+| WR-05 | warning | fixed | 04-01 |
 | WR-06 | warning | open | - |
 | WR-07 | warning | open | - |
 | IN-01 | info | open | - |
