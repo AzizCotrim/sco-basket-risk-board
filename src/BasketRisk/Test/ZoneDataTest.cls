@@ -53,6 +53,8 @@ Method TestDescriptionsInCharset()
 
 /// SCO answers 200 for each approved object and lists every approved attribute with its type and
 /// required flag. The only other attributes are the ones SCO adds itself.
+/// Descriptions are compared with the generated class SC.Data.<objectName>, which holds them exactly.
+/// The scmodel read answers them with "/" turned into a space and ";" removed, so it is not used.
 Method TestModelReadBack()
 {
     set approved=..Approved()
@@ -64,7 +66,7 @@ Method TestModelReadBack()
         set live=..ReadObject(name,.status)
         do $$$AssertEquals($extract(status,1,3),"200",name_" is known to SCO")
         continue:$extract(status,1,3)'="200"
-        do $$$AssertEquals($zstrip(live.description,"<>W"),def.description,name_" object description")
+        do $$$AssertEquals(..ClassDescription("SC.Data."_name),def.description,name_" object description")
         kill found
         set iterator=live.attributes.%GetIterator()
         while iterator.%GetNext(.k,.attr) {
@@ -90,10 +92,9 @@ Method TestModelReadBack()
             set extra=extra_" "_k
         }
         do $$$AssertEquals(extra,"",name_" has no attribute beyond the approved ones and the SCO ones")
-        // the approved descriptions, compared attribute by attribute with what SCO stored
         for j=0:1:def.attributes.%Size()-1 {
             set wanted=def.attributes.%Get(j)
-            do $$$AssertEquals(..AttributeDescription(live,wanted.name),wanted.description,name_"."_wanted.name_" description")
+            do $$$AssertEquals(..PropertyDescription("SC.Data."_name,wanted.name),wanted.description,name_"."_wanted.name_" description")
         }
     }
     do $$$AssertEquals(seen,$listlength(approved),"every approved attribute was checked")
@@ -111,10 +112,10 @@ Method TestZonesEqualCsv()
         set expected($piece(rows(i),",",1))=rows(i)
     }
     set statement=##class(%SQL.Statement).%New()
-    set sc=statement.%Prepare("SELECT uid, zoneName, zoneTempC, tdBaseC, draftFactor, exposureRank, softLotSlots, overflowZone FROM SC_Data.BasketRiskZone WHERE uid > ? ORDER BY uid")
+    set sc=statement.%Prepare("SELECT uid, zoneName, zoneTempC, tdBaseC, draftFactor, exposureRank, softLotSlots, overflowZone FROM SC_Data.BasketRiskZone ORDER BY uid")
     do $$$AssertStatusOK(sc,"the zone query prepares")
     return:$$$ISERR(sc)
-    set rs=statement.%Execute("")
+    set rs=statement.%Execute()
     set count=0
     while rs.%Next() {
         set count=count+1
@@ -190,13 +191,19 @@ ClassMethod ReadObject(name As %String, Output status As %String) As %DynamicObj
     quit result
 }
 
-ClassMethod AttributeDescription(def As %DynamicObject, name As %String) As %String
+/// The description kept in the class dictionary, or "" when the class is absent.
+ClassMethod ClassDescription(className As %String) As %String
 {
-    set iterator=def.attributes.%GetIterator()
-    while iterator.%GetNext(.k,.attr) {
-        if attr.name=name return $zstrip(attr.description,"<>W")
-    }
-    quit ""
+    set def=##class(%Dictionary.ClassDefinition).%OpenId(className)
+    if '$isobject(def) quit ""
+    quit def.Description
+}
+
+ClassMethod PropertyDescription(className As %String, name As %String) As %String
+{
+    set def=##class(%Dictionary.PropertyDefinition).%OpenId(className_"||"_name)
+    if '$isobject(def) quit ""
+    quit def.Description
 }
 
 /// How many objects of the SCO model start with the project prefix.

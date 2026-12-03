@@ -130,3 +130,87 @@ MODEL_ATTR=BasketRiskLotZone.lotId:String:1
 MODEL_ATTR=BasketRiskLotZone.zoneId:String:1
 MODEL_ATTR=BasketRiskLotZone.lotRank:Integer:1
 MODEL_ATTR=BasketRiskLotZone.placement:String:1
+
+## Data model creation (D-14)
+
+Date: 2026-12-03 (plan 03-03, Task 1). The three approved objects were created by
+`BasketRisk.Setup.DataModel.Install` with direct `scmodelAPI.impl.CreateCustomObject` calls from an
+IRIS session with fresh `%request`/`%response` stubs. Before the first create, `Definitions()` was
+compared with the approved tables above (3 objects, 14 attributes, descriptions included): equal.
+The REST fallback was not used.
+
+First `bash scripts/setup_zones.sh` (creates the objects):
+
+```text
+SENSOR-READINGS rows=2112 zones=4 warmest=23 out=/home/aziz/projects/sco-basket-risk-board/data/sensor-readings.csv
+
+Node: sco, Instance: IRIS
+
+SC>
+
+@@DATAMODEL-OK objects=3 created=3 added=0
+
+SC>
+
+@@ZONEDATA-OK zones=4 readings=0 lotzones=0
+
+SC>
+
+@@IRIS-END
+
+SC>
+SETUP-ZONES-OK zones=4 readings=0 lotzones=0
+```
+
+Second run (nothing created or added):
+
+```text
+SENSOR-READINGS rows=2112 zones=4 warmest=23 out=/home/aziz/projects/sco-basket-risk-board/data/sensor-readings.csv
+
+Node: sco, Instance: IRIS
+
+SC>
+
+@@DATAMODEL-OK objects=3 created=0 added=0
+
+SC>
+
+@@ZONEDATA-OK zones=4 readings=0 lotzones=0
+
+SC>
+
+@@IRIS-END
+
+SC>
+SETUP-ZONES-OK zones=4 readings=0 lotzones=0
+```
+
+DATAMODEL_PATH=direct
+ZONE_TABLE=SC_Data.BasketRiskZone
+LOADER=sql
+ZONE_IMPACT_OBJECT=accepted
+
+Facts read back from SCO:
+
+- Each object is the class `SC.Data.<objectName>` (superclass `SC.Core.Data.CustomObjectBase`) with
+  the SQL table `SC_Data.<objectName>` (A3). Bound SQL `INSERT` and `DELETE` work on it (A6).
+- SCO adds `uid` (String, required, maxLength 50), `recordCreatedTime` and `lastUpdatedTime`. Every
+  custom `Numeric` attribute has scale 2 (A2).
+- `CreateIssue` accepts `impactedObjectType` `BasketRiskZone` with `impactedObjectId` `RECEIVING`
+  (create 201, delete 200; the test issue is gone afterwards) (A4, D-20).
+- The generated classes hold all object and attribute descriptions exactly as approved. The scmodel
+  read (`GetObjectDefinitionByName`, the same method the REST route calls) answers two of them
+  changed: the BasketRiskZone object description reads `data zones.csv` instead of
+  `data/zones.csv`, and `softLotSlots` reads `December peak later lots` instead of
+  `December peak; later lots`. The two `Foreign key to` descriptions of BasketRiskSensorReading and
+  the two of BasketRiskLotZone read back unchanged. `ZoneDataTest` compares descriptions with the
+  class dictionary.
+
+Production status after the setup (`BasketRisk.Setup.Production.Status`, read only, Apply not
+called):
+
+```text
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
