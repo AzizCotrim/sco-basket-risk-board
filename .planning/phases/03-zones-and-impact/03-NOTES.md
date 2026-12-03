@@ -413,3 +413,200 @@ APPROVED_DOINSTALL_FIX=A
 Read before any change (2026-12-03T11:41:40Z, read only): container healthy, weather-mock listed,
 `@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`, `@@OTHER 0`. Compared with `Defaults()`, the one
 setting missing from the saved production is `BasketRisk.Issue.Operation Host OrderWindowDays`.
+
+## Phase 3 verification
+
+Date: 2026-12-03 (plan 03-08, Task 3, resumed at step 6 with the author's "A, approved"). All times UTC.
+
+### Install fix before the run
+
+- Failing IRIS test first (commit `92f4a96`): `ProductionTest.TestAddDefaultsKeepsSettingsOnExistingItems`
+  opens the saved production, adds a probe default in memory and never saves. Against the loop moved to
+  `AddDefaults` without held references it failed for all three existing items. The saved production
+  was read afterwards: no probe setting, Operation still without settings.
+- Fix (commit `94a2161`): `AddDefaults` returns a reference to every item and `DoInstall` keeps them
+  until `%Save`.
+- Full compile `@@COMPILE-ERRORS=0`; full IRIS suite `All PASSED` (11 classes, 108 methods); host
+  tests OK (26, 9, 13 and 17).
+- Before the fix, steps 4 and 5 had already run (see "Production run, stopped after Install").
+
+### Health gate and baseline
+
+Gate at 2026-12-03T11:43:38Z: `docker inspect` printed `healthy`, `docker ps` listed
+`sco-ce-setup-weather-mock-1`, and Status showed:
+
+```text
+@@JOB BasketRisk.Issue.Operation enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Issue.Operation state=Alive
+@@JOB BasketRisk.Humidity.Process enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Humidity.Process state=Alive
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=dequeuing detail=SystemSignal:9687 state=Alive
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
+
+### Install, second run (2026-12-03T11:43:44Z)
+
+```text
+@@APPLY-OK
+INSTALL-OK
+```
+
+```text
+@@JOB BasketRisk.Issue.Operation enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Issue.Operation state=Alive
+@@JOB BasketRisk.Humidity.Process enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Humidity.Process state=Alive
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=dequeuing detail=SystemSignal:9687 state=Alive
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
+
+The only difference between the `@@SETTING` lines before and after is
+`@@SETTING BasketRisk.Issue.Operation Host OrderWindowDays=7`. This Apply did not restart the Service:
+the replay went on (the Service logged no new start line and the zones advanced to 2026-11-21T02:00).
+
+Baseline read at 2026-12-03T11:43:45Z, N0:
+
+```text
+@@OTHER 0
+```
+
+### Restart of the three BasketRisk hosts
+
+`Enable(0)` at 2026-12-03T11:43:50Z:
+
+```text
+@@APPLY-OK
+@@JOB BasketRisk.Issue.Operation enabled=0 jobs=0 status=- detail=- state=-
+@@JOB BasketRisk.Humidity.Process enabled=0 jobs=0 status=- detail=- state=-
+@@JOB BasketRisk.Humidity.Service enabled=0 jobs=0 status=- detail=- state=-
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
+
+`Enable(1)` at 2026-12-03T11:43:54Z:
+
+```text
+@@APPLY-OK
+@@JOB BasketRisk.Issue.Operation enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Issue.Operation state=Alive
+@@JOB BasketRisk.Humidity.Process enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Humidity.Process state=Alive
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=dequeuing detail=SystemSignal:10952 state=Alive
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
+
+### Full replay to the end of Today
+
+`SetSettings` with CallInterval 1 and an empty ReplayUntil at 2026-12-03T11:44:00Z. The empty value was accepted: the
+Service started with `until=-`, so the README step that clears `ReplayUntil` is proven and the README
+did not change.
+
+```text
+@@APPLY-OK
+@@JOB BasketRisk.Issue.Operation enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Issue.Operation state=Alive
+@@JOB BasketRisk.Humidity.Process enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Humidity.Process state=Alive
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=dequeuing detail=SystemSignal:10973 state=Alive
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=2026-12-11 until=-
+```
+
+`bash scripts/check_humidity.sh --today 2026-12-11 --wait 1500 --other 0`, 2026-12-03T11:44:04Z to 2026-12-03T11:53:10Z:
+
+```text
+@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=2026-12-11 until=-
+CHECK-HUMIDITY-OK today=2026-12-11 until=2026-12-11T23:00 transitions=24 issues=3 impact=3
+```
+
+Issues at the end of that replay:
+
+```text
+@@ISSUE BasketRisk-humidity-DOCK region=DOCK status=closed severity=2 urgency=2 source=BasketRisk-humidity lot=7c6c1fec-05e8-4c04-864c-c1be8d6d942e peak=81.7 peakh=2026-11-26T17:00Z ce=3 lots=15 units=11563 orders=29 more=2 dlen=47 jlen=492
+@@ISSUE BasketRisk-humidity-RECEIVING region=RECEIVING status=closed severity=2 urgency=2 source=BasketRisk-humidity lot=RECEIVING peak=64.0 peakh=2026-11-26T17:00Z ce=1 lots=0 units=0 orders=0 more=0 dlen=43 jlen=229
+@@ISSUE BasketRisk-humidity-STORAGE region=STORAGE status=closed severity=2 urgency=2 source=BasketRisk-humidity lot=d9abe5f0-6cc5-4c2d-afac-3991f6893ea7 peak=- peakh=- ce=0 lots=23 units=24309 orders=29 more=0 dlen=50 jlen=504
+@@OTHER 0
+```
+
+### Demo state: replay until the approved hour
+
+`SetSetting` ReplayUntil `2026-11-26T17:00` at 2026-12-03T11:53:21Z:
+
+```text
+@@APPLY-OK
+@@JOB BasketRisk.Issue.Operation enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Issue.Operation state=Alive
+@@JOB BasketRisk.Humidity.Process enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Humidity.Process state=Alive
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=dequeuing detail=SystemSignal:12352 state=Alive
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
+
+`bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --wait 900 --other 0`,
+2026-12-03T11:53:25Z to 2026-12-03T11:56:14Z:
+
+```text
+@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=2026-12-11 until=2026-11-26T17:00
+CHECK-HUMIDITY-OK today=2026-12-11 until=2026-11-26T17:00 transitions=19 issues=3 impact=3
+```
+
+One Report at 2026-12-03T11:56:17Z, saved while the board held that state:
+
+```text
+@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=2026-12-11 until=2026-11-26T17:00
+@@ZONE DOCK level=critical applied=critical ha=24 hc=13 hb=0 last=2026-11-26T17:00 rh=81.700 uid=BasketRisk-humidity-DOCK peak=81.700 peakh=2026-11-26T17:00 ce=3
+@@ZONE PICKING level=- applied=- ha=0 hc=0 hb=162 last=2026-11-26T17:00 rh=44.496 uid=- peak=- peakh=- ce=0
+@@ZONE RECEIVING level=critical applied=critical ha=23 hc=4 hb=0 last=2026-11-26T17:00 rh=64.032 uid=BasketRisk-humidity-RECEIVING peak=64.032 peakh=2026-11-26T17:00 ce=1
+@@ZONE STORAGE level=alert applied=alert ha=2 hc=0 hb=0 last=2026-11-26T17:00 rh=50.616 uid=BasketRisk-humidity-STORAGE peak=- peakh=- ce=0
+@@ISSUE BasketRisk-humidity-DOCK region=DOCK status=open severity=3 urgency=3 source=BasketRisk-humidity lot=7c6c1fec-05e8-4c04-864c-c1be8d6d942e peak=72.3 peakh=2026-11-22T10:00Z ce=3 lots=15 units=11563 orders=29 more=2 dlen=50 jlen=495
+@@ISSUE BasketRisk-humidity-RECEIVING region=RECEIVING status=open severity=3 urgency=3 source=BasketRisk-humidity lot=RECEIVING peak=61.6 peakh=2026-11-26T15:00Z ce=1 lots=0 units=0 orders=0 more=0 dlen=46 jlen=234
+@@ISSUE BasketRisk-humidity-STORAGE region=STORAGE status=open severity=2 urgency=2 source=BasketRisk-humidity lot=d9abe5f0-6cc5-4c2d-afac-3991f6893ea7 peak=- peakh=- ce=0 lots=23 units=24309 orders=29 more=0 dlen=50 jlen=504
+@@OTHER 0
+```
+
+As decided with PICO=A, the open DOCK and RECEIVING issues show the peak of their last level change
+(72.3 and 61.6) while the zones' peaks at the end of the run are 81.7 and 64.0. `more=2` on DOCK: two
+store rows did not fit in `issueData`.
+
+### Pace restored and production as left
+
+`SetSetting` CallInterval 30 at 2026-12-03T11:56:24Z, then Status:
+
+```text
+@@APPLY-OK
+@@ITEM BasketRisk.Issue.Operation class=BasketRisk.Issue.Operation enabled=1 pool=1
+@@SETTING BasketRisk.Issue.Operation Host OrderWindowDays=7
+@@JOB BasketRisk.Issue.Operation enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Issue.Operation state=Alive
+@@ITEM BasketRisk.Humidity.Process class=BasketRisk.Humidity.Process enabled=1 pool=1
+@@SETTING BasketRisk.Humidity.Process Host AlertThreshold=50
+@@SETTING BasketRisk.Humidity.Process Host CriticalThreshold=60
+@@SETTING BasketRisk.Humidity.Process Host ConsecutiveHours=2
+@@SETTING BasketRisk.Humidity.Process Host HoursToClose=2
+@@SETTING BasketRisk.Humidity.Process Host TargetConfigName=BasketRisk.Issue.Operation
+@@JOB BasketRisk.Humidity.Process enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Humidity.Process state=Alive
+@@ITEM BasketRisk.Humidity.Service class=BasketRisk.Humidity.Service enabled=1 pool=1
+@@SETTING BasketRisk.Humidity.Service Host Today=2026-12-11
+@@SETTING BasketRisk.Humidity.Service Host LivePollSeconds=3600
+@@SETTING BasketRisk.Humidity.Service Host SSLConfig=BasketRisk.OpenMeteo
+@@SETTING BasketRisk.Humidity.Service Host TargetConfigName=BasketRisk.Humidity.Process
+@@SETTING BasketRisk.Humidity.Service Adapter CallInterval=30
+@@SETTING BasketRisk.Humidity.Service Host ReplayUntil=2026-11-26T17:00
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=dequeuing detail=SystemSignal:12814 state=Alive
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+```
+
+Read at 2026-12-03T11:56:25Z: container healthy, `@@OTHER 0`. This last Apply restarted the Service, so the replay was
+reset once more: the humidity issues of the demo state are deleted and are recreated while the replay
+runs again from 2026-11-20 at 30 s per hour (162 hours, about 81 minutes). The board holds the demo
+state again from about 13:18 on 2026-12-03, when Report shows `@@COMPLETE 1`.
+
+Event log of the BasketRisk hosts from 11:30 to this read: no error and no alert; one warning at
+11:43:12, "Service Class BasketRisk.Humidity.Service has been recompiled", from the compile that
+preceded the restarts.
+
+Still open: the author's look at the Workbench (Issue Management and Data Model).
+
+VERIFIED-PHASE-3=1
