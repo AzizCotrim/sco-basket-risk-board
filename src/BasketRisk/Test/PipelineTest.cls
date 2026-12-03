@@ -3,7 +3,9 @@
 /// the test issue prefix, so no real zone state and no real humidity issue is touched. Settings are the
 /// decided ones (50 / 60 / 2 / 2) and are passed explicitly.
 ///
-/// DOCK RH by outside dew point (14 / 5 / 0.8): 3 -> 48.83, 6 -> 57.74, 7 -> 61.02.
+/// The tracer on the recorded weather takes the DOCK sensor reading of each hour (D-07, D-11). The
+/// synthetic sequences have hours without readings and use the constant DOCK temperature of
+/// Zones.Get; DOCK RH by outside dew point at that temperature: 3 -> 48.83, 6 -> 57.74, 7 -> 61.02.
 Class BasketRisk.Test.PipelineTest Extends %UnitTest.TestCase
 {
 
@@ -45,19 +47,21 @@ ClassMethod Clean()
     do ##class(BasketRisk.Issue.Operation).Apply(req,.resp,..#PREFIX,..#SOURCE)
 }
 
-/// One Step for the test zone with the DOCK inputs and the decided settings.
-ClassMethod Step(hour As %String, tdOut As %Double, Output request As BasketRisk.Issue.Request) As %Status
+/// One Step for the test zone with the DOCK inputs and the decided settings. The zone temperature
+/// is tZone when given, else the constant DOCK temperature.
+ClassMethod Step(hour As %String, tdOut As %Double, Output request As BasketRisk.Issue.Request, tZone As %Double = "") As %Status
 {
-    do ##class(BasketRisk.Humidity.Zones).Get("DOCK",.tZone,.tdBase,.factor)
-    quit ##class(BasketRisk.Humidity.Process).Step(..#ZONE,tZone,tdBase,factor,hour,tdOut,50,60,2,2,..#ASOF,.request)
+    do ##class(BasketRisk.Humidity.Zones).Get("DOCK",.tConstant,.tdBase,.factor)
+    set temperature=$select(tZone="":tConstant,1:tZone)
+    quit ##class(BasketRisk.Humidity.Process).Step(..#ZONE,temperature,tdBase,factor,hour,tdOut,50,60,2,2,..#ASOF,.request)
 }
 
 /// Step, then apply the request through the Operation with the test prefix and mark it applied when
 /// the Operation answered Ok. Returns the action sent, or "none".
-ClassMethod Feed(hour As %String, tdOut As %Double, Output resp As BasketRisk.Issue.Response) As %String
+ClassMethod Feed(hour As %String, tdOut As %Double, Output resp As BasketRisk.Issue.Response, tZone As %Double = "") As %String
 {
     set resp=""
-    set sc=..Step(hour,tdOut,.request)
+    set sc=..Step(hour,tdOut,.request,tZone)
     if $$$ISERR(sc) quit "error: "_$system.Status.GetErrorText(sc)
     if '$isobject(request) quit "none"
     do ##class(BasketRisk.Issue.Operation).Apply(request,.resp,..#PREFIX,..#SOURCE)
@@ -122,7 +126,9 @@ Method AssertIssuePeak(uid As %String, peakRh As %String, peakHour As %String, e
     }
 }
 
-/// The first DOCK transition of the run for today = 2026-12-11 in the answer key, as $listbuild(hour, action, level).
+/// The first DOCK transition of the first run with today = 2026-12-11 in the answer key, as
+/// $listbuild(hour, action, level). Both runs of the key have that today and differ only in the
+/// replay-until hour, so they share their first hours.
 ClassMethod FirstDockTransition() As %List
 {
     set stream=##class(%Stream.FileCharacter).%New()
@@ -154,7 +160,11 @@ Method TestTracerWeatherToIssue()
     set size=hourly.time.%Size()
     for cursor=0:1:size-1 {
         set sc=##class(BasketRisk.Humidity.Weather).Sample(hourly,cursor,.hour,.tempOut,.dewOut)
-        set action=..Feed(hour,dewOut,.resp)
+        if '##class(BasketRisk.Humidity.Zones).TempAt("DOCK",hour,.tZone) {
+            do $$$AssertTrue(0,"no DOCK sensor reading at "_hour)
+            quit
+        }
+        set action=..Feed(hour,dewOut,.resp,tZone)
         if action="none" continue
         set found=1
         do $$$AssertEquals(hour,$listget(expected,1),"the first request is at the answer key's hour")
