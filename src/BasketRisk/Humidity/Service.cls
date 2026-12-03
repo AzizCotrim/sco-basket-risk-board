@@ -4,8 +4,10 @@ Include Ensemble
 /// to BasketRisk.Humidity.Process (D-24).
 ///
 /// Replay (default, no BASKETRISK_WEATHER_URL): the service starts at the first recorded hour and
-/// advances one simulated hour per successful cycle, up to the last hour of Today (HUM-05), then logs
-/// "replay complete" once and sends nothing more. Live (the variable names a real Open-Meteo): it uses
+/// advances one simulated hour per successful cycle, up to ReplayUntil when it is set, else to the last
+/// hour of Today (HUM-05, D-25), then logs "replay complete" once and sends nothing more. Today stays
+/// the business date of every sample either way. A ReplayUntil that Weather.ReplayStop refuses is
+/// logged at start and the replay sends nothing. Live (the variable names a real Open-Meteo): it uses
 /// the real UTC hour, polls at most once per LivePollSeconds and never sends the same hour twice
 /// (D-19, D-21).
 ///
@@ -19,15 +21,21 @@ Class BasketRisk.Humidity.Service Extends Ens.BusinessService
 
 Parameter ADAPTER = "Ens.InboundAdapter";
 
-Parameter SETTINGS = "Today:Basic,LivePollSeconds:Basic,SSLConfig:Basic,TargetConfigName:Basic";
+Parameter SETTINGS = "Today:Basic,ReplayUntil:Basic,LivePollSeconds:Basic,SSLConfig:Basic,TargetConfigName:Basic";
 
 /// Seconds the Service waits for the Process to answer one sample. Author decision
 /// SYNC_TIMEOUT_SECONDS=30 (02-NOTES.md, G-02-3). A wait without a limit cannot be ended by a
 /// production update, which is how the replay froze on 2026-12-02.
 Parameter SYNCTIMEOUT = 30;
 
-/// "Today" as yyyy-mm-dd: the replay stops after 23:00 of this day (HUM-05).
+/// "Today" as yyyy-mm-dd: the business date. The replay stops after 23:00 of this day (HUM-05) unless
+/// ReplayUntil stops it earlier.
 Property Today As %String [ InitialExpression = "2026-12-11" ];
+
+/// Last replay hour to send, as yyyy-mm-ddThh:00 (UTC), not later than 23:00 of Today (D-25). Empty
+/// means the end of Today. The default hour is the author's decision (D-26), so it stays empty until
+/// the author approves one. Replay mode only: live mode ignores it.
+Property ReplayUntil As %String [ InitialExpression = "" ];
 
 /// Seconds between two live polls (D-21: the live interval is one hour).
 Property LivePollSeconds As %Integer [ InitialExpression = 3600 ];
@@ -44,7 +52,7 @@ Property Cursor As %Integer [ InitialExpression = 0 ];
 /// 1 until a sample carrying Reset reached the Process.
 Property NeedsReset As %Boolean [ InitialExpression = 1 ];
 
-/// 1 once the replay reached the end of Today.
+/// 1 once the replay reached its stop hour.
 Property ReplayDone As %Boolean [ InitialExpression = 0 ];
 
 /// Last hour handed to the Process (for the replay complete line).
@@ -59,9 +67,13 @@ Property LastLiveCall As %Integer;
 Method OnInit() As %Status
 {
     set ..Cursor=0,..NeedsReset=1,..ReplayDone=0,..LastHour="",..LastLiveHour="",..LastLiveCall=""
-    $$$LOGINFO("BasketRisk weather source: "_##class(BasketRisk.Humidity.Weather).Describe()_" today="_..Today)
+    $$$LOGINFO("BasketRisk weather source: "_##class(BasketRisk.Humidity.Weather).Describe()_" today="_..Today_" until="_$select(..ReplayUntil="":"-",1:..ReplayUntil))
     if '##class(BasketRisk.Humidity.Weather).ValidToday(..Today) {
         $$$LOGERROR("BasketRisk setting Today is not a valid date (yyyy-mm-dd): "_..Today)
+    }
+    set sc=##class(BasketRisk.Humidity.Weather).ReplayStop(..Today,..ReplayUntil,.stop)
+    if $$$ISERR(sc) {
+        $$$LOGERROR("BasketRisk setting ReplayUntil: "_$system.Status.GetErrorText(sc))
     }
     quit $$$OK
 }
@@ -86,7 +98,7 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         quit $$$OK
     }
     if mode="replay" {
-        if '##class(BasketRisk.Humidity.Weather).ReplayIndex(hourly,..Cursor,..Today,.hour) {
+        if '##class(BasketRisk.Humidity.Weather).ReplayIndex(hourly,..Cursor,..Today,.hour,..ReplayUntil) {
             set ..ReplayDone=1
             $$$LOGINFO("BasketRisk replay complete at "_..LastHour)
             quit $$$OK

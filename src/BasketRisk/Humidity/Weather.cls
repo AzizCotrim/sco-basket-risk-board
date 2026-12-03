@@ -166,32 +166,48 @@ ClassMethod ValidToday(today As %String) As %Boolean
     quit ($zdateh(today,3,,,,,,,-1)'=-1)
 }
 
-/// Skeleton, not implemented yet.
+/// 1 when text is an hour such as 2026-11-26T17:00: a real calendar date and an hour from 00 to 23.
 ClassMethod ValidHour(text As %String) As %Boolean
 {
-    quit 0
+    if $get(text)'?4N1"-"2N1"-"2N1"T"2N1":00" quit 0
+    if '..ValidToday($piece(text,"T",1)) quit 0
+    quit (+$extract(text,12,13)<=23)
 }
 
-/// Skeleton, not implemented yet.
+/// The hour the replay stops after (D-25: Today keeps the business dates, until stops the weather
+/// clock). With until empty the stop is 23:00 of today. Otherwise until must pass ValidHour and must
+/// not be later than 23:00 of today: the weather clock never runs past the business day. On any error
+/// stop is empty and the status names the ReplayUntil setting and the value.
 ClassMethod ReplayStop(today As %String, until As %String, Output stop As %String) As %Status
 {
     set stop=""
+    set today=$get(today),until=$get(until)
+    if '..ValidToday(today) quit $$$ERROR($$$GeneralError,"ReplayUntil '"_until_"' cannot be applied: Today '"_today_"' is not a valid date (yyyy-mm-dd)")
+    set last=today_"T23:00"
+    if until="" {
+        set stop=last
+        quit $$$OK
+    }
+    if '..ValidHour(until) quit $$$ERROR($$$GeneralError,"ReplayUntil '"_until_"' is not a valid hour (yyyy-mm-ddThh:00, UTC)")
+    if until]last quit $$$ERROR($$$GeneralError,"ReplayUntil '"_until_"' is later than the end of Today, "_last)
+    set stop=until
     quit $$$OK
 }
 
-/// The replay cut (HUM-05, D-12, RESEARCH Pitfall 8). Returns 1 and the hour text when the cursor
-/// points at an hour that is not later than today 23:00, 0 when the replay is complete (cursor past
-/// the file end, or the next hour is after today, or today is not a valid date).
+/// The replay cut (HUM-05, RESEARCH Pitfall 8). Returns 1 and the hour text when the cursor points at
+/// an hour that is not later than the stop of ReplayStop: 23:00 of today when until is empty, else
+/// until (D-25 replaces the fixed stop of Phase 2 D-12). Returns 0 when the replay is complete (cursor
+/// past the file end, or the next hour is after the stop) or when today or until is refused.
 ClassMethod ReplayIndex(hourly As %DynamicObject, cursor As %Integer, today As %String, Output hour As %String, until As %String = "") As %Boolean
 {
     set hour=""
     if '$isobject($get(hourly)) quit 0
-    if '..ValidToday($get(today)) quit 0
+    if $$$ISERR(..ReplayStop($get(today),$get(until),.stop)) quit 0
     set cursor=$get(cursor)
     if (cursor'?1.N) quit 0
     if cursor>=hourly.time.%Size() quit 0
     set candidate=hourly.time.%Get(cursor)
-    if candidate](today_"T23:00") quit 0
+    if candidate]stop quit 0
     set hour=candidate
     quit 1
 }
