@@ -349,3 +349,45 @@ option A.
 Read before any change (2026-12-03, read only): the 2 `BasketRisk-humidity-*` issues present are
 DOCK and RECEIVING and both are open at this moment (the replay had reached 2026-11-25T20:00), not
 closed as the presentation said. The approved restart deletes them in either state. `@@OTHER 0`.
+
+## Production run, stopped after Install (2026-12-03)
+
+Plan 03-08, Task 3. The run stopped at step 6 and no replay check was run. This is not the Phase 3
+verification.
+
+Done before the production change:
+
+- Approved hour written as default (commit `389d08d`); key run `(2026-12-11, 2026-11-26T17:00)` added,
+  `ORACLE-MATCH`, committed alone (`965ec5f`); the two earlier runs of the key are unchanged.
+- Check (i) changed for PICO=A, failing host test first (`cc14e2b`), then the check (`e113154`).
+- Health gate 2026-12-03T11:29:52Z: container healthy, weather-mock listed, `@@RUNNING 1`,
+  `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`.
+- `SETUP-ZONES-OK zones=4 readings=2112 lotzones=120`; `@@COMPILE-ERRORS=0`; full IRIS suite
+  `All PASSED` (11 classes, 107 methods); host tests OK (26, 9, 13 and 17).
+- Baseline 2026-12-03T11:30:34Z: N0 = `@@OTHER 0`.
+
+`Install()` at 2026-12-03T11:30:42Z printed `@@APPLY-OK` and `INSTALL-OK`, and Status showed
+`@@SETTING BasketRisk.Humidity.Service Host ReplayUntil=2026-11-26T17:00`, `@@JOBS-MISSING 0`,
+`@@RUNNING 1`, `@@NEEDSUPDATE 0`. The expected line
+`@@SETTING BasketRisk.Issue.Operation Host OrderWindowDays=7` is missing: the saved Operation item has
+no settings at all. `Enable(0)`, `Enable(1)` and steps 7 to 9 were not run.
+
+Cause (a defect of `BasketRisk.Setup.Production.DoInstall`): it reuses one variable `item` for the
+three hosts and saves the production only after the loop. A setting added to an item that already
+exists is lost when the variable moves to the next item, so only the last item (the Service) keeps its
+new setting. Reproduced in memory, without any save: with the Operation item still referenced its
+settings count is 1 after `AddSetting`; after the variable was moved to the Service item the same
+count reads 0. Newly inserted items keep their settings (the Process settings of the first install are
+there), so the defect shows on an upgrade of an existing install.
+
+Effect now: none on behaviour. The Operation uses its compiled default `OrderWindowDays` 7, the
+author's value.
+
+Production as left (read 2026-12-03T11:31:32Z): container healthy; the three hosts enabled with a job
+each; CallInterval 30; Today 2026-12-11; ReplayUntil 2026-11-26T17:00. The Apply of `Install()`
+restarted the Service (and the Operation), so the replay was reset: the 2 earlier
+`BasketRisk-humidity-*` issues are deleted, ZoneState was cleared and the replay runs again from
+2026-11-20 at 30 s per hour (162 hours, about 81 minutes). `@@OTHER 0`.
+
+Waiting for the author: how to get `OrderWindowDays` saved and continue. The README step that clears
+`ReplayUntil` with an empty value (Check section) is still unproven; step 7 would prove it.
