@@ -117,7 +117,26 @@ Plans:
   3. Every lot is linked to a zone, the December-peak overflow of soft items sits in the dock (the most exposed zone), and that rule is documented
   4. Humidity applies only to PART001, PART003, PART004, PART005 and PART006: a zone issue lists only lots of those items as exposed
   5. An open zone issue shows exposed soft-product lots → the baskets that depend on them (via BOM) → the affected open sales orders
-**Plans**: TBD
+**Plans**: 8 plans in 5 waves
+
+Plans:
+**Wave 1**
+- [ ] 03-01-PLAN.md — Tracer: zone and item data files, deterministic sensor generator, warmest-hour preview; author decides the cycle hour, the custom object definitions and the item table (wave 1, checkpoint)
+- [ ] 03-02-PLAN.md — Tracer: ReplayUntil setting stops the weather replay at an hour while Today keeps the business date (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 03-03-PLAN.md — Tracer: create the three approved BasketRisk custom objects by script and load zones and readings idempotently; zone row accepted as impacted object (wave 2)
+- [ ] 03-04-PLAN.md — Tracer: zone and impact answer key from a raw SQL dump; humidity key regenerated on hourly temperatures with (today, until) runs; check_humidity --until (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 03-05-PLAN.md — Tracer: lot to zone link with the overflow rule, exposed soft lots, Impact.Chain proven against the key and independent SQL; README "Zones and impact" (wave 3)
+- [ ] 03-06-PLAN.md — Tracer: Zones backed by BasketRiskZone with hourly TempAt, fail-loud ZoneInputs preflight, Phase 2 tests re-run on the regenerated key (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 03-07-PLAN.md — Tracer: issue headline and budgeted issueData from the chain, zone fallback object, OrderWindowDays setting, close with long data, per-zone exposed lot (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 03-08-PLAN.md — Tracer: Report and check with the impact fields, README for judges; author picks the ReplayUntil default and approves the run; both replays verified on the running production (wave 5, checkpoint)
 **Notes**:
   - Pending from the author (brief decision 3): number of zones, draft factors, zone temperatures and the overflow rule details. Never invent them.
   - All new data is synthetic and must be declared as such in the README (PKG-04).
