@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Host unittest for the peak RH, peak hour and critical episode checks of scripts/check_humidity.sh (G-02-2).
+"""Host unittest for scripts/check_humidity.sh: the peak RH, peak hour and critical episode checks
+(G-02-2) and the selection of a run by Today and replay-until hour (D-27).
 
 A report is built from the answer key (data/humidity-expected.json) the way a correct production would
 print it, saved to a temporary file and checked with `check_humidity.sh --report FILE`. A correct report
-passes; each wrong peak, peak hour or episode count, and a report without the three fields, fails.
+of every run of the key passes; each wrong peak, peak hour or episode count, a report without the three
+fields, and a Service source line with another until, fail.
 
 Usage:
     python3 -I scripts/test_check_humidity.py
 """
+import datetime
 import json
 import subprocess
 import tempfile
@@ -17,6 +20,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 KEY = json.loads((ROOT / "data" / "humidity-expected.json").read_text())
 SEVERITY = {"alert": "2", "critical": "3"}
+
+TODAY = "2026-12-11"
+FULL = "2026-12-11T23:00"
+SHORT = "2026-11-26T23:00"
+RUNS = [(r["today"], r["until"]) for r in KEY["runs"]]
 
 
 def dash(v) -> str:
@@ -31,11 +39,24 @@ def peak1(v) -> str:
     return "-" if v is None else "%.1f" % v
 
 
-def build_report(today: str, fields: bool = True) -> list:
-    """The report lines a correct production prints for the key's run of `today`."""
-    run = next(r for r in KEY["runs"] if r["today"] == today)
+def key_run(today: str, until: str) -> dict:
+    return next(r for r in KEY["runs"] if r["today"] == today and r["until"] == until)
+
+
+def last_of(today: str) -> str:
+    return today + "T23:00"
+
+
+def build_report(today: str, until: str, fields: bool = True) -> list:
+    """The report lines a correct production prints for the key's run of (today, until).
+
+    The Service's ReplayUntil setting is empty for a replay to the end of Today, so the source line
+    says until=- there and names the hour otherwise.
+    """
+    run = key_run(today, until)
     lines = [
-        "@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=%s" % today,
+        "@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=%s until=%s"
+        % (today, "-" if until == last_of(today) else until),
         "@@COMPLETE 1",
         "@@MAP alert=2 critical=3",
     ]
@@ -59,14 +80,26 @@ def build_report(today: str, fields: bool = True) -> list:
     return lines
 
 
-def check(today: str, lines: list, extra=()):
-    """Run check_humidity.sh on the report lines; returns (exit code, stdout, stderr)."""
+def run_script(args: list):
+    """Run check_humidity.sh with these arguments; returns (exit code, stdout, stderr)."""
+    p = subprocess.run(["bash", "scripts/check_humidity.sh", *args], cwd=ROOT, capture_output=True, text=True)
+    return p.returncode, p.stdout, p.stderr
+
+
+def check(today: str, lines: list, until: str = "", extra=()):
+    """Check the report lines; --until is passed only when until is given."""
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "report.txt"
         path.write_text("\n".join(lines) + "\n")
-        p = subprocess.run(["bash", "scripts/check_humidity.sh", "--today", today, "--report", str(path),
-                            "--other", "0", *extra], cwd=ROOT, capture_output=True, text=True)
-    return p.returncode, p.stdout, p.stderr
+        args = ["--today", today, "--report", str(path), "--other", "0", *extra]
+        if until:
+            args += ["--until", until]
+        return run_script(args)
+
+
+def option(today: str, until: str) -> str:
+    """The --until argument of a run: none for the default run, which ends with Today."""
+    return "" if until == last_of(today) else until
 
 
 def edit(lines: list, prefix: str, fn, nth: int = 0) -> list:
@@ -81,73 +114,158 @@ def edit(lines: list, prefix: str, fn, nth: int = 0) -> list:
     return out
 
 
-class CheckHumidityPeak(unittest.TestCase):
-    def assert_fails(self, today, lines, needle):
-        code, out, err = check(today, lines)
+def source_until(lines: list, token: str) -> list:
+    """The report with the until token of the source line replaced ("" removes it)."""
+    return edit(lines, "@@SOURCE ", lambda ln: ln.partition(" until=")[0] + token)
+
+
+def hour_later(hour: str) -> str:
+    moved = datetime.datetime.strptime(hour, "%Y-%m-%dT%H:%M") + datetime.timedelta(hours=1)
+    return moved.strftime("%Y-%m-%dT%H:%M")
+
+
+class CheckHumidity(unittest.TestCase):
+    def assert_passes(self, today, lines, until=""):
+        code, out, err = check(today, lines, until)
+        self.assertEqual(code, 0, out + err)
+        self.assertRegex(out, r"(?m)^CHECK-HUMIDITY-OK today=%s until=%s " % (today, until or last_of(today)))
+
+    def assert_fails(self, today, lines, needle, until=""):
+        code, out, err = check(today, lines, until)
         self.assertEqual(code, 1, out + err)
         self.assertIn("CHECK-HUMIDITY-FAIL", out)
         diffs = [ln for ln in out.splitlines() if ln.startswith("DIFF") and needle in ln]
         self.assertTrue(diffs, "no DIFF line naming %r in:\n%s" % (needle, out))
 
+
+class CheckHumidityPeak(CheckHumidity):
     def test_correct_reports_pass(self):
-        for today in ("2026-11-26", "2026-12-11"):
-            code, out, err = check(today, build_report(today))
-            self.assertEqual(code, 0, out + err)
-            self.assertRegex(out, r"(?m)^CHECK-HUMIDITY-OK today=%s " % today)
+        self.assertIn((TODAY, FULL), RUNS)
+        self.assertIn((TODAY, SHORT), RUNS)
+        for today, until in RUNS:
+            with self.subTest(today=today, until=until):
+                self.assert_passes(today, build_report(today, until), option(today, until))
 
     def test_storage_and_picking_have_no_peak(self):
-        lines = build_report("2026-11-26")
-        self.assertIn("@@ZONE STORAGE level=- applied=- ha=0 hc=0 hb=0 last=2026-11-26T23:00 rh=40.000 uid=- peak=- peakh=- ce=0", lines)
-        self.assertIn("@@ZONE PICKING level=- applied=- ha=0 hc=0 hb=0 last=2026-11-26T23:00 rh=40.000 uid=- peak=- peakh=- ce=0", lines)
-        code, out, err = check("2026-11-26", lines)
-        self.assertEqual(code, 0, out + err)
+        for today, until in RUNS:
+            with self.subTest(today=today, until=until):
+                lines = build_report(today, until)
+                for zone in ("STORAGE", "PICKING"):
+                    row = next(ln for ln in lines if ln.startswith("@@ZONE %s " % zone))
+                    self.assertTrue(row.endswith(" peak=- peakh=- ce=0"), row)
+                self.assert_passes(today, lines, option(today, until))
 
     def test_issue_ce_one_higher_fails(self):
-        for today in ("2026-11-26", "2026-12-11"):
-            lines = edit(build_report(today), "@@ISSUE BasketRisk-humidity-DOCK ",
-                         lambda ln: ln[:-1] + str(int(ln[-1]) + 1))
-            self.assert_fails(today, lines, "DOCK")
+        for today, until in RUNS:
+            with self.subTest(today=today, until=until):
+                lines = edit(build_report(today, until), "@@ISSUE BasketRisk-humidity-DOCK ",
+                             lambda ln: ln[:-1] + str(int(ln[-1]) + 1))
+                self.assert_fails(today, lines, "DOCK", option(today, until))
 
     def test_request_peak_hour_moved_fails(self):
-        lines = edit(build_report("2026-11-26"), "@@REQ ",
-                     lambda ln: ln.replace("peakh=2026-11-21T20:00", "peakh=2026-11-21T21:00"), 2)
-        self.assertTrue(any("peakh=2026-11-21T21:00" in ln for ln in lines))
-        self.assert_fails("2026-11-26", lines, "DOCK")
+        for today, until in RUNS:
+            with self.subTest(today=today, until=until):
+                transitions = key_run(today, until)["transitions"]
+                nth = next(i for i, t in enumerate(transitions) if t["peak_hour"])
+                hour, zone = transitions[nth]["peak_hour"], transitions[nth]["zone"]
+                lines = edit(build_report(today, until), "@@REQ ",
+                             lambda ln: ln.replace("peakh=" + hour, "peakh=" + hour_later(hour)), nth)
+                self.assertTrue(any("peakh=" + hour_later(hour) in ln for ln in lines))
+                self.assert_fails(today, lines, zone, option(today, until))
 
     def test_zone_peak_half_higher_fails(self):
         def bump(ln):
             head, peak, rest = ln.partition(" peak=")
             value, _, tail = rest.partition(" ")
             return "%s peak=%.3f %s" % (head, float(value) + 0.5, tail)
-        lines = edit(build_report("2026-11-26"), "@@ZONE RECEIVING ", bump)
-        self.assert_fails("2026-11-26", lines, "RECEIVING")
+        for today, until in RUNS:
+            with self.subTest(today=today, until=until):
+                lines = edit(build_report(today, until), "@@ZONE RECEIVING ", bump)
+                self.assert_fails(today, lines, "RECEIVING", option(today, until))
 
     def test_issue_peak_where_key_has_none_fails(self):
-        lines = edit(build_report("2026-11-26"), "@@ISSUE BasketRisk-humidity-STORAGE ",
-                     lambda ln: ln.replace("peak=- peakh=-", "peak=50.6 peakh=2026-11-26T17:00Z"))
-        self.assertTrue(any("peak=50.6" in ln for ln in lines))
-        self.assert_fails("2026-11-26", lines, "STORAGE")
+        for today, until in RUNS:
+            with self.subTest(today=today, until=until):
+                lines = edit(build_report(today, until), "@@ISSUE BasketRisk-humidity-STORAGE ",
+                             lambda ln: ln.replace("peak=- peakh=-", "peak=50.6 peakh=2026-11-26T17:00Z"))
+                self.assertTrue(any("peak=50.6" in ln for ln in lines))
+                self.assert_fails(today, lines, "STORAGE", option(today, until))
 
     def test_dash_where_key_has_peak_fails(self):
-        lines = edit(build_report("2026-11-26"), "@@ZONE DOCK ",
-                     lambda ln: ln.replace(" peak=81.700 peakh=2026-11-26T17:00", " peak=- peakh=-"))
-        self.assertTrue(any(" peak=- peakh=- " in ln for ln in lines if ln.startswith("@@ZONE DOCK")))
-        self.assert_fails("2026-11-26", lines, "DOCK")
+        for today, until in RUNS:
+            with self.subTest(today=today, until=until):
+                dock = next(f for f in key_run(today, until)["final"] if f["zone"] == "DOCK")
+                shown = " peak=%s peakh=%s" % (peak3(dock["peak_rh"]), dock["peak_hour"])
+                lines = edit(build_report(today, until), "@@ZONE DOCK ",
+                             lambda ln: ln.replace(shown, " peak=- peakh=-"))
+                self.assertTrue(any(" peak=- peakh=- " in ln for ln in lines if ln.startswith("@@ZONE DOCK")))
+                self.assert_fails(today, lines, "DOCK", option(today, until))
 
     def test_report_without_the_three_fields_fails(self):
-        code, out, err = check("2026-11-26", build_report("2026-11-26", fields=False))
-        self.assertEqual(code, 1, out + err)
-        self.assertIn("CHECK-HUMIDITY-FAIL", out)
-        self.assertTrue(any(ln.startswith("DIFF") and "DOCK" in ln for ln in out.splitlines()), out)
+        for today, until in RUNS:
+            with self.subTest(today=today, until=until):
+                lines = build_report(today, until, fields=False)
+                self.assert_fails(today, lines, "DOCK", option(today, until))
 
     def test_report_with_wait_is_a_usage_error(self):
-        code, out, err = check("2026-11-26", build_report("2026-11-26"), extra=("--wait", "5"))
+        code, out, err = check(TODAY, build_report(TODAY, FULL), extra=("--wait", "5"))
         self.assertEqual(code, 2, out + err)
 
     def test_missing_report_file_is_a_usage_error(self):
-        p = subprocess.run(["bash", "scripts/check_humidity.sh", "--today", "2026-11-26", "--report",
-                            "/nonexistent/report.txt"], cwd=ROOT, capture_output=True, text=True)
-        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        code, out, err = run_script(["--today", TODAY, "--report", "/nonexistent/report.txt"])
+        self.assertEqual(code, 2, out + err)
+
+
+class CheckHumidityUntil(CheckHumidity):
+    def test_until_selects_run(self):
+        short = key_run(TODAY, SHORT)
+        full = key_run(TODAY, FULL)
+        self.assertNotEqual(len(short["transitions"]), len(full["transitions"]))
+        code, out, err = check(TODAY, build_report(TODAY, SHORT), SHORT)
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("CHECK-HUMIDITY-OK today=%s until=%s transitions=%d "
+                      % (TODAY, SHORT, len(short["transitions"])), out)
+        code, out, err = check(TODAY, build_report(TODAY, FULL))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("CHECK-HUMIDITY-OK today=%s until=%s transitions=%d "
+                      % (TODAY, FULL, len(full["transitions"])), out)
+        # the default run named explicitly, with the Service's empty setting
+        self.assert_passes(TODAY, build_report(TODAY, FULL), FULL)
+        # a report of the shorter replay is not the default run
+        self.assert_fails(TODAY, build_report(TODAY, SHORT), "requests")
+
+    def test_unknown_until_exits_2(self):
+        code, out, err = check(TODAY, build_report(TODAY, SHORT), "2026-11-27T05:00")
+        self.assertEqual(code, 2, out + err)
+        for today, until in RUNS:
+            self.assertIn("%s@%s" % (today, until), err)
+
+    def test_malformed_until_is_a_usage_error(self):
+        for bad in ("2026-11-26", "2026-11-26T23:30", "2026-11-26T24:00", "-"):
+            with self.subTest(until=bad):
+                code, out, err = check(TODAY, build_report(TODAY, SHORT), bad)
+                self.assertEqual(code, 2, out + err)
+                self.assertIn("usage:", err)
+
+    def test_source_until_mismatch_fails(self):
+        report = build_report(TODAY, SHORT)
+        for token, shown in ((" until=2026-11-26T22:00", "2026-11-26T22:00"),
+                             (" until=-", "until=-"), ("", "none")):
+            with self.subTest(token=token):
+                lines = source_until(report, token)
+                self.assert_fails(TODAY, lines, shown, SHORT)
+                self.assert_fails(TODAY, lines, SHORT, SHORT)
+        # naming the default run does not excuse a source line without an until
+        self.assert_fails(TODAY, source_until(build_report(TODAY, FULL), ""), "none", FULL)
+        # without --until a source line that stops earlier is another replay
+        self.assert_fails(TODAY, source_until(build_report(TODAY, FULL), " until=" + SHORT), SHORT)
+
+    def test_no_until_accepts_dash(self):
+        report = build_report(TODAY, FULL)
+        self.assertIn(" until=-", report[0])
+        for token in (" until=-", "", " until=" + FULL):
+            with self.subTest(token=token):
+                self.assert_passes(TODAY, source_until(report, token))
 
 
 if __name__ == "__main__":
