@@ -214,3 +214,34 @@ called):
 @@RUNNING 1
 @@NEEDSUPDATE 0
 ```
+
+Setup with the sensor readings (plan 03-03, Task 2):
+
+```text
+SENSOR-READINGS rows=2112 zones=4 warmest=23 out=/home/aziz/projects/sco-basket-risk-board/data/sensor-readings.csv
+
+Node: sco, Instance: IRIS
+
+SC>
+
+@@DATAMODEL-OK objects=3 created=0 added=0
+
+SC>
+
+@@ZONEDATA-OK zones=4 readings=2112 lotzones=0
+
+SC>
+
+@@IRIS-END
+
+SC>
+SETUP-ZONES-OK zones=4 readings=2112 lotzones=0
+```
+
+NUMERIC_SCALE_OK=1
+
+All 2112 temperatures of `data/sensor-readings.csv` read back as the same number
+(`ZoneDataTest.TestNumericRoundTrip`). Two reloads gave the same zone and reading rows and left
+ProductInventory (120), BOM (39) and SalesOrder with their counts. A bad row put into the container
+copy of the readings (line 1000) was refused with its file and line, and the former 4 zones and 2112
+readings stayed.

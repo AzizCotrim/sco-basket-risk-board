@@ -10,6 +10,8 @@ Parameter DATADIR = "/tmp/basketrisk-data/";
 
 Parameter ZONEHEADER = "zoneId,zoneName,tempC,tdBaseC,draftFactor,exposureRank,softLotSlots,overflowZone";
 
+Parameter READINGHEADER = "zoneId,hourUtc,tempC";
+
 /// Reloads the zone data in one transaction, so a bad file leaves the former rows in place.
 /// Prints one line, "@@ZONEDATA-OK zones=<n> readings=<n> lotzones=<n>" (counts read back by SQL)
 /// or "@@ZONEDATA-ERROR <text>".
@@ -20,6 +22,7 @@ ClassMethod Install() As %Status
         tstart
         set sc=..Clear()
         if $$$ISOK(sc) set sc=..LoadZones()
+        if $$$ISOK(sc) set sc=..LoadReadings()
         if $$$ISOK(sc) {
             tcommit
         }
@@ -83,6 +86,68 @@ ClassMethod LoadZones() As %Status
     }
     if $$$ISOK(sc),rows=0 set sc=$$$ERROR($$$GeneralError,file_" has no data rows")
     quit sc
+}
+
+/// sensor-readings.csv into SC_Data.BasketRiskSensorReading, after the zones. The uid is the zone id,
+/// a hyphen and the hour without separators (DOCK-20261121T03). The temperature is stored as the file
+/// has it: the generator rounds it once, nothing recomputes it.
+ClassMethod LoadReadings() As %Status
+{
+    set file=..#DATADIR_"sensor-readings.csv"
+    set sc=..ZoneIds(.zone)
+    if $$$ISERR(sc) quit sc
+    set sc=..Open(file,..#READINGHEADER,.stream)
+    if $$$ISERR(sc) quit sc
+    set insert=##class(%SQL.Statement).%New()
+    set sc=insert.%Prepare("INSERT INTO SC_Data.BasketRiskSensorReading (uid, zoneId, hourUtc, tempC) VALUES (?, ?, ?, ?)")
+    if $$$ISERR(sc) quit sc
+    set number=1,rows=0
+    while 'stream.AtEnd {
+        set number=number+1
+        set sc=..Fields(stream,file,number,3,.f)
+        quit:$$$ISERR(sc)
+        if (f(1)="")||'$data(zone(f(1))) {
+            set sc=..BadLine(file,number,"unknown zone id")
+            quit
+        }
+        if '..IsHour(f(2)) {
+            set sc=..BadLine(file,number,"the hour is not a UTC hour like 2026-11-21T03:00")
+            quit
+        }
+        if '$isvalidnum(f(3)) {
+            set sc=..BadLine(file,number,"the temperature is not a number")
+            quit
+        }
+        set uid=f(1)_"-"_$extract($translate(f(2),"-:"),1,11)
+        set rs=insert.%Execute(uid,f(1),f(2),f(3))
+        if rs.%SQLCODE<0 {
+            set sc=..BadLine(file,number,"insert SQLCODE "_rs.%SQLCODE_" "_rs.%Message)
+            quit
+        }
+        set rows=rows+1
+    }
+    if $$$ISOK(sc),rows=0 set sc=$$$ERROR($$$GeneralError,file_" has no data rows")
+    quit sc
+}
+
+/// The uids of the loaded zones, as zone(uid).
+ClassMethod ZoneIds(Output zone) As %Status [ Private ]
+{
+    kill zone
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT uid FROM SC_Data.BasketRiskZone")
+    if rs.%SQLCODE<0 quit $$$ERROR($$$GeneralError,"zone ids SQLCODE "_rs.%SQLCODE_" "_rs.%Message)
+    while rs.%Next() {
+        set zone(rs.%Get("uid"))=""
+    }
+    quit $$$OK
+}
+
+/// 1 for a whole hour of a real date, written like 2026-11-21T03:00.
+ClassMethod IsHour(text As %String) As %Boolean [ Private ]
+{
+    if text'?4N1"-"2N1"-"2N1"T"2N1":00" quit 0
+    if $extract(text,12,13)>23 quit 0
+    quit $zdateh($extract(text,1,10),3,,,,,,,-1)'=-1
 }
 
 /// Opens a CSV file and checks its header line.
