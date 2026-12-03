@@ -11,6 +11,23 @@ Class BasketRisk.Humidity.Exposure Extends %RegisteredObject
 /// Soft products of brief decision 2, comma separated (five items).
 Parameter SOFTPRODUCTS = "PART001,PART003,PART004,PART005,PART006";
 
+/// Fails when a soft lot with stock has no zone link: no SC_Data.BasketRiskLotZone row of the lot
+/// that joins an existing SC_Data.BasketRiskZone (D-30, D-10). Without its link a lot drops out of
+/// ExposedLots in silence and would read as "no exposed soft lots". The Process preflight uses this
+/// check, and the Lot API (04-05) uses the same one, so the issue and the API agree. A failed read is
+/// an error, never "linked".
+ClassMethod CheckLinks() As %Status
+{
+    set statement=##class(%SQL.Statement).%New()
+    set sc=statement.%Prepare("SELECT COUNT(*) AS n FROM SC_Data.ProductInventory p WHERE p.productId %INLIST ? AND p.quantity > ? AND NOT EXISTS (SELECT 1 FROM SC_Data.BasketRiskLotZone z JOIN SC_Data.BasketRiskZone b ON b.uid = z.zoneId WHERE z.lotId = p.uid)")
+    if $$$ISERR(sc) quit sc
+    set rs=statement.%Execute($listfromstring(..#SOFTPRODUCTS),0)
+    if (rs.%SQLCODE<0)||'rs.%Next() quit $$$ERROR($$$GeneralError,"CheckLinks SQLCODE "_rs.%SQLCODE_" "_rs.%Message)
+    set unlinked=+rs.%Get("n")
+    if unlinked>0 quit $$$ERROR($$$GeneralError,unlinked_" soft lot(s) with stock have no zone link: run scripts/setup_zones.sh")
+    quit $$$OK
+}
+
 /// Sets lotUid to the uid of the first lot ExposedLots lists for the zone at refDate (yyyy-mm-dd):
 /// the earliest-expiring exposed lot (D-20). Error status when the zone has no exposed soft lot.
 ClassMethod MostExposedLot(zoneId As %String, refDate As %String, Output lotUid As %String) As %Status

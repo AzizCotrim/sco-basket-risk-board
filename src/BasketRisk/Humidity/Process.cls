@@ -9,8 +9,9 @@ Include Ensemble
 /// The zones and their numbers come from BasketRisk.Humidity.Zones. The inputs of every zone are
 /// resolved before the reset and before any step (ZoneInputs): in replay mode the zone temperature is
 /// the sensor reading of the sample hour (03-CONTEXT D-07), in live mode the zone's constant
-/// temperature (D-10). With no zones, or a reading missing in replay mode, the sample fails with an
-/// error in the Event Log: no state and no issue changes and the Service keeps the hour (D-17).
+/// temperature (D-10). With no zones, a reading missing in replay mode, or a soft lot with stock that
+/// has no zone link (D-30), the sample fails with an error in the Event Log: no state and no issue
+/// changes and the Service keeps the hour (D-17).
 ///
 /// The rule decides the desired level, but the action is computed from the applied level, which moves
 /// only after the Operation answered OK. A failed call therefore leaves the applied level alone and the
@@ -93,9 +94,17 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Ens
 }
 
 /// The inputs of every zone for one sample hour (see ZoneInputsFrom), for the zones of
-/// BasketRisk.Humidity.Zones.List().
+/// BasketRisk.Humidity.Zones.List(). The lot to zone link is checked first
+/// (BasketRisk.Humidity.Exposure.CheckLinks): a soft lot with stock and no zone is an error and inputs
+/// is 0 (D-30).
 ClassMethod ZoneInputs(hour As %String, mode As %String, Output inputs) As %Status
 {
+    set sc=##class(BasketRisk.Humidity.Exposure).CheckLinks()
+    if $$$ISERR(sc) {
+        kill inputs
+        set inputs=0
+        quit sc
+    }
     quit ..ZoneInputsFrom(##class(BasketRisk.Humidity.Zones).List(),hour,mode,.inputs)
 }
 
