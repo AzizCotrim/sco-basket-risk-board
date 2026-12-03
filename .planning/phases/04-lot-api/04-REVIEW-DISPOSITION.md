@@ -48,7 +48,7 @@ recorded: 2026-12-03T19:17:10.156Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
+| WR-01 | warning | open | Author chose option B on 2026-12-03: expose the board state in both responses and add a README rule (04-UAT.md test 2, gap G-04-2) |
 | WR-02 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
