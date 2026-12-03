@@ -15,9 +15,11 @@ Parameter SOFTPRODUCTS = "PART001,PART003,PART004,PART005,PART006";
 /// that joins an existing SC_Data.BasketRiskZone (D-30, D-10). Without its link a lot drops out of
 /// ExposedLots in silence and would read as "no exposed soft lots". The Process preflight uses this
 /// check, and the Lot API (04-05) uses the same one, so the issue and the API agree. A failed read is
-/// an error, never "linked".
-ClassMethod CheckLinks() As %Status
+/// an error, never "linked". unlinked is the number of such lots, or "" when the count could not be
+/// read: the Lot API answers "link incomplete" only for a counted missing link.
+ClassMethod CheckLinks(Output unlinked As %Integer) As %Status
 {
+    set unlinked=""
     set statement=##class(%SQL.Statement).%New()
     set sc=statement.%Prepare("SELECT COUNT(*) AS n FROM SC_Data.ProductInventory p WHERE p.productId %INLIST ? AND p.quantity > ? AND NOT EXISTS (SELECT 1 FROM SC_Data.BasketRiskLotZone z JOIN SC_Data.BasketRiskZone b ON b.uid = z.zoneId WHERE z.lotId = p.uid)")
     if $$$ISERR(sc) quit sc
