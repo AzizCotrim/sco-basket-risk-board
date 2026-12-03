@@ -166,10 +166,23 @@ ClassMethod ValidToday(today As %String) As %Boolean
     quit ($zdateh(today,3,,,,,,,-1)'=-1)
 }
 
+/// Skeleton, not implemented yet.
+ClassMethod ValidHour(text As %String) As %Boolean
+{
+    quit 0
+}
+
+/// Skeleton, not implemented yet.
+ClassMethod ReplayStop(today As %String, until As %String, Output stop As %String) As %Status
+{
+    set stop=""
+    quit $$$OK
+}
+
 /// The replay cut (HUM-05, D-12, RESEARCH Pitfall 8). Returns 1 and the hour text when the cursor
 /// points at an hour that is not later than today 23:00, 0 when the replay is complete (cursor past
 /// the file end, or the next hour is after today, or today is not a valid date).
-ClassMethod ReplayIndex(hourly As %DynamicObject, cursor As %Integer, today As %String, Output hour As %String) As %Boolean
+ClassMethod ReplayIndex(hourly As %DynamicObject, cursor As %Integer, today As %String, Output hour As %String, until As %String = "") As %Boolean
 {
     set hour=""
     if '$isobject($get(hourly)) quit 0

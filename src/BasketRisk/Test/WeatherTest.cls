@@ -88,6 +88,72 @@ Method TestValidToday()
     do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ValidToday(""),0,"empty is invalid")
 }
 
+/// An hour text is YYYY-MM-DDTHH:00 with a real calendar date and an hour from 00 to 23 (D-25).
+Method TestValidHour()
+{
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ValidHour("2026-11-26T17:00"),1,"2026-11-26T17:00 is valid")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ValidHour("2026-11-26T00:00"),1,"hour 00 is valid")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ValidHour("2026-11-26T23:00"),1,"hour 23 is valid")
+    for bad="2026-11-26 17:00","2026-11-26T17:30","2026-11-26T24:00","2026-11-31T01:00","","2026-11-26T7:00" {
+        do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ValidHour(bad),0,"'"_bad_"' is invalid")
+    }
+}
+
+/// The hour the replay stops after: the end of Today when until is empty, else until, which must be a
+/// valid hour not later than 23:00 of Today (D-25). Every error leaves the stop empty.
+Method TestReplayStop()
+{
+    set stop="x"
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.Weather).ReplayStop("2026-12-11","",.stop),"empty until is OK")
+    do $$$AssertEquals(stop,"2026-12-11T23:00","empty until stops at the end of Today")
+    set stop="x"
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.Weather).ReplayStop("2026-12-11","2026-11-26T17:00",.stop),"an earlier until is OK")
+    do $$$AssertEquals(stop,"2026-11-26T17:00","an earlier until is the stop")
+    set stop="x"
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.Weather).ReplayStop("2026-12-11","2026-12-11T23:00",.stop),"until at the end of Today is OK")
+    do $$$AssertEquals(stop,"2026-12-11T23:00","until at the end of Today is the stop")
+
+    set stop="x"
+    set sc=##class(BasketRisk.Humidity.Weather).ReplayStop("2026-12-11","2026-12-12T00:00",.stop)
+    do $$$AssertTrue($$$ISERR(sc),"an until after the end of Today is an error")
+    do $$$AssertEquals(stop,"","no stop for a late until")
+    set text=$system.Status.GetErrorText(sc)
+    do $$$AssertTrue(text["ReplayUntil","the late error names the setting")
+    do $$$AssertTrue(text["2026-12-12T00:00","the late error names the value")
+    do $$$AssertTrue(text["2026-12-11T23:00","the late error names the end hour of Today")
+
+    set stop="x"
+    set sc=##class(BasketRisk.Humidity.Weather).ReplayStop("2026-12-11","2026-11-26T17:30",.stop)
+    do $$$AssertTrue($$$ISERR(sc),"an until that is not a whole hour is an error")
+    do $$$AssertEquals(stop,"","no stop for a bad until")
+    set text=$system.Status.GetErrorText(sc)
+    do $$$AssertTrue(text["ReplayUntil","the shape error names the setting")
+    do $$$AssertTrue(text["2026-11-26T17:30","the shape error names the value")
+
+    set stop="x"
+    set sc=##class(BasketRisk.Humidity.Weather).ReplayStop("2026-13-01","",.stop)
+    do $$$AssertTrue($$$ISERR(sc),"an invalid today is an error")
+    do $$$AssertEquals(stop,"","no stop for an invalid today")
+}
+
+/// The second clock on the recorded file (D-25): until stops the replay while Today stays 2026-12-11,
+/// an empty until keeps the end-of-Today cut, and a refused until sends nothing.
+Method TestReplayUntil()
+{
+    set h=..Recording()
+    quit:'$isobject(h)
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,161,"2026-12-11",.hour,"2026-11-26T17:00"),1,"cursor 161 is the until hour")
+    do $$$AssertEquals(hour,"2026-11-26T17:00","cursor 161 is 2026-11-26T17:00")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,162,"2026-12-11",.hour,"2026-11-26T17:00"),0,"cursor 162 is after until")
+    do $$$AssertEquals(hour,"","no hour after until")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,167,"2026-11-26",.hour,""),1,"an empty until keeps cursor 167 inside Today 2026-11-26")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,168,"2026-11-26",.hour,""),0,"an empty until keeps cursor 168 after Today")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,0,"2026-12-11",.hour,"2026-11-26T17:30"),0,"an invalid until sends nothing")
+    do $$$AssertEquals(hour,"","no hour for an invalid until")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Weather).ReplayIndex(h,0,"2026-12-11",.hour,"2026-12-12T00:00"),0,"an until after the end of Today sends nothing")
+    do $$$AssertEquals(hour,"","no hour for a late until")
+}
+
 /// Only http and https are accepted: no data and no exception for anything else.
 Method TestRejectsBadScheme()
 {
