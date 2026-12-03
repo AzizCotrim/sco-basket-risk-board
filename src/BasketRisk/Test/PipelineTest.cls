@@ -1,7 +1,9 @@
 /// The chain from a recorded weather hour to one SCO issue, offline: Weather -> Process.Step (Zones,
 /// Embedded Python Risk, Rule, ZoneState) -> Operation. The test zone TESTZONE uses the DOCK inputs and
-/// the test issue prefix, so no real zone state and no real humidity issue is touched. Settings are the
-/// decided ones (50 / 60 / 2 / 2) and are passed explicitly.
+/// the test issue prefix, so no real zone state and no real humidity issue is touched. The issue itself
+/// lands on the real zone ISSUEZONE under the test prefix. Settings are the decided ones
+/// (50 / 60 / 2 / 2) and are passed explicitly; the order window and the expected impact counts are
+/// read from data/zone-expected.json (03-04).
 ///
 /// The tracer on the recorded weather takes the DOCK sensor reading of each hour (D-07, D-11). The
 /// synthetic sequences have hours without readings and use the constant DOCK temperature of
@@ -15,7 +17,14 @@ Parameter SOURCE = "BasketRisk-test";
 
 Parameter ZONE = "TESTZONE";
 
+/// The zone the issue is written for. The Operation needs a zone that exists in BasketRiskZone for
+/// the impact chain (D-24); the ZoneState stays on ZONE so the real DOCK state is never touched.
+Parameter ISSUEZONE = "DOCK";
+
 Parameter ASOF = "2026-12-11";
+
+/// Zone answer key written by plan 03-04.
+Parameter ZONEKEY = "/tmp/basketrisk-data/zone-expected.json";
 
 /// Answer key written by plan 02-04 (copied into the container by scripts/run_tests.sh).
 Parameter KEY = "/tmp/basketrisk-data/humidity-expected.json";
@@ -44,7 +53,18 @@ ClassMethod Clean()
     do ##class(BasketRisk.Humidity.ZoneState).ZoneIdIdxDelete(..#ZONE)
     set req=##class(BasketRisk.Issue.Request).%New()
     set req.Action="reset"
-    do ##class(BasketRisk.Issue.Operation).Apply(req,.resp,..#PREFIX,..#SOURCE)
+    do ##class(BasketRisk.Issue.Operation).Apply(req,.resp,..#PREFIX,..#SOURCE,..ZoneRun()."window_days")
+}
+
+/// The run of the zone key whose today is ASOF, or "".
+ClassMethod ZoneRun() As %DynamicObject
+{
+    set key=##class(%DynamicAbstractObject).%FromJSONFile(..#ZONEKEY)
+    set runs=key.runs.%GetIterator()
+    while runs.%GetNext(.i,.run) {
+        if run.today=..#ASOF return run
+    }
+    quit ""
 }
 
 /// One Step for the test zone with the DOCK inputs and the decided settings. The zone temperature
@@ -56,15 +76,16 @@ ClassMethod Step(hour As %String, tdOut As %Double, Output request As BasketRisk
     quit ##class(BasketRisk.Humidity.Process).Step(..#ZONE,temperature,tdBase,factor,hour,tdOut,50,60,2,2,..#ASOF,.request)
 }
 
-/// Step, then apply the request through the Operation with the test prefix and mark it applied when
-/// the Operation answered Ok. Returns the action sent, or "none".
+/// Step, then apply the request for ISSUEZONE through the Operation with the test prefix and mark it
+/// applied on the state of ZONE when the Operation answered Ok. Returns the action sent, or "none".
 ClassMethod Feed(hour As %String, tdOut As %Double, Output resp As BasketRisk.Issue.Response, tZone As %Double = "") As %String
 {
     set resp=""
     set sc=..Step(hour,tdOut,.request,tZone)
     if $$$ISERR(sc) quit "error: "_$system.Status.GetErrorText(sc)
     if '$isobject(request) quit "none"
-    do ##class(BasketRisk.Issue.Operation).Apply(request,.resp,..#PREFIX,..#SOURCE)
+    set request.ZoneId=..#ISSUEZONE
+    do ##class(BasketRisk.Issue.Operation).Apply(request,.resp,..#PREFIX,..#SOURCE,..ZoneRun()."window_days")
     if resp.Ok do ##class(BasketRisk.Humidity.Process).MarkApplied(..#ZONE,request.Level,resp.Uid)
     quit request.Action
 }
@@ -174,7 +195,7 @@ Method TestTracerWeatherToIssue()
         quit
     }
     do $$$AssertTrue(found,"a request appeared in the recorded hours")
-    set uid=..#PREFIX_..#ZONE
+    set uid=..#PREFIX_..#ISSUEZONE
     do $$$AssertEquals(..Rows(uid,.r),1,"exactly one issue for the test zone")
     do $$$AssertEquals(r("severity"),2,"alert severity")
     set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
@@ -185,7 +206,7 @@ Method TestTracerWeatherToIssue()
 /// Open, raise, lower and close on one issue, with the Operation's severity at each step.
 Method TestSyntheticSequence()
 {
-    set uid=..#PREFIX_..#ZONE
+    set uid=..#PREFIX_..#ISSUEZONE
     set hours=$listbuild("2030-01-01T00:00","2030-01-01T01:00","2030-01-01T02:00","2030-01-01T03:00","2030-01-01T04:00","2030-01-01T05:00","2030-01-01T06:00")
     set dews=$listbuild(6,6,7,7,6,3,3)
     set actions=$listbuild("none","open","none","raise","lower","none","close")
@@ -249,7 +270,7 @@ Method TestFailedApplyIsRetried()
 /// Hours 0 to 10 with dew points 6, 6, 7, 7, 6, 7, 7, 3, 3, 6, 6 (DOCK inputs).
 Method TestPeakAndEpisodesReachTheIssue()
 {
-    set uid=..#PREFIX_..#ZONE
+    set uid=..#PREFIX_..#ISSUEZONE
     set dews=$listbuild(6,6,7,7,6,7,7,3,3,6,6)
     set actions=$listbuild("none","open","none","raise","lower","none","raise","none","close","none","open")
     set peakHour="2030-01-01T03:00Z"
