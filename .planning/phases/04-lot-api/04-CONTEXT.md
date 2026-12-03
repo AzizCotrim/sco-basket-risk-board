@@ -1,0 +1,176 @@
+# Phase 4: Lot API - Context
+
+**Gathered:** 2026-12-03
+**Status:** Ready for planning
+
+<domain>
+## Phase Boundary
+
+`BasketRisk.API.Lots` with two read-only endpoints:
+
+- `GET /lots/next?item=`: the in-stock lot of an item that expires next, skipping expired lots and lots expiring too soon to ship (contest task 2).
+- `GET /baskets/{id}/packable`: the lots used for each component and how many baskets can be assembled today.
+
+Business rules live in service classes, the REST layer is thin, SQL is parameterized. An answer key of 13 lot queries is written before running and checked by independent SQL. Three Phase 3 review findings (WR-03, WR-01, WR-05) are fixed first.
+
+Requirements: LOT-01, LOT-02, LOT-03, LOT-04, EVAL-02.
+
+Not in this phase: discounting open sales orders from stock (OPT-05), the briefing page and KPIs (Phase 5), the read-only demo user, the clean-clone bootstrap and the demo (Phase 6), any other endpoint.
+
+</domain>
+
+<decisions>
+## Implementation Decisions
+
+### What is a good lot (LOT-01, LOT-03)
+- **D-01:** Expiry classes at "today" T with window W (default 21): `expired` = `expirationDate` before T 00:00; `expiringSoon` = not expired and before T+W 00:00. A lot expiring **on day 21** (2027-01-01 at T 2026-12-11; 3 lots) is **good**. This matches the brief's 51 lots expiring. The author's decision; Phase 5's "expiring" KPI should use the same boundary.
+- **D-02:** Only lots with `quantity > 0` count or are returned. `quantityReserved` is ignored (discounting demand is v2). Zero-quantity lots are omitted from the excluded/skipped lists too.
+- **D-03:** FEFO order = `expirationDate`, then `uid` (same as Phase 3 D-03).
+- **D-04:** "Today" is read from the production setting `Today` of the humidity Service (single source). No `?today=` URL parameter and no separate API setting.
+- **D-05:** The 21-day window is an **adjustable setting with default 21**, kept in one place that the API (and later the briefing) reads. Reversibility: reversible.
+
+### Lots in a zone with an open humidity issue
+- **D-06:** Humidity holds only **soft** lots (PART001, PART003, PART004, PART005, PART006), in a zone with an open issue **at any level** (alert or critical). Non-soft lots in the same zone stay good.
+- **D-07:** Source of truth for "open issue" is the **SCO issue** `BasketRisk-humidity-<zoneId>` and its status in `SC_Data.Issue`, not the Process `ZoneState`. If Sam closes the issue in the Workbench, the lots are good again.
+- **D-08:** `/lots/next` does **not** skip held lots: it returns the FEFO lot that passes the expiry rules and flags it with `zoneIssue` (zone, level). It differs on purpose from `packable`.
+- **D-09:** `zoneIssue` is set only for soft items. A non-soft lot in a zone with an open issue gets no flag.
+- **D-10:** If the lot to zone link is empty or incomplete (a soft lot with stock has no `BasketRiskLotZone` row), the API **fails loud with 503** and a message telling to run the setup. It never calls stock good without knowing the zone of a soft lot.
+
+### `GET /baskets/{id}/packable` (LOT-02)
+- **D-11:** Good stock is consumed across **several lots in FEFO order**; each used lot is listed with the quantity taken. On the demo data without issues PROD002 = 35.
+- **D-12:** Per component: quantity per basket, good stock, maximum baskets, used lots, excluded lots. The response also names the limiting components as a **list** (`limitingComponents`, all ties).
+- **D-13:** Every excluded lot (with stock) carries one reason: `expired`, `expiringSoon` or `humidityIssue` (with zone and level).
+- **D-14:** Each basket is computed **independently** against all good stock (PART016 is in all 8 baskets). No allocation rule. The README says the numbers do not add up.
+- **D-15:** Besides `packable` (good stock only) the response gives **`packableIncludingHeld`** (the count if the lots held only by humidity were released after inspection) and lists those held lots with their zone. Expired and expiring lots are never part of it.
+- **D-16:** The response has a human-readable **`summary`** sentence in English, built in the service class, for example `PROD002: 0 packable today, limited by PART001; 35 if lots held in STORAGE/DOCK are cleared`.
+
+### `GET /lots/next?item=` response and errors
+- **D-17:** The lot is returned with uid, item, name, quantity, expiration, days to expiry, zone and `zoneIssue`. The response also lists the **skipped lots** with stock and their reason (`expired` or `expiringSoon`).
+- **D-18:** A known item with no good lot answers **200** with `lot: null`, a reason and the skipped lots.
+- **D-19:** Errors are JSON `{error, message}`: **400** when `item` is missing or empty; **404** when the item is not a component with a product record/lot, or the basket has no BOM. A basket id passed as `item` is 404. Text with SQL characters is just an unknown item (404).
+
+### REST exposure
+- **D-20:** Base URL `/api/SC/basketrisk/v1` (SCO convention, versioned).
+- **D-21:** Authentication with user and password (Basic or IRIS session), like the SCO APIs. No anonymous access. README curl examples use `-u`.
+- **D-22:** The API is GET only and reads data only, so that Phase 6 can create the read-only demo user/role for it. The user is not created in this phase.
+- **D-23:** The web application is created by an **idempotent ObjectScript setup class** (`BasketRisk.Setup.*`), no Portal clicks, so Phase 6 can call it from the bootstrap.
+- **D-24:** A hand-written `%CSP.REST` class `BasketRisk.API.Lots` plus a versioned **`openapi.json`**. Not IRIS spec-first.
+
+### Answer key (EVAL-02)
+- **D-25:** Method as in Phases 2 and 3: a **stdlib Python oracle** computes the expected results from a raw SQL dump, the JSON is committed **before** the code, and `scripts/check_lots.sh` compares service classes, REST and SQL (success criterion 4).
+- **D-26:** Two states. **A:** the demo board (replay until 2026-11-26T17:00, DOCK, RECEIVING and STORAGE issues open), through REST on the running production. **B:** no open issues, in controlled unit tests.
+- **D-27:** Approved list of 13 cases:
+
+| # | Call | State | Expected (simulated on 2026-12-03, the oracle confirms) |
+|---|---|---|---|
+| 1 | next PART001 | A | first good lot `179458b8-...` in STORAGE, with `zoneIssue` |
+| 2 | next PART004 | A | expired lots skipped; the day-21 lot (2027-01-01, STORAGE, 70 units) is returned |
+| 3 | next PART002 | A | the 2027-01-02 lot in PICKING, no `zoneIssue` |
+| 4 | next PART016 | A | expired and expiring lots skipped |
+| 5 | next, item with no good lot (today moved far ahead) | B | 200, `lot: null` |
+| 6 | next, item text with SQL characters | any | 404 |
+| 7 | next without `item` | any | 400 |
+| 8 | packable PROD002 | A | 0; including held 35 |
+| 9 | packable PROD002 | B | 35, limited by PART001 |
+| 10 | packable PROD003 | A | 126, limited by PART008 |
+| 11 | packable PROD005 | A | 1270 (RECEIVING has an open issue, its items are not soft) |
+| 12 | packable PROD008 | A | 0; including held 95 |
+| 13 | packable PROD999 | any | 404 |
+
+- **D-28:** The key, the check output and a short README section are delivered in this phase; Phase 6 only consolidates them with the humidity evaluation (EVAL-03).
+
+### README and demo material
+- **D-29:** A README "Lot API" section with 3 or 4 curl commands and real output, plus the web app setup and `check_lots.sh`. No Postman collection.
+
+### Phase 3 review findings fixed here
+- **D-30:** **WR-03**, also in the humidity pipeline: the preflight fails loud (logs an error, does not advance the hour, changes no issue) when a soft lot with stock has no zone link, so API and issue agree.
+- **D-31:** **WR-01**: the Service does not declare the replay complete while an action is still not applied, so a transient failure in the last hour is retried (STORAGE opens exactly in that hour). The review notes that `PipelineTest.TestRepeatedHourIgnored` must be adjusted with it.
+- **D-32:** **WR-05**: the soft list is bound whole (not five fixed placeholders) in `Exposure` and `Impact`.
+- **D-33:** These fixes are the **first** work of the phase, before the API and the answer key.
+
+### Scope cuts
+- **D-34:** If the window gets tight (it overlaps Phase 5 on 12-12 and 12-13), cut `openapi.json` first, then `summary`, then WR-05. Keep both endpoints, the answer key, WR-03 and WR-01.
+
+### Claude's Discretion
+- JSON key names and layout beyond the ones named above; names of service and setup classes; where the window setting lives (D-05); case handling of the `item` and basket ids; HTTP handling of other methods.
+- A failure to read the issue state or any query must surface as an error, never as "good stock" (same intent as D-10).
+- How state B is produced in tests without disturbing the running demo board (Phase 3 note: `MissingReadingTest` must run while the replay is not advancing).
+
+</decisions>
+
+<canonical_refs>
+## Canonical References
+
+**Downstream agents MUST read these before planning or implementing.**
+
+### Project scope and decisions
+- `CLAUDE.md` - environment, commands, conventions; decisions belong to the author; never edit `sco-ce-setup/`, `sco-workbench/`, `dataset/`.
+- `docs/contest-brief.md` sections 3 (MVP items 4, 6, 7), 5 (decisions 6, 7, 8), 6.
+- `CONTEST_DESCRIPTION.md` - official task 2 text (in-stock lot, within the next 3 weeks).
+- `.planning/ROADMAP.md` - Phase 4 goal, success criteria, notes.
+- `.planning/REQUIREMENTS.md` - LOT-01 to LOT-04, EVAL-02, OPT-05.
+- `.planning/PROJECT.md`, `.planning/STATE.md`.
+
+### Previous phases
+- `.planning/phases/03-zones-and-impact/03-CONTEXT.md` - D-03, D-05, D-06, D-18, D-24, D-25, D-28 (lot to zone link, soft list, exposure, replay clock).
+- `.planning/phases/03-zones-and-impact/03-REVIEW.md` - WR-01, WR-03, WR-05 text and suggested fixes.
+- `.planning/phases/03-zones-and-impact/03-REVIEW-DISPOSITION.md` - update the disposition of the three fixed findings.
+- `.planning/phases/03-zones-and-impact/03-NOTES.md`.
+- `.planning/phases/02-humidity-pipeline/02-CONTEXT.md` - D-03 (issue uid per zone), D-20, D-23.
+- `.planning/phases/01-sco-spike/SPK-02-lots-bom.md` - lots and BOM read pattern, 39 BOM rows, `EACH` vs `Each`.
+- `.planning/phases/01-sco-spike/SPK-01-issue-lifecycle.md` - issue status and `GetIssueById`.
+
+### Codebase maps
+- `.planning/codebase/CONVENTIONS.md`, `.planning/codebase/TESTING.md`.
+
+</canonical_refs>
+
+<code_context>
+## Existing Code Insights
+
+### Reusable Assets
+- `src/BasketRisk/Humidity/Exposure.cls` - `SOFTPRODUCTS` (single source of the soft list); `ExposedLots` joins `BasketRiskLotZone` and `ProductInventory` with bound SQL.
+- `src/BasketRisk/Humidity/Impact.cls` - service-class style: `%Status` plus `%DynamicObject` output, bound SQL, errors on a bad date or failed query. BOM and basket reads.
+- `src/BasketRisk/Humidity/Weather.cls` - `ValidToday`.
+- `src/BasketRisk/Setup/Production.cls` - host settings (`Today` on the Service), idempotent setup pattern.
+- `src/BasketRisk/Setup/LotZone.cls` - how the lot to zone link is built (all 120 lots).
+- `src/BasketRisk/Issue/Api.cls`, `Operation.cls` - issue uid and the `%request`/`%response` stubs.
+- `scripts/zone_oracle.py`, `scripts/check_humidity.sh`, `scripts/setup_zones.sh`, `scripts/compile.sh`, `scripts/run_tests.sh` - oracle and check patterns.
+- `data/zone-expected.json` - zone and rank of every lot.
+
+### Established Patterns
+- Package `BasketRisk`, one `.cls` per class; parameterized SQL only; business rules in service classes.
+- Answer key written before running, checked by independent SQL.
+
+### Integration Points
+- `SC_Data.ProductInventory`, `SC_Data.BOM`, `SC_Data.Product`, `SC_Data.BasketRiskLotZone`, `SC_Data.Issue`.
+- No BasketRisk web application exists yet. The SCO ones in namespace `SC` are `/api/SC/sc*/v1`, password authentication (`AutheEnabled` 32), dispatch class based.
+
+### Data facts (T = 2026-12-11, boundary of D-01, simulated 2026-12-03)
+- 8 expired lots, 51 expiring, 1 zero-quantity lot, 120 lots.
+- `packable` without any issue: PROD001 303, PROD002 35, PROD003 126, PROD004 70, PROD005 1270, PROD006 980, PROD007 35, PROD008 95.
+- With the demo board open (D-06): PROD001, 002, 004, 007, 008 = 0; PROD003 126, PROD005 1270, PROD006 980.
+
+</code_context>
+
+<specifics>
+## Specific Ideas
+
+- The demo story: Peppermint Lovers Basket is capped at 35 by Candy Canes, and today shows 0 until Sam clears the humid zones; `packableIncludingHeld` and `summary` tell him that.
+
+</specifics>
+
+<deferred>
+## Deferred Ideas
+
+- Discounting open sales orders from `packable` (OPT-05, v2).
+- Read-only demo user and role: Phase 6 (DEMO-01).
+- WR-02 (refused replay setting reported as "replay complete"), WR-04 (setup rerun with the production active), WR-06 (README "Check" commands, before packaging), WR-07 (dead guard) and IN-01 to IN-08: stay open.
+- Phase 5: the "expiring" KPI should follow the D-01 boundary; whether held lots appear in the briefing is its discussion.
+
+</deferred>
+
+---
+
+*Phase: 4-Lot API*
+*Context gathered: 2026-12-03*
