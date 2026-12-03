@@ -13,7 +13,9 @@ Include Ensemble
 ///
 /// A failed fetch or a failed send is logged and changes nothing: the cursor stays and the next cycle
 /// retries (D-20). A send without an answer within SYNCTIMEOUT seconds counts as a failed send; the
-/// Process ignores the late duplicate hour (RESEARCH Pitfall 6) and Ensemble discards the late reply.
+/// Process does not count the late duplicate hour again (RESEARCH Pitfall 6) and Ensemble discards the
+/// late reply. When the replay reaches its stop while the last answer still had an action pending, the
+/// last hour is resent once per cycle until it is applied, and only then is the replay complete (D-31).
 /// The cursor and the reset flag live in memory on purpose: a restart of this host
 /// restarts the replay, and the first sample after the start carries Reset (D-21).
 Class BasketRisk.Humidity.Service Extends Ens.BusinessService
@@ -59,6 +61,9 @@ Property ReplayDone As %Boolean [ InitialExpression = 0 ];
 /// Last hour handed to the Process (for the replay complete line).
 Property LastHour As %String;
 
+/// 1 when the last answered sample left an action unapplied (D-31).
+Property Pending As %Boolean [ InitialExpression = 0 ];
+
 /// Last live hour handed to the Process.
 Property LastLiveHour As %String;
 
@@ -67,7 +72,7 @@ Property LastLiveCall As %Integer;
 
 Method OnInit() As %Status
 {
-    set ..Cursor=0,..NeedsReset=1,..ReplayDone=0,..LastHour="",..LastLiveHour="",..LastLiveCall=""
+    set ..Cursor=0,..NeedsReset=1,..ReplayDone=0,..Pending=0,..LastHour="",..LastLiveHour="",..LastLiveCall=""
     $$$LOGINFO("BasketRisk weather source: "_##class(BasketRisk.Humidity.Weather).Describe()_" today="_..Today_" until="_$select(..ReplayUntil="":"-",1:..ReplayUntil))
     if '##class(BasketRisk.Humidity.Weather).ValidToday(..Today) {
         $$$LOGERROR("BasketRisk setting Today is not a valid date (yyyy-mm-dd): "_..Today)
@@ -100,6 +105,17 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
     }
     if mode="replay" {
         if '##class(BasketRisk.Humidity.Weather).ReplayIndex(hourly,..Cursor,..Today,.hour,..ReplayUntil) {
+            // an action of the last hour is not applied yet: send that hour again; the cursor and
+            // the last hour stay (D-31)
+            if ..Pending&&(..Cursor>0) {
+                set sc=..SendSample(hourly,..Cursor-1,..Today,mode,0,.hour,.pending)
+                if $$$ISERR(sc) {
+                    $$$LOGERROR("BasketRisk humidity resend failed at "_..LastHour_", the next cycle retries: "_$system.Status.GetErrorText(sc))
+                    quit $$$OK
+                }
+                set ..Pending=pending
+                quit $$$OK
+            }
             set ..ReplayDone=1
             $$$LOGINFO("BasketRisk replay complete at "_..LastHour)
             quit $$$OK
@@ -119,26 +135,18 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         }
         set asOf=$piece(hour,"T",1)
     }
-    set sc=##class(BasketRisk.Humidity.Weather).Sample(hourly,index,.hour,.tempOut,.dewOut)
+    set sc=..SendSample(hourly,index,asOf,mode,..NeedsReset,.hour,.pending)
     if $$$ISERR(sc) {
-        $$$LOGERROR("BasketRisk weather: "_$system.Status.GetErrorText(sc))
-        quit $$$OK
-    }
-    set sample=##class(BasketRisk.Humidity.Sample).%New()
-    set sample.Hour=hour
-    set sample.TempOut=tempOut
-    set sample.DewPointOut=dewOut
-    set sample.Reset=..NeedsReset
-    set sample.AsOf=asOf
-    set sample.Mode=mode
-    kill resp
-    set sc=..SendRequestSync(..TargetConfigName,sample,.resp,..#SYNCTIMEOUT)
-    set sc=..Answered(sc,$get(resp),..TargetConfigName,..#SYNCTIMEOUT)
-    if $$$ISERR(sc) {
-        $$$LOGERROR("BasketRisk humidity send failed at "_hour_", the next cycle retries: "_$system.Status.GetErrorText(sc))
+        // an empty hour: the weather answer has no sample at index, nothing was sent
+        if hour="" {
+            $$$LOGERROR("BasketRisk weather: "_$system.Status.GetErrorText(sc))
+        } else {
+            $$$LOGERROR("BasketRisk humidity send failed at "_hour_", the next cycle retries: "_$system.Status.GetErrorText(sc))
+        }
         quit $$$OK
     }
     set ..NeedsReset=0
+    set ..Pending=pending
     set ..LastHour=hour
     if mode="replay" {
         set ..Cursor=..Cursor+1
@@ -146,6 +154,32 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         set ..LastLiveHour=hour
         set ..LastLiveCall=..Now()
     }
+    quit $$$OK
+}
+
+/// Builds the sample of the weather hour at index, sends it to the Process and waits at most
+/// SYNCTIMEOUT seconds. hour is the hour of the sample; it is "" when the weather answer has no sample
+/// at index, and then nothing is sent. An error status means there is no answer to use. pending is 0
+/// after an answer that says nothing is left to apply, and 1 otherwise: on any error, or when the
+/// Process answered Pending. An answer of another class than BasketRisk.Humidity.SampleResponse counts
+/// as nothing pending (D-31).
+Method SendSample(hourly As %DynamicObject, index As %Integer, asOf As %String, mode As %String, reset As %Boolean, Output hour As %String, Output pending As %Boolean) As %Status
+{
+    set pending=1
+    set sc=##class(BasketRisk.Humidity.Weather).Sample(hourly,index,.hour,.tempOut,.dewOut)
+    if $$$ISERR(sc) quit sc
+    set sample=##class(BasketRisk.Humidity.Sample).%New()
+    set sample.Hour=hour
+    set sample.TempOut=tempOut
+    set sample.DewPointOut=dewOut
+    set sample.Reset=reset
+    set sample.AsOf=asOf
+    set sample.Mode=mode
+    kill resp
+    set sc=..SendRequestSync(..TargetConfigName,sample,.resp,..#SYNCTIMEOUT)
+    set sc=..Answered(sc,$get(resp),..TargetConfigName,..#SYNCTIMEOUT)
+    if $$$ISERR(sc) quit sc
+    set pending=$select(resp.%IsA("BasketRisk.Humidity.SampleResponse"):+resp.Pending,1:0)
     quit $$$OK
 }
 

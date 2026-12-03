@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Falha na última hora do replay nunca é repetida (a abertura de STORAGE cai nessa hora)"
   - id: WR-02
     severity: warning
@@ -63,7 +63,7 @@ findings:
     severity: info
     disposition: open
     title: "Comentário desatualizado sobre o gabarito"
-open: 13
+open: 12
 total: 15
 recorded: 2026-12-03T12:05:15.699Z
 ---
@@ -72,7 +72,7 @@ recorded: 2026-12-03T12:05:15.699Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
+| WR-01 | warning | fixed | 04-02 |
 | WR-02 | warning | open | - |
 | WR-03 | warning | fixed | 04-01 |
 | WR-04 | warning | open | - |
