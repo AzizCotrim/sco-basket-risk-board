@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Phase 4 context gathered
-last_updated: "2026-12-03T18:05:38.961Z"
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-12-03T18:13:57.906Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase 3 complete, transitioned to Phase 4
-state_head: a64d50fce243b010bce33e095b7e7be24d8adac0
+last_activity_desc: Phase 04 execution started
+state_head: 3fc01943233577ce05e6c66584755fb3c808745a
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 31
-  completed_plans: 24
+  completed_plans: 25
   percent: 50
 ---
 
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why (humidity, expiring lots, late supply).
-**Current focus:** Phase 4 — Lot API
+**Current focus:** Phase 04 — Lot API
 
 ## Current Position
 
-Phase: 04 (Lot API) — READY TO EXECUTE
-Plan: Not started
+Phase: 04 (Lot API) — EXECUTING
+Plan: 2 of 7
 Status: Ready to execute
-Last activity: 2026-12-03 — Phase 3 complete, transitioned to Phase 4
+Last activity: 2026-12-03 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
 
@@ -82,6 +82,7 @@ Progress: [█████░░░░░] 50%
 | Phase 03 P06 | 4min | 2 tasks | 5 files |
 | Phase 03 P07 | 4min | 2 tasks | 5 files |
 | Phase 03 P08 | 45min | 3 tasks | 8 files |
+| Phase 04 P01 | 4min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -138,6 +139,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-08: author approved the DoInstall fix ('A, approved'); AddDefaults keeps every production item referenced until the save
 - [Phase 03]: 03-08: both replays verified on the running production (VERIFIED-PHASE-3=1); hosts left at CallInterval 30, Today 2026-12-11, ReplayUntil 2026-11-26T17:00; the Workbench human-check is still open
 - [Phase 03]: UAT passed 3/3 on 2026-12-03; the author accepted the Workbench board (DETAILS shown as raw JSON with ids); D-17 is covered end to end by BasketRisk.Test.MissingReadingTest, which must run while the replay is not advancing
+- [Phase 04]: 04-01: WR-03 and WR-05 fixed; Exposure.CheckLinks is the one lot to zone link check (soft lots with stock), called by Process.ZoneInputs and to be reused by the Lot API 503; running hosts not restarted (04-03)
 
 ### Pending Todos
 
@@ -148,7 +150,7 @@ None yet.
 - [Phase 1]: Author go-ahead (2026-12-01): code may be written and committed before 2026-12-07, at the author's own risk; revisit if the organizers answer that early coding is not allowed
 - [Phase 6]: Clean-clone bootstrap (`setup.sh` gaps: `external/` ownership, password expiry, dataset remap) is pending the author's community question about how judges run the project
 - [Project]: Contest questions unanswered as of 2026-11-30: bonus list (13 vs 4), own dataset extending CrunchCo's, replay weather accepted, Workbench use, 12-11 as "today", LLM, which version is judged
-- [Phase 3]: 15 code review findings are still open (03-REVIEW-DISPOSITION.md); the verifier flagged WR-01 and WR-03 as priority before the demo or Phase 4, and WR-06 (README check commands) before packaging
+- [Phase 3]: 13 code review findings are still open (03-REVIEW-DISPOSITION.md; WR-03 and WR-05 fixed in 04-01); the verifier flagged WR-01 as priority before the demo or Phase 4, and WR-06 (README check commands) before packaging
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 
@@ -162,6 +164,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T16:57:55.388Z
-Stopped at: Phase 4 context gathered
-Resume file: .planning/phases/04-lot-api/04-CONTEXT.md
+Last session: 2026-12-03T18:13:57.664Z
+Stopped at: Completed 04-01-PLAN.md
+Resume file: None
