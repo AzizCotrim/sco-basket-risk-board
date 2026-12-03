@@ -240,8 +240,10 @@ ClassMethod PeakFields(req As BasketRisk.Issue.Request, json As %DynamicObject)
 }
 
 /// The issueData JSON of an existing issue with the request's peak fields merged in, other keys
-/// untouched. The issue's issueData is parsed as data (never executed); when it is empty or does not
-/// parse, a fresh object with the zone is used. Returns "" when the result would exceed 512 characters.
+/// untouched unless the result would exceed 512 characters: then Fit leaves out store and basket rows,
+/// so a long issueData never keeps an issue from closing (RESEARCH Pitfall 5). The issue's issueData is
+/// parsed as data (never executed); when it is empty or does not parse, a fresh object with the zone is
+/// used. Returns "" only when it cannot be made to fit.
 ClassMethod MergedData(issue As %DynamicObject, req As BasketRisk.Issue.Request) As %String
 {
     set json=""
@@ -261,9 +263,7 @@ ClassMethod MergedData(issue As %DynamicObject, req As BasketRisk.Issue.Request)
         set json.zone=req.ZoneId
     }
     do ..PeakFields(req,json)
-    set data=json.%ToJSON()
-    if $length(data)>512 quit ""
-    quit data
+    quit ..Fit(json)
 }
 
 /// open, raise, lower: create the issue, or update the one that exists (reopening it when it is not open).
