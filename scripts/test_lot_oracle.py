@@ -186,6 +186,218 @@ class Holds(PureCase):
         self.assertEqual(body["lot"]["zoneIssue"], {"zone": "STORAGE", "level": ""})
 
 
+class PackableCase(PureCase):
+    def packable(self, basket, data, holds=None, today=TODAY, window=WINDOW):
+        return self.oracle.packable_result(basket, today, window, holds or {}, data)
+
+    def body(self, basket, data, holds=None):
+        status, body = self.packable(basket, data, holds)
+        self.assertEqual(status, 200, body)
+        return body
+
+    @staticmethod
+    def component(body, item):
+        return [c for c in body["components"] if c["item"] == item][0]
+
+
+class Packable(PackableCase):
+    def basket(self):
+        """PROD900 needs 3 PART002 and 2 PART001; PART002 limits it to 4."""
+        return self.data(product("PROD900", "Basket"), product("PART001", "Canes"), product("PART002", "Cocoa"),
+                         bom("PROD900", "PART002", 3), bom("PROD900", "PART001", 2),
+                         lot("c-2", "PART002", 8, "2027-03-01", "PICKING"),
+                         lot("c-1", "PART002", 5, "2027-02-01", "DOCK"),
+                         lot("c-3", "PART002", 1, "2027-04-01", "DOCK"),
+                         lot("c-old", "PART002", 50, "2026-12-01", "DOCK"),
+                         lot("a-1", "PART001", 9, "2027-02-01", "PICKING"),
+                         lot("a-held", "PART001", 11, "2027-01-15", "DOCK"),
+                         lot("a-soon", "PART001", 6, "2026-12-20", "DOCK"),
+                         lot("a-zero", "PART001", 0, "2027-01-20", "DOCK"))
+
+    def test_the_body_has_the_contract_keys_in_order(self):
+        body = self.body("PROD900", self.basket(), {"DOCK": "critical"})
+        self.assertEqual(list(body), ["basket", "name", "today", "expiryWindowDays", "packable",
+                                      "packableIncludingHeld", "limitingComponents", "summary",
+                                      "components", "heldLots"])
+        self.assertEqual((body["basket"], body["name"], body["today"], body["expiryWindowDays"]),
+                         ("PROD900", "Basket", TODAY, 21))
+        self.assertEqual([c["item"] for c in body["components"]], ["PART001", "PART002"])
+        for c in body["components"]:
+            self.assertEqual(list(c), ["item", "name", "quantityPerBasket", "goodStock", "heldStock",
+                                       "maxBaskets", "usedLots", "excludedLots"])
+
+    def test_good_and_held_stock_maxima_and_packable(self):
+        body = self.body("PROD900", self.basket(), {"DOCK": "critical"})
+        canes, cocoa = self.component(body, "PART001"), self.component(body, "PART002")
+        self.assertEqual((canes["quantityPerBasket"], canes["goodStock"], canes["heldStock"],
+                          canes["maxBaskets"]), (2, 9, 11, 4))
+        # PART002 is not soft: its lots in the holding DOCK are good
+        self.assertEqual((cocoa["quantityPerBasket"], cocoa["goodStock"], cocoa["heldStock"],
+                          cocoa["maxBaskets"]), (3, 14, 0, 4))
+        self.assertEqual((body["packable"], body["packableIncludingHeld"]), (4, 4))
+
+    def test_used_lots_continue_into_the_next_fefo_lot_and_add_up(self):
+        body = self.body("PROD900", self.basket(), {"DOCK": "critical"})
+        cocoa = self.component(body, "PART002")
+        self.assertEqual(cocoa["usedLots"], [
+            {"uid": "c-1", "quantityTaken": 5, "expirationDate": "2027-02-01 10:00:00", "zone": "DOCK"},
+            {"uid": "c-2", "quantityTaken": 7, "expirationDate": "2027-03-01 10:00:00", "zone": "PICKING"}])
+        for c in body["components"]:
+            self.assertEqual(sum(x["quantityTaken"] for x in c["usedLots"]),
+                             body["packable"] * c["quantityPerBasket"])
+
+    def test_excluded_lots_carry_one_reason_each_in_fefo_order(self):
+        body = self.body("PROD900", self.basket(), {"DOCK": "critical"})
+        self.assertEqual(self.component(body, "PART001")["excludedLots"], [
+            {"uid": "a-soon", "quantity": 6, "expirationDate": "2026-12-20 10:00:00", "daysToExpiry": 9,
+             "zone": "DOCK", "reason": "expiringSoon", "zoneIssue": None},
+            {"uid": "a-held", "quantity": 11, "expirationDate": "2027-01-15 10:00:00", "daysToExpiry": 35,
+             "zone": "DOCK", "reason": "humidityIssue", "zoneIssue": {"zone": "DOCK", "level": "critical"}}])
+        self.assertEqual([(x["uid"], x["reason"]) for x in self.component(body, "PART002")["excludedLots"]],
+                         [("c-old", "expired")])
+        self.assertEqual(body["heldLots"], [{"uid": "a-held", "item": "PART001", "quantity": 11,
+                                             "expirationDate": "2027-01-15 10:00:00", "zone": "DOCK",
+                                             "level": "critical"}])
+
+    def test_used_lots_are_empty_everywhere_when_nothing_is_packable(self):
+        data = self.data(bom("PROD900", "PART001", 2), bom("PROD900", "PART002", 1),
+                         product("PART001"), product("PART002"),
+                         lot("a-held", "PART001", 11, "2027-01-15", "DOCK"),
+                         lot("c-1", "PART002", 5, "2027-02-01", "PICKING"))
+        body = self.body("PROD900", data, {"DOCK": "alert"})
+        self.assertEqual((body["packable"], body["packableIncludingHeld"]), (0, 5))
+        self.assertEqual([c["usedLots"] for c in body["components"]], [[], []])
+
+    def test_every_tied_component_limits_sorted_by_item(self):
+        data = self.data(bom("PROD900", "PART007", 1), bom("PROD900", "PART002", 2),
+                         bom("PROD900", "PART008", 1),
+                         lot("c-1", "PART007", 3, "2027-02-01"), lot("b-1", "PART002", 7, "2027-02-01"),
+                         lot("d-1", "PART008", 9, "2027-02-01"))
+        body = self.body("PROD900", data)
+        self.assertEqual((body["packable"], body["limitingComponents"]), (3, ["PART002", "PART007"]))
+
+    def test_a_component_without_any_lot_limits_the_basket_to_zero(self):
+        data = self.data(bom("PROD900", "PART002"), bom("PROD900", "PART007"),
+                         lot("c-1", "PART002", 3, "2027-02-01"))
+        body = self.body("PROD900", data)
+        empty = self.component(body, "PART007")
+        self.assertEqual((empty["name"], empty["goodStock"], empty["heldStock"], empty["maxBaskets"],
+                          empty["usedLots"], empty["excludedLots"]), (None, 0, 0, 0, [], []))
+        self.assertEqual((body["packable"], body["limitingComponents"], body["name"]), (0, ["PART007"], None))
+
+    def test_an_expired_soft_lot_in_a_holding_zone_is_expired_and_never_held(self):
+        data = self.data(bom("PROD900", "PART001"),
+                         lot("a-old", "PART001", 40, "2026-12-01", "DOCK"),
+                         lot("a-good", "PART001", 2, "2027-02-01", "PICKING"))
+        body = self.body("PROD900", data, {"DOCK": "critical"})
+        excluded = self.component(body, "PART001")["excludedLots"]
+        self.assertEqual([(x["uid"], x["reason"], x["zoneIssue"]) for x in excluded],
+                         [("a-old", "expired", None)])
+        self.assertEqual((body["heldLots"], body["packable"], body["packableIncludingHeld"]), ([], 2, 2))
+
+
+class Summary(PackableCase):
+    def test_without_held_lots_there_is_no_release_part(self):
+        data = self.data(bom("PROD900", "PART002"), lot("c-1", "PART002", 3, "2027-02-01"))
+        self.assertEqual(self.body("PROD900", data)["summary"],
+                         "PROD900: 3 packable today, limited by PART002")
+
+    def test_held_zones_are_named_in_order_of_first_appearance(self):
+        data = self.data(bom("PROD900", "PART004"), bom("PROD900", "PART003"),
+                         lot("g-1", "PART003", 5, "2027-01-10", "STORAGE"),
+                         lot("g-2", "PART003", 5, "2027-02-10", "DOCK"),
+                         lot("g-3", "PART003", 5, "2027-03-10", "STORAGE"),
+                         lot("s-1", "PART004", 20, "2027-01-05", "RECEIVING"))
+        body = self.body("PROD900", data, {"DOCK": "critical", "STORAGE": "alert", "RECEIVING": "alert"})
+        self.assertEqual([x["uid"] for x in body["heldLots"]], ["g-1", "g-2", "g-3", "s-1"])
+        self.assertEqual(body["summary"], "PROD900: 0 packable today, limited by PART003, PART004; "
+                                          "15 if lots held in STORAGE/DOCK/RECEIVING are cleared")
+
+    def test_held_lots_that_add_no_basket_are_not_mentioned(self):
+        data = self.data(bom("PROD900", "PART002"), bom("PROD900", "PART001"),
+                         lot("c-1", "PART002", 1, "2027-02-01", "PICKING"),
+                         lot("a-1", "PART001", 5, "2027-02-01", "PICKING"),
+                         lot("a-2", "PART001", 5, "2027-02-01", "DOCK"))
+        body = self.body("PROD900", data, {"DOCK": "alert"})
+        self.assertEqual((body["packable"], body["packableIncludingHeld"], len(body["heldLots"])), (1, 1, 1))
+        self.assertEqual(body["summary"], "PROD900: 1 packable today, limited by PART002")
+
+
+class KnownIds(PackableCase):
+    def sample(self):
+        return self.data(product("PROD900", "Basket"), product("PART001", "Canes"), product("PART009", "Empty"),
+                         product("PART010", "Loose"),
+                         bom("PROD900", "PART001"), bom("PROD900", "PART009"), bom("PROD900", "PART011"),
+                         lot("a-1", "PART001", 5, "2027-02-01", "DOCK"))
+
+    def unknown_item(self, text):
+        self.assertEqual(self.next(text, self.sample()),
+                         (404, {"error": "notFound",
+                                "message": "item is not a basket component with a product record"}))
+
+    def unknown_basket(self, text):
+        self.assertEqual(self.packable(text, self.sample()),
+                         (404, {"error": "notFound", "message": "basket has no bill of materials"}))
+
+    def test_a_component_with_a_product_and_no_lot_answers_no_stock(self):
+        status, body = self.next("PART009", self.sample())
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"item": "PART009", "name": "Empty", "today": TODAY, "expiryWindowDays": 21,
+                                "lot": None, "reason": "noStock", "skipped": []})
+
+    def test_ids_that_are_not_a_component_with_a_product_are_unknown(self):
+        for text in ("PROD900", "PART999", " PART001", "PART010", "PART011", "PART001' OR '1'='1"):
+            with self.subTest(text=text):
+                self.unknown_item(text)
+
+    def test_a_text_longer_than_128_characters_is_unknown(self):
+        self.assertEqual(self.next("PART001".ljust(128), self.sample())[0], 200)
+        self.unknown_item("PART001".ljust(129))
+        self.unknown_basket("PROD900".ljust(129))
+
+    def test_a_missing_or_blank_item_is_a_bad_request(self):
+        for text in (None, "", "   "):
+            with self.subTest(text=text):
+                self.assertEqual(self.next(text, self.sample()),
+                                 (400, {"error": "badRequest", "message": "query parameter item is required"}))
+
+    def test_case_and_trailing_blanks_are_ignored_and_the_stored_id_is_echoed(self):
+        for text in ("part001", "PART001  "):
+            with self.subTest(text=text):
+                status, body = self.next(text, self.sample(), {"DOCK": "alert"})
+                self.assertEqual((status, body["item"], body["lot"]["item"]), (200, "PART001", "PART001"))
+                self.assertEqual(body["lot"]["zoneIssue"], {"zone": "DOCK", "level": "alert"})
+        status, body = self.packable("prod900 ", self.sample(), {"DOCK": "alert"})
+        self.assertEqual((status, body["basket"], body["name"]), (200, "PROD900", "Basket"))
+
+    def test_a_basket_needs_a_bill_of_materials(self):
+        for text in ("PART001", "PROD999", " PROD900", "", "PROD900' OR '1'='1"):
+            with self.subTest(text=text):
+                self.unknown_basket(text)
+
+
+class MissingLink(PackableCase):
+    """D-10: stock of a soft item is never judged without knowing its zone."""
+
+    ERROR = (503, {"error": "linkIncomplete",
+                   "message": "a soft lot with stock has no zone link: run scripts/setup_zones.sh"})
+
+    def sample(self, zone, quantity=5, item="PART003"):
+        return self.data(product("PART002"), bom("PROD900", "PART002"),
+                         lot("c-1", "PART002", 5, "2027-02-01", "DOCK"),
+                         lot("x-1", item, quantity, "2027-02-01", zone))
+
+    def test_an_unlinked_soft_lot_with_stock_fails_both_queries(self):
+        for zone in (None, "NOWHERE"):
+            with self.subTest(zone=zone):
+                self.assertEqual(self.next("PART002", self.sample(zone)), self.ERROR)
+                self.assertEqual(self.packable("PROD900", self.sample(zone)), self.ERROR)
+
+    def test_an_unlinked_empty_or_non_soft_lot_does_not_fail(self):
+        self.assertEqual(self.next("PART002", self.sample(None, quantity=0))[0], 200)
+        self.assertEqual(self.next("PART002", self.sample(None, item="PART008"))[0], 200)
+
+
 class CliCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -198,10 +410,11 @@ class CliCase(unittest.TestCase):
                         lot("u-good", "PART004", 9, "2027-01-01", "STORAGE"),
                         zone_rows()])
 
-    def inputs(self, zone_key_lots=None):
+    def inputs(self, zone_key_lots=None, rows=None):
         """Writes the dump, the humidity key and the zone key; returns the common arguments."""
+        rows = self.rows() if rows is None else rows
         dump = self.tmp / "dump.tsv"
-        dump.write_text("".join("@@" + "\t".join(r) + "\n" for r in self.rows()), encoding="utf-8")
+        dump.write_text("".join("@@" + "\t".join(r) + "\n" for r in rows), encoding="utf-8")
         humidity = self.tmp / "humidity.json"
         final = [{"zone": "STORAGE", "status": "open", "issue_level": "alert"},
                  {"zone": "DOCK", "status": "closed", "issue_level": "alert"}]
@@ -209,7 +422,7 @@ class CliCase(unittest.TestCase):
             {"today": TODAY, "until": "2026-11-26T23:00", "final": []},
             {"today": TODAY, "until": "2026-11-26T17:00", "final": final}]}), encoding="utf-8")
         if zone_key_lots is None:
-            zone_key_lots = [("u-old", "DOCK"), ("u-good", "STORAGE")]
+            zone_key_lots = [(r[1], r[2]) for r in rows if r[0] == "LINK"]
         zone_key = self.tmp / "zone-key.json"
         zone_key.write_text(json.dumps({"lot_zones": {"lots": [
             {"uid": uid, "zone": zone} for uid, zone in zone_key_lots]}}), encoding="utf-8")
@@ -237,6 +450,46 @@ class CommandLine(CliCase):
                          ("A", "next", "PART004", 200))
         self.assertEqual(case["body"]["lot"]["uid"], "u-good")
         self.assertEqual(case["body"]["lot"]["zoneIssue"], {"zone": "STORAGE", "level": "alert"})
+
+    def test_the_key_holds_the_thirteen_cases_of_d27(self):
+        out = self.tmp / "key.json"
+        p = self.run_oracle(self.inputs() + ["--out", str(out)])
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        cases = json.loads(out.read_text(encoding="utf-8"))["cases"]
+        self.assertEqual([(c["n"], c["state"], c["endpoint"], c["arg"], c["today"]) for c in cases], [
+            (1, "A", "next", "PART001", TODAY),
+            (2, "A", "next", "PART004", TODAY),
+            (3, "A", "next", "PART002", TODAY),
+            (4, "A", "next", "PART016", TODAY),
+            (5, "B", "next", "PART002", "2030-01-01"),
+            (6, "any", "next", "PART001' OR '1'='1", TODAY),
+            (7, "any", "next", None, TODAY),
+            (8, "A", "packable", "PROD002", TODAY),
+            (9, "B", "packable", "PROD002", TODAY),
+            (10, "A", "packable", "PROD003", TODAY),
+            (11, "A", "packable", "PROD005", TODAY),
+            (12, "A", "packable", "PROD008", TODAY),
+            (13, "any", "packable", "PROD999", TODAY)])
+        self.assertEqual({c["expiryWindowDays"] for c in cases}, {21})
+        self.assertEqual([c["status"] for c in cases if c["n"] in (6, 7, 13)], [404, 400, 404])
+
+    def test_state_b_cases_have_no_hold_and_the_others_the_state_a_holds(self):
+        rows = flatten([product("PART001"), product("PART004"), bom("PROD002", "PART001"),
+                        bom("PROD900", "PART004"),
+                        lot("u-old", "PART004", 7, "2026-12-01", "DOCK"),
+                        lot("u-good", "PART001", 9, "2031-01-01", "STORAGE"), zone_rows()])
+        out = self.tmp / "key.json"
+        p = self.run_oracle(self.inputs(rows=rows) + ["--out", str(out)])
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        cases = {c["n"]: c for c in json.loads(out.read_text(encoding="utf-8"))["cases"]}
+        self.assertEqual((cases[8]["body"]["packable"], cases[8]["body"]["packableIncludingHeld"]), (0, 9))
+        self.assertEqual((cases[9]["body"]["packable"], cases[9]["body"]["heldLots"]), (9, []))
+
+    def test_an_unlinked_soft_lot_with_stock_stops_the_key(self):
+        rows = self.rows() + flatten([lot("u-nowhere", "PART001", 3, "2027-02-01", None)])
+        p = self.run_oracle(self.inputs(rows=rows) + ["--out", str(self.tmp / "key.json")])
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("u-nowhere", p.stderr)
 
     def test_a_link_that_differs_from_the_zone_key_stops_and_names_the_lot(self):
         args = self.inputs(zone_key_lots=[("u-old", "DOCK"), ("u-good", "PICKING")])

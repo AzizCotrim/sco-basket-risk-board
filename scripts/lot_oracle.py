@@ -14,10 +14,23 @@ Rules (04-CONTEXT):
         SOFTPRODUCTS of BasketRisk.Humidity.Exposure
   D-08  next does not skip a held lot: it returns it with zoneIssue
   D-09  zoneIssue is set only for soft items
+  D-10  a soft lot with stock and no zone link answers 503; stock is never judged without its zone
+  D-11  packable: good stock is taken across several lots in FEFO order
+  D-12  per component: quantity per basket, good stock, maximum baskets, used and excluded lots;
+        limitingComponents lists every component tied at the minimum
+  D-13  every excluded lot with stock has one reason: expired, expiringSoon or humidityIssue
+  D-14  each basket is computed alone against all good stock
+  D-15  packableIncludingHeld also counts the lots held only by humidity, which heldLots lists
+  D-16  summary is one English sentence
   D-17  next returns the lot with days to expiry, zone and zoneIssue, and the skipped lots
+  D-18  a known item without a good lot answers 200 with lot null, a reason and the skipped lots
+  D-19  400 without an item; 404 for an unknown item or a basket without bill of materials
   D-26  state A holds come from the humidity answer key, run today 2026-12-11 until
         2026-11-26T17:00, final entries; state B has no hold
+  D-27  the 13 approved queries (CASES)
   D-35  a zone holds when its issue exists with any status other than closed, an empty one included
+  D-36  usedLots are only the lots consumed by the packable baskets, none when packable is 0
+  D-37  a known item is a bill of materials component with a product record
 
 The response contract (key names, order and error bodies) is fixed in
 .planning/phases/04-lot-api/04-04-PLAN.md, <interfaces>. Every lot link in the dump must equal
@@ -64,10 +77,26 @@ STATE_A_UNTIL = "2026-11-26T17:00"
 
 BAD_ITEM = (400, "badRequest", "query parameter item is required")
 UNKNOWN_ITEM = (404, "notFound", "item is not a basket component with a product record")
+UNKNOWN_BASKET = (404, "notFound", "basket has no bill of materials")
+LINK_INCOMPLETE = (503, "linkIncomplete", "a soft lot with stock has no zone link: run scripts/setup_zones.sh")
+# A longer item or basket id is unknown before any lookup.
+MAX_ID_LENGTH = 128
 
-# The queries of the key: (n, state, endpoint, argument, own today or None for --today).
+# The queries of the key (D-27): (n, state, endpoint, argument, own today or None for --today).
 CASES = [
+    (1, "A", "next", "PART001", None),
     (2, "A", "next", "PART004", None),
+    (3, "A", "next", "PART002", None),
+    (4, "A", "next", "PART016", None),
+    (5, "B", "next", "PART002", "2030-01-01"),
+    (6, "any", "next", "PART001' OR '1'='1", None),
+    (7, "any", "next", None, None),
+    (8, "A", "packable", "PROD002", None),
+    (9, "B", "packable", "PROD002", None),
+    (10, "A", "packable", "PROD003", None),
+    (11, "A", "packable", "PROD005", None),
+    (12, "A", "packable", "PROD008", None),
+    (13, "any", "packable", "PROD999", None),
 ]
 
 
@@ -159,6 +188,11 @@ def unique(pairs, what):
     return table
 
 
+def sql_key(text):
+    """How SQL equality compares stored text: case and trailing blanks ignored, leading blanks kept."""
+    return text.rstrip(" ").upper()
+
+
 def make_data(rows, soft):
     """The dump rows as the lookups the rules need."""
     lots = unique(((uid, {"uid": uid, "item": item, "quantity": number(quantity, "lot %s quantity" % uid),
@@ -172,7 +206,7 @@ def make_data(rows, soft):
                  % (basket, item, quantity))
     return {
         "lots": list(lots.values()),
-        "products": unique(((uid, name) for uid, name in rows["PRODUCT"]), "product"),
+        "products": unique(((sql_key(uid), name) for uid, name in rows["PRODUCT"]), "product"),
         "bom": [(basket, item, quantity) for (basket, item), quantity in bom.items()],
         "links": unique(((lot, zone) for lot, zone in rows["LINK"]), "lot link of"),
         "zones": {uid for uid, in rows["ZONE"]},
@@ -199,16 +233,37 @@ def holds_from(final):
 
 def item_lots(item, data):
     """The lots of an item with quantity above 0 (D-02), in FEFO order (D-03)."""
-    return sorted((x for x in data["lots"] if x["item"] == item and x["quantity"] > 0),
+    return sorted((x for x in data["lots"] if sql_key(x["item"]) == sql_key(item) and x["quantity"] > 0),
                   key=lambda x: (x["expires"], x["uid"]))
+
+
+def find_id(text, stored):
+    """The stored id equal to the text as SQL compares them, or None."""
+    if len(text) > MAX_ID_LENGTH:
+        return None
+    return next((x for x in stored if sql_key(x) == sql_key(text)), None)
 
 
 def resolve_item(text, data):
     """The stored id of a known item, a bill of materials component with a product record (D-37)."""
-    for _, item, _ in data["bom"]:
-        if item == text and item in data["products"]:
-            return item
-    return None
+    return find_id(text, (item for _, item, _ in data["bom"] if sql_key(item) in data["products"]))
+
+
+def resolve_basket(text, data):
+    """The stored id of a basket, a product with at least one bill of materials row (D-19)."""
+    return find_id(text, (basket for basket, _, _ in data["bom"]))
+
+
+def product_name(uid, data):
+    return data["products"].get(sql_key(uid)) or None
+
+
+def unlinked_soft_lots(data):
+    """Soft lots with stock that no link places in a known zone (D-10), whatever the query asks."""
+    soft = {sql_key(x) for x in data["soft"]}
+    return sorted(x["uid"] for x in data["lots"]
+                  if sql_key(x["item"]) in soft and x["quantity"] > 0
+                  and data["links"].get(x["uid"]) not in data["zones"])
 
 
 def error(problem):
@@ -223,7 +278,9 @@ def next_result(item_text, today, window, holds, data):
     item = resolve_item(item_text, data)
     if item is None:
         return error(UNKNOWN_ITEM)
-    name = data["products"][item] or None
+    if unlinked_soft_lots(data):
+        return error(LINK_INCOMPLETE)
+    name = product_name(item, data)
     lots = item_lots(item, data)
     chosen, skipped = None, []
     for x in lots:
@@ -240,6 +297,69 @@ def next_result(item_text, today, window, holds, data):
     none_reason = "noGoodLot" if lots else "noStock"
     return 200, {"item": item, "name": name, "today": today, "expiryWindowDays": window, "lot": chosen,
                  "reason": None if chosen else none_reason, "skipped": skipped}
+
+
+def component_result(item, per_basket, today, window, holds, data):
+    """One component of a basket before the basket count is known, with its good lots in FEFO order."""
+    good, excluded = [], []
+    for x in item_lots(item, data):
+        reason, days = classify(x["expires"], today, window)
+        zone = data["links"].get(x["uid"])
+        if reason == "good" and item in data["soft"] and zone in holds:
+            reason = "humidityIssue"
+        if reason == "good":
+            good.append((x, zone))
+        else:
+            excluded.append({"uid": x["uid"], "quantity": x["quantity"], "expirationDate": x["expires"],
+                             "daysToExpiry": days, "zone": zone, "reason": reason,
+                             "zoneIssue": {"zone": zone, "level": holds[zone]}
+                             if reason == "humidityIssue" else None})
+    good_stock = sum(x["quantity"] for x, _ in good)
+    held_stock = sum(x["quantity"] for x in excluded if x["reason"] == "humidityIssue")
+    body = {"item": item, "name": product_name(item, data), "quantityPerBasket": per_basket,
+            "goodStock": good_stock, "heldStock": held_stock, "maxBaskets": int(good_stock // per_basket),
+            "usedLots": [], "excludedLots": excluded}
+    return body, good
+
+
+def take(good, needed):
+    """The good lots consumed, in FEFO order, to reach the needed quantity; the last one partly."""
+    used = []
+    for x, zone in good:
+        if needed <= 0:
+            break
+        taken = min(x["quantity"], needed)
+        used.append({"uid": x["uid"], "quantityTaken": taken, "expirationDate": x["expires"], "zone": zone})
+        needed -= taken
+    return used
+
+
+def packable_result(basket_text, today, window, holds, data):
+    """(status, body) of GET /baskets/{id}/packable for one basket."""
+    basket = None if basket_text is None else resolve_basket(basket_text, data)
+    if basket is None:
+        return error(UNKNOWN_BASKET)
+    if unlinked_soft_lots(data):
+        return error(LINK_INCOMPLETE)
+    wanted = sorted((item, quantity) for parent, item, quantity in data["bom"] if parent == basket)
+    parts = [component_result(item, quantity, today, window, holds, data) for item, quantity in wanted]
+    components = [body for body, _ in parts]
+    packable = min(c["maxBaskets"] for c in components)
+    with_held = min(int((c["goodStock"] + c["heldStock"]) // c["quantityPerBasket"]) for c in components)
+    for body, good in parts:
+        body["usedLots"] = take(good, packable * body["quantityPerBasket"])
+    limiting = [c["item"] for c in components if c["maxBaskets"] == packable]
+    held = [{"uid": x["uid"], "item": c["item"], "quantity": x["quantity"],
+             "expirationDate": x["expirationDate"], "zone": x["zone"], "level": x["zoneIssue"]["level"]}
+            for c in components for x in c["excludedLots"] if x["reason"] == "humidityIssue"]
+    summary = "%s: %d packable today, limited by %s" % (basket, packable, ", ".join(limiting))
+    if with_held > packable:
+        zones = list(dict.fromkeys(x["zone"] for x in held))
+        summary += "; %d if lots held in %s are cleared" % (with_held, "/".join(zones))
+    return 200, {"basket": basket, "name": product_name(basket, data), "today": today,
+                 "expiryWindowDays": window, "packable": packable, "packableIncludingHeld": with_held,
+                 "limitingComponents": limiting, "summary": summary, "components": components,
+                 "heldLots": held}
 
 
 def read_json(path):
@@ -275,6 +395,8 @@ def build(a):
     check_links(rows, a.zone_key)
     soft = load_module("zone_oracle").read_soft_items(a.exposure)
     data = make_data(rows, soft)
+    if unlinked_soft_lots(data):
+        stop("soft lots with stock without a zone link: %s" % ", ".join(unlinked_soft_lots(data)))
     try:
         datetime.date.fromisoformat(a.today)
     except ValueError:
@@ -282,11 +404,12 @@ def build(a):
     if a.window_days < 1:
         stop("--window-days %d is not a positive number of days" % a.window_days)
     holds = {"A": state_a_holds(a.humidity_key), "B": {}}
+    queries = {"next": next_result, "packable": packable_result}
     cases = []
     for n, state, endpoint, arg, own_today in CASES:
         today = own_today or a.today
         # D-27: a case of state "any" is asked over REST on the running board, which is state A.
-        status, body = next_result(arg, today, a.window_days, holds["B" if state == "B" else "A"], data)
+        status, body = queries[endpoint](arg, today, a.window_days, holds["B" if state == "B" else "A"], data)
         cases.append({"n": n, "state": state, "endpoint": endpoint, "arg": arg, "today": today,
                       "expiryWindowDays": a.window_days, "status": status, "body": body})
     return {
@@ -308,6 +431,21 @@ def build(a):
         },
         "cases": cases,
     }
+
+
+def figure(case):
+    """The headline figure of a case, for the console."""
+    body = case["body"]
+    if case["status"] != 200:
+        return body["message"]
+    if case["endpoint"] == "packable":
+        return body["summary"]
+    lot = body["lot"]
+    if lot is None:
+        return "lot null, %s, %d skipped" % (body["reason"], len(body["skipped"]))
+    return "lot %s %s qty %s days %d %s%s, %d skipped" % (
+        lot["uid"][:8], lot["expirationDate"][:10], lot["quantity"], lot["daysToExpiry"], lot["zone"],
+        " held " + lot["zoneIssue"]["level"] if lot["zoneIssue"] else "", len(body["skipped"]))
 
 
 def main(argv):
@@ -334,8 +472,8 @@ def main(argv):
     print("state A holds %s" % (" ".join("%s=%s" % kv for kv in sorted(key["states"]["A"]["holds"].items()))
                                 or "none"))
     for c in key["cases"]:
-        print("case=%d state=%s endpoint=%s arg=%r today=%s status=%d"
-              % (c["n"], c["state"], c["endpoint"], c["arg"], c["today"], c["status"]))
+        print("case=%d state=%s endpoint=%s arg=%r today=%s status=%d: %s"
+              % (c["n"], c["state"], c["endpoint"], c["arg"], c["today"], c["status"], figure(c)))
 
     if a.out:
         with open(a.out, "w", encoding="utf-8") as fh:
