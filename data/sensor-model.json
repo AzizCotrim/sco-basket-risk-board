@@ -1,6 +1,6 @@
 {
  "amplitude_per_factor_c": 2.5,
- "warmest_hour_utc": null,
+ "warmest_hour_utc": 23,
  "first_hour": "2026-11-20T00:00",
  "last_hour": "2026-12-11T23:00",
  "source": "Synthetic sensor model. Amplitude and window: 03-CONTEXT D-08 and D-09. Warmest hour: author decision recorded in .planning/phases/03-zones-and-impact/03-NOTES.md"

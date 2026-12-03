@@ -3,9 +3,10 @@
 
 Checks determinism, the row count, the hour alignment with the replay weather, the daily cycle
 around the zone temperature, the two-decimal rounding, that the zones are read from the zones file
-and that the generator refuses to run without a warmest hour. The cycle phase is passed
-explicitly, so these tests do not depend on the hour recorded in the model file. The sibling
-script is loaded by file path, so it runs under isolated mode with no package import.
+and that the generator refuses to run without a warmest hour. Most tests pass the cycle phase
+explicitly; one checks that the model file records a warmest hour and that a run with no override
+uses it, without pinning its value. The sibling script is loaded by file path, so it runs under
+isolated mode with no package import.
 
 Usage:
     python3 -I -m unittest discover -s scripts -p 'test_sensor_readings.py' -v
@@ -122,6 +123,23 @@ class GeneratorTest(unittest.TestCase):
                         self.assertLessEqual(abs(sum(temps.values()) / 24 - base), 0.01)
                         self.assertEqual(temps[warmest], max(temps.values()))
                         self.assertLessEqual(abs(temps[warmest] - peak), 0.01)
+
+    def test_recorded_warmest_hour_drives_a_run_without_override(self):
+        warmest = json.loads(MODEL.read_text(encoding="utf-8"))["warmest_hour_utc"]
+        self.assertIs(type(warmest), int)
+        self.assertIn(warmest, range(24))
+        out = self.tmp / "recorded.csv"
+        done = self.run_generator("--out", out)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        data = read_rows(out)[1:]
+        self.assertEqual(len(data), ROWS)
+        days = {}
+        for zid, hour, temp in data:
+            days.setdefault((zid, hour[:10]), {})[int(hour[11:13])] = float(temp)
+        self.assertEqual(len(days), len(read_zones()) * HOURS // 24)
+        for key, temps in days.items():
+            with self.subTest(zone=key[0], day=key[1]):
+                self.assertEqual(temps[warmest], max(temps.values()))
 
     def test_refuses_to_run_without_a_warmest_hour(self):
         out = self.tmp / "none.csv"
