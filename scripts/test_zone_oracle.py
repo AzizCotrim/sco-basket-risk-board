@@ -182,6 +182,15 @@ class OrderRule(OracleCase):
         self.assertEqual(storage["stores"], [{"id": "CUST002", "orders": 1, "earliest": "2026-11-01"},
                                              {"id": "CUST001", "orders": 1, "earliest": "2026-12-17"}])
 
+    def test_status_is_compared_like_sql_without_case(self):
+        # The stored values are "Open" and "PartialShip"; SQL's default collation ignores case.
+        rows = self.base() + [
+            order("o-open", "CUST001", "Open", day("2026-12-12")),
+            order("o-part", "CUST002", "PartialShip", day("2026-12-12")),
+            line("o-open", "PROD001"), line("o-part", "PROD001"),
+        ]
+        self.assertEqual(self.zone(self.key(rows), "STORAGE")["order_uids"], ["o-open"])
+
     def test_an_order_with_two_affected_baskets_counts_once_in_the_total(self):
         rows = self.base() + [
             order("o-both", "CUST001", "OPEN", day("2026-12-14")),

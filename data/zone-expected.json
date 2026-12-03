@@ -1,0 +1,1397 @@
+{
+ "generated_by": "scripts/zone_oracle.py",
+ "dump": {
+  "LOT": 120,
+  "BOM": 39,
+  "ORDER": 3620,
+  "LINE": 7161
+ },
+ "soft_items": [
+  "PART001",
+  "PART003",
+  "PART004",
+  "PART005",
+  "PART006"
+ ],
+ "inputs": {
+  "zones": "data/zones.csv",
+  "item_zones": "data/item-zones.csv"
+ },
+ "lot_zones": {
+  "counts": {
+   "DOCK": 15,
+   "RECEIVING": 45,
+   "STORAGE": 30,
+   "PICKING": 30
+  },
+  "lots": [
+   {
+    "uid": "179458b8-4e8d-4c9a-9d5d-e45fe68c8012",
+    "item": "PART001",
+    "rank": 1,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 10,
+    "expires": "2028-01-14 14:42:00"
+   },
+   {
+    "uid": "fcfaf48c-bf46-4329-b07e-d81b3103e5c4",
+    "item": "PART001",
+    "rank": 2,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 10,
+    "expires": "2028-02-10 17:56:00"
+   },
+   {
+    "uid": "f87343b0-d275-4770-9254-e51b2d37b67b",
+    "item": "PART001",
+    "rank": 3,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 10,
+    "expires": "2028-04-13 13:05:00"
+   },
+   {
+    "uid": "6a92ae54-33e3-4b81-ba6e-a369ce53ad45",
+    "item": "PART001",
+    "rank": 4,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 10,
+    "expires": "2028-05-14 18:46:00"
+   },
+   {
+    "uid": "3a96c0df-e41a-4aa3-a82c-c1aac5ea5f48",
+    "item": "PART001",
+    "rank": 5,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 0,
+    "expires": "2028-08-23 11:09:00"
+   },
+   {
+    "uid": "2eaa29e3-3bac-496d-8618-6c12fa142a63",
+    "item": "PART001",
+    "rank": 6,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 10,
+    "expires": "2028-10-07 11:52:00"
+   },
+   {
+    "uid": "3a3ffe64-bb8d-4073-a27e-b5260a7df5ce",
+    "item": "PART001",
+    "rank": 7,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 10,
+    "expires": "2028-11-06 13:16:00"
+   },
+   {
+    "uid": "94ea57b8-c0b9-432c-bfbf-e45e708efe9a",
+    "item": "PART001",
+    "rank": 8,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 10,
+    "expires": "2028-12-05 11:13:00"
+   },
+   {
+    "uid": "b271d9a8-01cf-4d66-9bd3-0adbbcc15ae0",
+    "item": "PART002",
+    "rank": 1,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 2239,
+    "expires": "2026-12-15 08:54:00"
+   },
+   {
+    "uid": "aa0ef143-55cf-4cc0-9ff9-34636c87420a",
+    "item": "PART002",
+    "rank": 2,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 480,
+    "expires": "2026-12-17 14:22:00"
+   },
+   {
+    "uid": "6af9dd79-b896-4e12-8301-c935b6b131c2",
+    "item": "PART002",
+    "rank": 3,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 1170,
+    "expires": "2026-12-30 11:44:00"
+   },
+   {
+    "uid": "1c9129bd-4003-4e36-a232-46e49e7400e1",
+    "item": "PART002",
+    "rank": 4,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 1560,
+    "expires": "2027-01-02 16:48:00"
+   },
+   {
+    "uid": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+    "item": "PART002",
+    "rank": 5,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 880,
+    "expires": "2027-01-09 13:24:00"
+   },
+   {
+    "uid": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+    "item": "PART002",
+    "rank": 6,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 1530,
+    "expires": "2027-01-27 09:56:00"
+   },
+   {
+    "uid": "d9abe5f0-6cc5-4c2d-afac-3991f6893ea7",
+    "item": "PART003",
+    "rank": 1,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 1690,
+    "expires": "2026-12-14 11:53:00"
+   },
+   {
+    "uid": "b4c03ccd-0a2f-438b-a705-6af6affe96d9",
+    "item": "PART003",
+    "rank": 2,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 3570,
+    "expires": "2026-12-16 17:11:00"
+   },
+   {
+    "uid": "6e74476b-571d-4c1e-80ab-bf16ab94242b",
+    "item": "PART003",
+    "rank": 3,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 3910,
+    "expires": "2026-12-19 15:05:00"
+   },
+   {
+    "uid": "617fcb27-461d-4501-8e32-82b72ba26f21",
+    "item": "PART003",
+    "rank": 4,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 6164,
+    "expires": "2026-12-24 15:30:00"
+   },
+   {
+    "uid": "d61bd1d9-3f64-48e8-8843-749a94ad4cf9",
+    "item": "PART003",
+    "rank": 5,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 3560,
+    "expires": "2026-12-27 07:49:00"
+   },
+   {
+    "uid": "111f92ef-a269-4ef6-8e60-475015b0d418",
+    "item": "PART003",
+    "rank": 6,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 2960,
+    "expires": "2027-01-11 14:26:00"
+   },
+   {
+    "uid": "600db225-9dc2-4254-9517-b240f2a11b5e",
+    "item": "PART003",
+    "rank": 7,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 2960,
+    "expires": "2027-01-18 09:05:00"
+   },
+   {
+    "uid": "a4e1dd1d-1ca0-4ee4-a5bd-e6121d9bb6ed",
+    "item": "PART003",
+    "rank": 8,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 3480,
+    "expires": "2027-01-19 14:05:00"
+   },
+   {
+    "uid": "dfed08d5-0030-47df-8786-98d6baad9e6b",
+    "item": "PART004",
+    "rank": 1,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 320,
+    "expires": "2026-11-30 13:01:00"
+   },
+   {
+    "uid": "79a7fc07-8c2b-4077-966e-62aa595adb0b",
+    "item": "PART004",
+    "rank": 2,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 30,
+    "expires": "2026-12-15 12:27:00"
+   },
+   {
+    "uid": "aaa39af4-e716-4e5a-a25f-afe48f412ea7",
+    "item": "PART004",
+    "rank": 3,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 30,
+    "expires": "2026-12-20 11:49:00"
+   },
+   {
+    "uid": "efcbef4a-6fc6-46fc-babc-2ad17dda4c44",
+    "item": "PART004",
+    "rank": 4,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 30,
+    "expires": "2026-12-24 06:56:00"
+   },
+   {
+    "uid": "d205327a-20e4-4eb7-a7a7-1fb601614e7a",
+    "item": "PART004",
+    "rank": 5,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 70,
+    "expires": "2027-01-01 11:05:00"
+   },
+   {
+    "uid": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+    "item": "PART004",
+    "rank": 6,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 93,
+    "expires": "2027-01-04 16:46:00"
+   },
+   {
+    "uid": "258f96f8-0007-4008-9ec4-00623a2778ea",
+    "item": "PART004",
+    "rank": 7,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 50,
+    "expires": "2027-01-14 13:52:00"
+   },
+   {
+    "uid": "2ab86b85-ed69-4148-91e5-8062711331f0",
+    "item": "PART004",
+    "rank": 8,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 60,
+    "expires": "2027-01-24 13:49:00"
+   },
+   {
+    "uid": "dc6f93ce-da61-45e7-badb-731c83143546",
+    "item": "PART004",
+    "rank": 9,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 30,
+    "expires": "2027-01-27 09:15:00"
+   },
+   {
+    "uid": "12f442c5-fa84-4a33-afa6-1f2d7e4aca76",
+    "item": "PART005",
+    "rank": 1,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 170,
+    "expires": "2026-12-20 14:51:00"
+   },
+   {
+    "uid": "ac487060-81b5-4e2c-813f-4ff3fc3dac7c",
+    "item": "PART005",
+    "rank": 2,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 110,
+    "expires": "2026-12-24 10:00:00"
+   },
+   {
+    "uid": "e69bcf01-c321-4b5d-89d9-87aad3b5dbab",
+    "item": "PART005",
+    "rank": 3,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 300,
+    "expires": "2026-12-25 09:05:00"
+   },
+   {
+    "uid": "219f15f8-b9b4-454e-a415-a8ce41812326",
+    "item": "PART005",
+    "rank": 4,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 536,
+    "expires": "2026-12-30 06:30:00"
+   },
+   {
+    "uid": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+    "item": "PART005",
+    "rank": 5,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 210,
+    "expires": "2027-01-09 08:13:00"
+   },
+   {
+    "uid": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+    "item": "PART005",
+    "rank": 6,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 110,
+    "expires": "2027-01-16 17:30:00"
+   },
+   {
+    "uid": "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+    "item": "PART005",
+    "rank": 7,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 160,
+    "expires": "2027-01-19 12:59:00"
+   },
+   {
+    "uid": "372c1c4a-8e8c-4073-8847-c591e4355023",
+    "item": "PART006",
+    "rank": 1,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 780,
+    "expires": "2026-12-19 14:02:00"
+   },
+   {
+    "uid": "91befc82-0db9-4f84-9598-06d004377434",
+    "item": "PART006",
+    "rank": 2,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 920,
+    "expires": "2026-12-24 10:38:00"
+   },
+   {
+    "uid": "6f26d1d3-4d7d-4430-ba80-458ca83ffc97",
+    "item": "PART006",
+    "rank": 3,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 1149,
+    "expires": "2026-12-30 11:31:00"
+   },
+   {
+    "uid": "ff7cdb7c-2da2-42eb-978b-c5a4f0ccee74",
+    "item": "PART006",
+    "rank": 4,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 250,
+    "expires": "2027-01-10 12:46:00"
+   },
+   {
+    "uid": "4a296906-5ded-4741-a11e-22ee9936ac39",
+    "item": "PART006",
+    "rank": 5,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 790,
+    "expires": "2027-01-10 12:48:00"
+   },
+   {
+    "uid": "37cc8de1-a77f-4486-a07b-b07cfdb335d2",
+    "item": "PART006",
+    "rank": 6,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 670,
+    "expires": "2027-01-11 13:32:00"
+   },
+   {
+    "uid": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+    "item": "PART006",
+    "rank": 7,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 480,
+    "expires": "2027-01-14 14:57:00"
+   },
+   {
+    "uid": "57d05cfa-dbde-4d08-aaf6-8fb4a60af4c7",
+    "item": "PART006",
+    "rank": 8,
+    "zone": "DOCK",
+    "placement": "overflow",
+    "quantity": 480,
+    "expires": "2027-01-28 13:03:00"
+   },
+   {
+    "uid": "66e22b76-1e59-46c1-be83-8b60328491aa",
+    "item": "PART007",
+    "rank": 1,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 340,
+    "expires": "2026-11-24 14:57:00"
+   },
+   {
+    "uid": "9612fc25-401d-498f-b75f-c62dbed51d5f",
+    "item": "PART007",
+    "rank": 2,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 1260,
+    "expires": "2026-12-21 10:12:00"
+   },
+   {
+    "uid": "7f939b4c-7e62-456d-ab81-94b1ffde2dbd",
+    "item": "PART007",
+    "rank": 3,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 1620,
+    "expires": "2026-12-25 13:02:00"
+   },
+   {
+    "uid": "9127f772-062b-4f2c-a565-ae0f5d76edcf",
+    "item": "PART007",
+    "rank": 4,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 2900,
+    "expires": "2027-01-01 13:11:00"
+   },
+   {
+    "uid": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+    "item": "PART007",
+    "rank": 5,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 1880,
+    "expires": "2027-01-11 11:01:00"
+   },
+   {
+    "uid": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+    "item": "PART007",
+    "rank": 6,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 2090,
+    "expires": "2027-01-19 07:58:00"
+   },
+   {
+    "uid": "7af6f84a-a0a6-4c25-8b20-e31348facf31",
+    "item": "PART007",
+    "rank": 7,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 4608,
+    "expires": "2027-01-24 08:46:00"
+   },
+   {
+    "uid": "0ddf999a-6f2f-4101-8ae9-e4890186a216",
+    "item": "PART007",
+    "rank": 8,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 2990,
+    "expires": "2027-01-27 12:29:00"
+   },
+   {
+    "uid": "58cc1392-b482-4d1d-bb7c-0c4394c3bc79",
+    "item": "PART008",
+    "rank": 1,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 350,
+    "expires": "2026-12-09 06:03:00"
+   },
+   {
+    "uid": "9047ff54-6e7c-4f99-be67-ebf81e765573",
+    "item": "PART008",
+    "rank": 2,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 40,
+    "expires": "2026-12-20 06:19:00"
+   },
+   {
+    "uid": "78539c80-7427-4b78-890f-603a3026f17e",
+    "item": "PART008",
+    "rank": 3,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 100,
+    "expires": "2026-12-21 10:40:00"
+   },
+   {
+    "uid": "11d03c9b-6b43-4bb8-a9fb-47d44b40880c",
+    "item": "PART008",
+    "rank": 4,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 100,
+    "expires": "2026-12-24 13:53:00"
+   },
+   {
+    "uid": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+    "item": "PART008",
+    "rank": 5,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 60,
+    "expires": "2027-01-11 09:28:00"
+   },
+   {
+    "uid": "c89ee14d-4507-47fd-809b-7253c7714273",
+    "item": "PART008",
+    "rank": 6,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 60,
+    "expires": "2027-01-14 07:28:00"
+   },
+   {
+    "uid": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+    "item": "PART008",
+    "rank": 7,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 130,
+    "expires": "2027-01-23 14:27:00"
+   },
+   {
+    "uid": "bf128dea-1cfb-48a7-8823-7ca1196bc432",
+    "item": "PART008",
+    "rank": 8,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 60,
+    "expires": "2027-01-25 06:13:00"
+   },
+   {
+    "uid": "88623fa1-d8ac-4f94-815c-a2b7a48d5b2b",
+    "item": "PART008",
+    "rank": 9,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 70,
+    "expires": "2027-01-29 15:42:00"
+   },
+   {
+    "uid": "4bea335e-fbc7-4961-906f-ada1b31ca591",
+    "item": "PART009",
+    "rank": 1,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 710,
+    "expires": "2026-12-14 15:40:00"
+   },
+   {
+    "uid": "5cc8336b-c63e-4ee7-a835-402494662d5b",
+    "item": "PART009",
+    "rank": 2,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 730,
+    "expires": "2026-12-15 10:12:00"
+   },
+   {
+    "uid": "ac8dd60e-20c5-4f16-ab88-2d065a8e9d97",
+    "item": "PART009",
+    "rank": 3,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 1170,
+    "expires": "2026-12-23 08:51:00"
+   },
+   {
+    "uid": "c9931443-42d0-4ca0-8f71-3559bae06872",
+    "item": "PART009",
+    "rank": 4,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 480,
+    "expires": "2026-12-28 08:30:00"
+   },
+   {
+    "uid": "091494d5-886c-4bf4-8871-bca5096200f8",
+    "item": "PART009",
+    "rank": 5,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 670,
+    "expires": "2026-12-29 07:55:00"
+   },
+   {
+    "uid": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+    "item": "PART009",
+    "rank": 6,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 300,
+    "expires": "2027-01-24 11:05:00"
+   },
+   {
+    "uid": "067e61ca-d306-465a-ba18-d45c2327c17a",
+    "item": "PART009",
+    "rank": 7,
+    "zone": "PICKING",
+    "placement": "normal",
+    "quantity": 1462,
+    "expires": "2027-01-26 14:40:00"
+   },
+   {
+    "uid": "a57fa712-6efe-44ee-8478-ef4e90124053",
+    "item": "PART010",
+    "rank": 1,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 410,
+    "expires": "2026-12-12 12:47:00"
+   },
+   {
+    "uid": "03e8cb54-41fb-44b2-ab0d-889da81de0ee",
+    "item": "PART010",
+    "rank": 2,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 920,
+    "expires": "2026-12-20 06:34:00"
+   },
+   {
+    "uid": "798109d2-c945-4a27-8eea-3447bd83a53c",
+    "item": "PART010",
+    "rank": 3,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1370,
+    "expires": "2026-12-21 11:56:00"
+   },
+   {
+    "uid": "6742eed0-28ce-41d8-9e13-4f691b079fe2",
+    "item": "PART010",
+    "rank": 4,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1804,
+    "expires": "2027-01-03 11:24:00"
+   },
+   {
+    "uid": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+    "item": "PART010",
+    "rank": 5,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 380,
+    "expires": "2027-01-21 07:44:00"
+   },
+   {
+    "uid": "9a8d0e06-ea11-4ead-82c8-16b63c7befb0",
+    "item": "PART010",
+    "rank": 6,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 750,
+    "expires": "2027-01-24 06:35:00"
+   },
+   {
+    "uid": "04eed56e-0e33-4aa9-bd47-4cc52f112c60",
+    "item": "PART011",
+    "rank": 1,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 240,
+    "expires": "2026-12-14 12:06:00"
+   },
+   {
+    "uid": "f513cf3c-7caf-49ca-8d4e-e3014ebcacee",
+    "item": "PART011",
+    "rank": 2,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 500,
+    "expires": "2026-12-18 18:35:00"
+   },
+   {
+    "uid": "9a647667-7e04-4418-9eb0-6eacf0be926c",
+    "item": "PART011",
+    "rank": 3,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 250,
+    "expires": "2026-12-19 07:23:00"
+   },
+   {
+    "uid": "ac782548-74a1-4cab-b3b1-65c394432361",
+    "item": "PART011",
+    "rank": 4,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 669,
+    "expires": "2026-12-20 14:00:00"
+   },
+   {
+    "uid": "d087019c-c6c4-44d6-816a-ec3ab223000a",
+    "item": "PART011",
+    "rank": 5,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 410,
+    "expires": "2027-01-01 08:47:00"
+   },
+   {
+    "uid": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+    "item": "PART011",
+    "rank": 6,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 190,
+    "expires": "2027-01-06 09:51:00"
+   },
+   {
+    "uid": "0a483934-961c-4dfd-8c10-97dde6741349",
+    "item": "PART011",
+    "rank": 7,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 510,
+    "expires": "2027-01-11 09:31:00"
+   },
+   {
+    "uid": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+    "item": "PART011",
+    "rank": 8,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 160,
+    "expires": "2027-01-18 14:17:00"
+   },
+   {
+    "uid": "5f3a8f3d-4b61-4061-89aa-14f6debeba6b",
+    "item": "PART012",
+    "rank": 1,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1080,
+    "expires": "2026-12-17 18:20:00"
+   },
+   {
+    "uid": "071a5339-acf0-4a8d-a46a-041678684f96",
+    "item": "PART012",
+    "rank": 2,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 690,
+    "expires": "2026-12-18 08:54:00"
+   },
+   {
+    "uid": "9f11feae-5fa5-4333-9b6c-d062d507f7c7",
+    "item": "PART012",
+    "rank": 3,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1060,
+    "expires": "2026-12-19 18:23:00"
+   },
+   {
+    "uid": "cd93a7ec-1e7f-43c8-846a-72e93c37582c",
+    "item": "PART012",
+    "rank": 4,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1020,
+    "expires": "2026-12-23 18:48:00"
+   },
+   {
+    "uid": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+    "item": "PART012",
+    "rank": 5,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 810,
+    "expires": "2027-01-05 09:44:00"
+   },
+   {
+    "uid": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+    "item": "PART012",
+    "rank": 6,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1677,
+    "expires": "2027-01-09 12:26:00"
+   },
+   {
+    "uid": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+    "item": "PART012",
+    "rank": 7,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1030,
+    "expires": "2027-01-17 06:27:00"
+   },
+   {
+    "uid": "9fbbcba4-2ba3-40ff-a7be-4355da2d4a50",
+    "item": "PART012",
+    "rank": 8,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 430,
+    "expires": "2027-01-23 12:17:00"
+   },
+   {
+    "uid": "43f3edb1-4122-441e-9223-88f96cc8233c",
+    "item": "PART013",
+    "rank": 1,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1725,
+    "expires": "2026-12-02 08:58:00"
+   },
+   {
+    "uid": "e4194691-d29f-4462-af47-aee8c0bc1c63",
+    "item": "PART013",
+    "rank": 2,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 90,
+    "expires": "2026-12-02 10:35:00"
+   },
+   {
+    "uid": "0f9327e6-0253-4692-9dc5-ce1d6618a2ff",
+    "item": "PART013",
+    "rank": 3,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 610,
+    "expires": "2026-12-15 12:10:00"
+   },
+   {
+    "uid": "e5846d51-0537-4111-a501-0ff8ccb43a35",
+    "item": "PART013",
+    "rank": 4,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1110,
+    "expires": "2026-12-20 14:32:00"
+   },
+   {
+    "uid": "aacda98c-5e01-4441-8ce5-82e35a56b328",
+    "item": "PART013",
+    "rank": 5,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 700,
+    "expires": "2026-12-20 15:52:00"
+   },
+   {
+    "uid": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+    "item": "PART013",
+    "rank": 6,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 360,
+    "expires": "2027-01-11 13:30:00"
+   },
+   {
+    "uid": "d93c3465-5bb2-471f-bbc1-dfc6572aca88",
+    "item": "PART013",
+    "rank": 7,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 910,
+    "expires": "2027-01-12 15:57:00"
+   },
+   {
+    "uid": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+    "item": "PART013",
+    "rank": 8,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 770,
+    "expires": "2027-01-29 09:14:00"
+   },
+   {
+    "uid": "eddf1318-de95-4631-a79d-f3bf867212cc",
+    "item": "PART014",
+    "rank": 1,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 270,
+    "expires": "2026-12-09 08:20:00"
+   },
+   {
+    "uid": "553bfb64-4eef-457f-b389-9452a6f42a8e",
+    "item": "PART014",
+    "rank": 2,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 2190,
+    "expires": "2026-12-12 13:44:00"
+   },
+   {
+    "uid": "e551ded5-971f-4a5c-be07-88eefe988740",
+    "item": "PART014",
+    "rank": 3,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 3152,
+    "expires": "2026-12-14 11:15:00"
+   },
+   {
+    "uid": "f62c16b1-19c7-4881-965f-720a1879c41f",
+    "item": "PART014",
+    "rank": 4,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 2210,
+    "expires": "2026-12-17 08:00:00"
+   },
+   {
+    "uid": "799afb0e-c7aa-4a9a-bf02-7dbfe43f7bca",
+    "item": "PART014",
+    "rank": 5,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1920,
+    "expires": "2026-12-19 16:04:00"
+   },
+   {
+    "uid": "a5103ad1-ee43-4e7b-91d6-f58a949624ac",
+    "item": "PART014",
+    "rank": 6,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1270,
+    "expires": "2026-12-29 13:06:00"
+   },
+   {
+    "uid": "05889868-3f55-44bb-983c-ad194380f269",
+    "item": "PART014",
+    "rank": 7,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 950,
+    "expires": "2027-01-27 13:15:00"
+   },
+   {
+    "uid": "3b154bf6-6619-42b4-846d-6f1707ee9768",
+    "item": "PART014",
+    "rank": 8,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1010,
+    "expires": "2027-01-31 11:19:00"
+   },
+   {
+    "uid": "364c0237-587f-47e1-821e-b92595de7cc7",
+    "item": "PART015",
+    "rank": 1,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 230,
+    "expires": "2026-11-21 12:01:00"
+   },
+   {
+    "uid": "c66f134e-588d-4544-a63b-4d639076d743",
+    "item": "PART015",
+    "rank": 2,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1100,
+    "expires": "2026-12-27 08:14:00"
+   },
+   {
+    "uid": "bf3594bd-e82b-4551-8ff8-2c4f4d874f87",
+    "item": "PART015",
+    "rank": 3,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 2710,
+    "expires": "2026-12-28 18:02:00"
+   },
+   {
+    "uid": "263260df-84be-437a-b740-1f8270d31c72",
+    "item": "PART015",
+    "rank": 4,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 1650,
+    "expires": "2027-01-11 16:17:00"
+   },
+   {
+    "uid": "41e15c52-103e-46ef-88ee-1849f98dba61",
+    "item": "PART015",
+    "rank": 5,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 3399,
+    "expires": "2027-01-14 06:45:00"
+   },
+   {
+    "uid": "a0f22ebb-3efb-4843-90c0-073404c573d8",
+    "item": "PART015",
+    "rank": 6,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 2700,
+    "expires": "2027-01-15 13:34:00"
+   },
+   {
+    "uid": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+    "item": "PART015",
+    "rank": 7,
+    "zone": "RECEIVING",
+    "placement": "normal",
+    "quantity": 810,
+    "expires": "2027-01-30 12:48:00"
+   },
+   {
+    "uid": "e8df585d-7a65-4cfa-8c0c-ad79a49d7bdd",
+    "item": "PART016",
+    "rank": 1,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 1766,
+    "expires": "2026-11-30 15:31:00"
+   },
+   {
+    "uid": "0e501ed1-9ac9-4071-8f08-b0a4ff1d3bde",
+    "item": "PART016",
+    "rank": 2,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 1190,
+    "expires": "2026-12-15 06:41:00"
+   },
+   {
+    "uid": "6858dddc-0d51-406c-b3a9-358ab92b4e80",
+    "item": "PART016",
+    "rank": 3,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 1100,
+    "expires": "2026-12-26 17:35:00"
+   },
+   {
+    "uid": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+    "item": "PART016",
+    "rank": 4,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 1280,
+    "expires": "2027-01-25 15:42:00"
+   },
+   {
+    "uid": "c6556972-5662-48dc-944a-6d19e3ad777a",
+    "item": "PART016",
+    "rank": 5,
+    "zone": "STORAGE",
+    "placement": "normal",
+    "quantity": 1010,
+    "expires": "2027-01-29 15:11:00"
+   }
+  ]
+ },
+ "runs": [
+  {
+   "today": "2026-12-11",
+   "window_days": 7,
+   "window_end": "2026-12-18 00:00:00",
+   "zones": [
+    {
+     "zone": "DOCK",
+     "exposed": [
+      "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "37cc8de1-a77f-4486-a07b-b07cfdb335d2",
+      "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+      "a4e1dd1d-1ca0-4ee4-a5bd-e6121d9bb6ed",
+      "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "dc6f93ce-da61-45e7-badb-731c83143546",
+      "57d05cfa-dbde-4d08-aaf6-8fb4a60af4c7",
+      "2eaa29e3-3bac-496d-8618-6c12fa142a63",
+      "3a3ffe64-bb8d-4073-a27e-b5260a7df5ce",
+      "94ea57b8-c0b9-432c-bfbf-e45e708efe9a"
+     ],
+     "lots": 15,
+     "units": 11563,
+     "first_lot": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+     "baskets": [
+      {
+       "id": "PROD007",
+       "orders": 13
+      },
+      {
+       "id": "PROD008",
+       "orders": 12
+      },
+      {
+       "id": "PROD002",
+       "orders": 10
+      },
+      {
+       "id": "PROD004",
+       "orders": 8
+      },
+      {
+       "id": "PROD001",
+       "orders": 7
+      }
+     ],
+     "orders": 29,
+     "order_uids": [
+      "03abd930-924e-4144-b624-42e1c76756e2",
+      "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "0f7e0390-8d3a-45b2-8538-a8ce9cbb7d48",
+      "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "22fdf518-4b08-479d-884b-5add9831c9b0",
+      "2ff10e81-da9c-47b4-b98d-f58759dc6d5d",
+      "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "417f29df-b13f-44e4-ac57-3a386a03996c",
+      "4a431035-2a40-4896-b4db-51237915f9fc",
+      "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "904abcb7-0072-4ef6-9e10-4526b07af7c1",
+      "917afa56-cfd3-4259-81b5-6e661ead71fc",
+      "95047ea9-9fd0-4ceb-8e75-c9608430761f",
+      "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "cbcc8f68-9229-49c7-826a-6017875de14d",
+      "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "d2713230-03fa-4f9d-a65d-225f15eae2aa",
+      "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "d916095b-06b3-4623-9d0a-66598b57a855",
+      "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "f0e7e27c-8973-4fff-b57b-600ba25c4d80"
+     ],
+     "stores": [
+      {
+       "id": "CUST007",
+       "orders": 3,
+       "earliest": "2026-12-10"
+      },
+      {
+       "id": "CUST009",
+       "orders": 7,
+       "earliest": "2026-12-10"
+      },
+      {
+       "id": "CUST001",
+       "orders": 2,
+       "earliest": "2026-12-11"
+      },
+      {
+       "id": "CUST003",
+       "orders": 4,
+       "earliest": "2026-12-13"
+      },
+      {
+       "id": "CUST005",
+       "orders": 3,
+       "earliest": "2026-12-13"
+      },
+      {
+       "id": "CUST004",
+       "orders": 3,
+       "earliest": "2026-12-14"
+      },
+      {
+       "id": "CUST010",
+       "orders": 4,
+       "earliest": "2026-12-14"
+      },
+      {
+       "id": "CUST006",
+       "orders": 1,
+       "earliest": "2026-12-15"
+      },
+      {
+       "id": "CUST008",
+       "orders": 2,
+       "earliest": "2026-12-15"
+      }
+     ]
+    },
+    {
+     "zone": "RECEIVING",
+     "exposed": [],
+     "lots": 0,
+     "units": 0,
+     "first_lot": "",
+     "baskets": [],
+     "orders": 0,
+     "order_uids": [],
+     "stores": []
+    },
+    {
+     "zone": "STORAGE",
+     "exposed": [
+      "d9abe5f0-6cc5-4c2d-afac-3991f6893ea7",
+      "79a7fc07-8c2b-4077-966e-62aa595adb0b",
+      "b4c03ccd-0a2f-438b-a705-6af6affe96d9",
+      "372c1c4a-8e8c-4073-8847-c591e4355023",
+      "6e74476b-571d-4c1e-80ab-bf16ab94242b",
+      "aaa39af4-e716-4e5a-a25f-afe48f412ea7",
+      "12f442c5-fa84-4a33-afa6-1f2d7e4aca76",
+      "efcbef4a-6fc6-46fc-babc-2ad17dda4c44",
+      "ac487060-81b5-4e2c-813f-4ff3fc3dac7c",
+      "91befc82-0db9-4f84-9598-06d004377434",
+      "617fcb27-461d-4501-8e32-82b72ba26f21",
+      "e69bcf01-c321-4b5d-89d9-87aad3b5dbab",
+      "d61bd1d9-3f64-48e8-8843-749a94ad4cf9",
+      "219f15f8-b9b4-454e-a415-a8ce41812326",
+      "6f26d1d3-4d7d-4430-ba80-458ca83ffc97",
+      "d205327a-20e4-4eb7-a7a7-1fb601614e7a",
+      "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "ff7cdb7c-2da2-42eb-978b-c5a4f0ccee74",
+      "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "179458b8-4e8d-4c9a-9d5d-e45fe68c8012",
+      "fcfaf48c-bf46-4329-b07e-d81b3103e5c4",
+      "f87343b0-d275-4770-9254-e51b2d37b67b",
+      "6a92ae54-33e3-4b81-ba6e-a369ce53ad45"
+     ],
+     "lots": 23,
+     "units": 24309,
+     "first_lot": "d9abe5f0-6cc5-4c2d-afac-3991f6893ea7",
+     "baskets": [
+      {
+       "id": "PROD007",
+       "orders": 13
+      },
+      {
+       "id": "PROD008",
+       "orders": 12
+      },
+      {
+       "id": "PROD002",
+       "orders": 10
+      },
+      {
+       "id": "PROD004",
+       "orders": 8
+      },
+      {
+       "id": "PROD001",
+       "orders": 7
+      }
+     ],
+     "orders": 29,
+     "order_uids": [
+      "03abd930-924e-4144-b624-42e1c76756e2",
+      "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "0f7e0390-8d3a-45b2-8538-a8ce9cbb7d48",
+      "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "22fdf518-4b08-479d-884b-5add9831c9b0",
+      "2ff10e81-da9c-47b4-b98d-f58759dc6d5d",
+      "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "417f29df-b13f-44e4-ac57-3a386a03996c",
+      "4a431035-2a40-4896-b4db-51237915f9fc",
+      "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "904abcb7-0072-4ef6-9e10-4526b07af7c1",
+      "917afa56-cfd3-4259-81b5-6e661ead71fc",
+      "95047ea9-9fd0-4ceb-8e75-c9608430761f",
+      "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "cbcc8f68-9229-49c7-826a-6017875de14d",
+      "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "d2713230-03fa-4f9d-a65d-225f15eae2aa",
+      "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "d916095b-06b3-4623-9d0a-66598b57a855",
+      "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "f0e7e27c-8973-4fff-b57b-600ba25c4d80"
+     ],
+     "stores": [
+      {
+       "id": "CUST007",
+       "orders": 3,
+       "earliest": "2026-12-10"
+      },
+      {
+       "id": "CUST009",
+       "orders": 7,
+       "earliest": "2026-12-10"
+      },
+      {
+       "id": "CUST001",
+       "orders": 2,
+       "earliest": "2026-12-11"
+      },
+      {
+       "id": "CUST003",
+       "orders": 4,
+       "earliest": "2026-12-13"
+      },
+      {
+       "id": "CUST005",
+       "orders": 3,
+       "earliest": "2026-12-13"
+      },
+      {
+       "id": "CUST004",
+       "orders": 3,
+       "earliest": "2026-12-14"
+      },
+      {
+       "id": "CUST010",
+       "orders": 4,
+       "earliest": "2026-12-14"
+      },
+      {
+       "id": "CUST006",
+       "orders": 1,
+       "earliest": "2026-12-15"
+      },
+      {
+       "id": "CUST008",
+       "orders": 2,
+       "earliest": "2026-12-15"
+      }
+     ]
+    },
+    {
+     "zone": "PICKING",
+     "exposed": [],
+     "lots": 0,
+     "units": 0,
+     "first_lot": "",
+     "baskets": [],
+     "orders": 0,
+     "order_uids": [],
+     "stores": []
+    }
+   ]
+  }
+ ]
+}
