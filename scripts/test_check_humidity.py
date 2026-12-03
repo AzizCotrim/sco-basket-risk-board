@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """Host unittest for scripts/check_humidity.sh: the peak RH, peak hour and critical episode checks
-(G-02-2) and the selection of a run by Today and replay-until hour (D-27).
+(G-02-2), the selection of a run by Today and replay-until hour (D-27) and the impact of every issue
+against the zone key (D-22, D-23).
 
-A report is built from the answer key (data/humidity-expected.json) the way a correct production would
-print it, saved to a temporary file and checked with `check_humidity.sh --report FILE`. A correct report
-of every run of the key passes; each wrong peak, peak hour or episode count, a report without the three
-fields, and a Service source line with another until, fail.
+A report is built from the answer keys (data/humidity-expected.json, data/zone-expected.json) the way a
+correct production would print it, saved to a temporary file and checked with
+`check_humidity.sh --report FILE`. A correct report of every run of the key passes; each wrong peak, peak
+hour or episode count, a report without the three fields, a Service source line with another until, a
+wrong lot count, unit count, order count or impacted lot, and a text over its field limit, fail.
 
 Usage:
     python3 -I scripts/test_check_humidity.py
 """
 import datetime
 import json
+import re
 import subprocess
 import tempfile
 import unittest
@@ -19,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY = json.loads((ROOT / "data" / "humidity-expected.json").read_text())
+ZONE_KEY = json.loads((ROOT / "data" / "zone-expected.json").read_text())
 SEVERITY = {"alert": "2", "critical": "3"}
 
 TODAY = "2026-12-11"
@@ -47,6 +51,17 @@ def last_of(today: str) -> str:
     return today + "T23:00"
 
 
+def zone_impact(today: str, zone: str) -> dict:
+    """The zone key's entry of a zone at this Today."""
+    run = next(r for r in ZONE_KEY["runs"] if r["today"] == today)
+    return next(z for z in run["zones"] if z["zone"] == zone)
+
+
+def impacted_lot(today: str, zone: str) -> str:
+    """The impacted object of the zone's issue: the first exposed lot, or the zone itself without one."""
+    return zone_impact(today, zone)["first_lot"] or zone
+
+
 def build_report(today: str, until: str, fields: bool = True) -> list:
     """The report lines a correct production prints for the key's run of (today, until).
 
@@ -69,9 +84,11 @@ def build_report(today: str, until: str, fields: bool = True) -> list:
             continue
         peakh = "-" if not f["peak_hour"] else f["peak_hour"] + "Z"
         tail = " peak=%s peakh=%s ce=%d" % (peak1(f["peak_rh"]), peakh, f["critical_episodes"])
-        lines.append("@@ISSUE BasketRisk-humidity-%s region=%s status=%s severity=%s urgency=%s source=BasketRisk-humidity lot=x%s"
+        z = zone_impact(today, f["zone"])
+        impact = " lots=%d units=%d orders=%d more=0 dlen=47 jlen=480" % (z["lots"], z["units"], z["orders"])
+        lines.append("@@ISSUE BasketRisk-humidity-%s region=%s status=%s severity=%s urgency=%s source=BasketRisk-humidity lot=%s%s%s"
                      % (f["zone"], f["zone"], f["status"], SEVERITY[f["issue_level"]], SEVERITY[f["issue_level"]],
-                        tail if fields else ""))
+                        impacted_lot(today, f["zone"]), tail if fields else "", impact))
     for n, t in enumerate(run["transitions"], 1):
         tail = " peak=%s peakh=%s ce=%d" % (peak3(t["peak_rh"]), dash(t["peak_hour"]), t["critical_episodes"])
         lines.append("@@REQ %d %s %s %s %s%s" % (n, t["zone"], t["action"], dash(t["level"]), t["hour"],
@@ -119,6 +136,22 @@ def source_until(lines: list, token: str) -> list:
     return edit(lines, "@@SOURCE ", lambda ln: ln.partition(" until=")[0] + token)
 
 
+def token(line: str, name: str) -> str:
+    """The value of the name= token of a report line."""
+    return re.search(r" %s=(\S+)" % name, line).group(1)
+
+
+def put(line: str, name: str, value) -> str:
+    """The line with the value of its name= token replaced; value None removes the token."""
+    changed, n = re.subn(r" %s=\S+" % name, "" if value is None else " %s=%s" % (name, value), line)
+    assert n == 1, (name, line)
+    return changed
+
+
+def add_to(line: str, name: str, step: int) -> str:
+    return put(line, name, int(token(line, name)) + step)
+
+
 def hour_later(hour: str) -> str:
     moved = datetime.datetime.strptime(hour, "%Y-%m-%dT%H:%M") + datetime.timedelta(hours=1)
     return moved.strftime("%Y-%m-%dT%H:%M")
@@ -159,7 +192,7 @@ class CheckHumidityPeak(CheckHumidity):
         for today, until in RUNS:
             with self.subTest(today=today, until=until):
                 lines = edit(build_report(today, until), "@@ISSUE BasketRisk-humidity-DOCK ",
-                             lambda ln: ln[:-1] + str(int(ln[-1]) + 1))
+                             lambda ln: add_to(ln, "ce", 1))
                 self.assert_fails(today, lines, "DOCK", option(today, until))
 
     def test_request_peak_hour_moved_fails(self):
@@ -266,6 +299,68 @@ class CheckHumidityUntil(CheckHumidity):
         for token in (" until=-", "", " until=" + FULL):
             with self.subTest(token=token):
                 self.assert_passes(TODAY, source_until(report, token))
+
+
+class CheckHumidityImpact(CheckHumidity):
+    def assert_issue_fails(self, zone, field, change):
+        """Every run: changing the zone's @@ISSUE line fails with a DIFF naming the zone and the field."""
+        seen = 0
+        for today, until in RUNS:
+            if next(f for f in key_run(today, until)["final"] if f["zone"] == zone)["status"] == "none":
+                continue
+            seen += 1
+            with self.subTest(today=today, until=until, zone=zone, field=field):
+                report = build_report(today, until)
+                lines = edit(report, "@@ISSUE BasketRisk-humidity-%s " % zone, change)
+                self.assertNotEqual(lines, report)
+                self.assert_fails(today, lines, "issue %s: %s " % (zone, field), option(today, until))
+        self.assertTrue(seen, "no run of the key has an issue for %s" % zone)
+
+    def test_ok_line_counts_impact(self):
+        for today, until in RUNS:
+            with self.subTest(today=today, until=until):
+                issues = sum(1 for f in key_run(today, until)["final"] if f["status"] != "none")
+                code, out, err = check(today, build_report(today, until), option(today, until))
+                self.assertEqual(code, 0, out + err)
+                self.assertRegex(out, r"(?m)^CHECK-HUMIDITY-OK .* issues=%d impact=%d$" % (issues, issues))
+
+    def test_impact_lots_mismatch_fails(self):
+        for step in (1, -1):
+            self.assert_issue_fails("DOCK", "lots", lambda ln: add_to(ln, "lots", step))
+
+    def test_impact_units_mismatch_fails(self):
+        self.assert_issue_fails("DOCK", "units", lambda ln: add_to(ln, "units", 1))
+
+    def test_impact_orders_mismatch_fails(self):
+        self.assert_issue_fails("DOCK", "orders", lambda ln: add_to(ln, "orders", -1))
+
+    def test_impact_lot_mismatch_fails(self):
+        # a zone with exposed lots points at the key's first lot, here another exposed lot of the zone
+        other = zone_impact(TODAY, "DOCK")["exposed"][1]
+        self.assert_issue_fails("DOCK", "lot", lambda ln: put(ln, "lot", other))
+        # a zone without exposed lots points at the zone itself
+        self.assertEqual(zone_impact(TODAY, "RECEIVING")["lots"], 0)
+        self.assert_issue_fails("RECEIVING", "lot", lambda ln: put(ln, "lot", zone_impact(TODAY, "DOCK")["first_lot"]))
+
+    def test_jlen_over_512_fails(self):
+        self.assert_issue_fails("DOCK", "jlen", lambda ln: put(ln, "jlen", 513))
+
+    def test_dlen_over_128_fails(self):
+        self.assert_issue_fails("DOCK", "dlen", lambda ln: put(ln, "dlen", 129))
+
+    def test_limits_and_left_out_rows_pass(self):
+        # the limits themselves are allowed, and a fitted issueData may leave rows out (more)
+        lines = edit(build_report(TODAY, FULL), "@@ISSUE BasketRisk-humidity-DOCK ",
+                     lambda ln: put(put(put(ln, "jlen", 512), "dlen", 128), "more", 2))
+        self.assert_passes(TODAY, lines)
+
+    def test_missing_or_dashed_impact_token_fails(self):
+        for field in ("lots", "units", "orders", "more", "dlen", "jlen"):
+            for value in (None, "-"):
+                self.assert_issue_fails("DOCK", field, lambda ln: put(ln, field, value))
+
+    def test_negative_more_fails(self):
+        self.assert_issue_fails("DOCK", "more", lambda ln: put(ln, "more", -1))
 
 
 if __name__ == "__main__":
