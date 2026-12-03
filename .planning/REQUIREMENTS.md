@@ -39,7 +39,7 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 - [ ] **LOT-01**: `GET /lots/next?item=` returns the earliest-expiring lot for an item, skipping expired lots and lots expiring within 21 days
 - [ ] **LOT-02**: `GET /baskets/{id}/packable` returns the lot used for each component and how many baskets can be assembled today
-- [ ] **LOT-03**: `packable` counts only good stock; lots in a zone with an open issue are excluded
+- [x] **LOT-03**: `packable` counts only good stock; lots in a zone with an open issue are excluded
 - [ ] **LOT-04**: Business rules live in service classes, not in the REST layer; SQL is parameterized
 
 ### Monday Briefing
@@ -118,7 +118,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ISS-03 | Phase 3 | Complete |
 | LOT-01 | Phase 4 | Pending |
 | LOT-02 | Phase 4 | Pending |
-| LOT-03 | Phase 4 | Pending |
+| LOT-03 | Phase 4 | Complete |
 | LOT-04 | Phase 4 | Pending |
 | EVAL-02 | Phase 4 | Pending |
 | BRF-01 | Phase 5 | Pending |

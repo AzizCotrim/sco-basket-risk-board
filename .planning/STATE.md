@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-05-PLAN.md
-last_updated: "2026-12-03T18:54:37.930Z"
+stopped_at: Completed 04-06-PLAN.md
+last_updated: "2026-12-03T19:00:22.199Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 04 execution started
-state_head: 5f5a72523021a31e0dd75f056b454b1593b710a6
+state_head: a7b7deb4353c242c5158ea2e366ccc27d54f7cea
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 31
-  completed_plans: 29
+  completed_plans: 30
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 6 of 7
+Plan: 7 of 7
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 04 execution started
 
@@ -87,6 +87,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P04 | 6min | 2 tasks | 3 files |
 | Phase 04 P03 | 17min | 3 tasks | 5 files |
 | Phase 04 P05 | 7min | 2 tasks | 8 files |
+| Phase 04 P06 | 4min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -152,6 +153,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-05: GET /lots/next built (Lot.Stock, Lot.Next, API.Lots, Setup.WebApp at /api/SC/basketrisk/v1, password only); key cases 1 to 7 hold
 - [Phase 04]: 04-05: executor choice, not an author rule: Exposure.CheckLinks returns the unlinked count, so only a counted missing link answers 503 and a failed read answers 500
 - [Phase 04]: 04-05: executor choice, not an author rule: Next checks today and window (500), blank item (400), unknown item (404), link check (503), then holds and lots; in REST an unreadable context answers 500 first
+- [Phase 04]: 04-06: GET /baskets/{id}/packable built (Lot.Packable and one GET route); key cases 8 to 13 hold
+- [Phase 04]: 04-06: executor choice, not an author rule: a component id is the Product uid when it has a record; a blank basket is 404; a repeated BOM pair or a non-positive-integer quantity answers 500
 
 ### Pending Todos
 
@@ -176,6 +179,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T18:54:37.714Z
-Stopped at: Completed 04-05-PLAN.md
+Last session: 2026-12-03T19:00:21.988Z
+Stopped at: Completed 04-06-PLAN.md
 Resume file: None
