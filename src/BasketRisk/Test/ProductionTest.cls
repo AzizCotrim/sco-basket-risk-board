@@ -206,6 +206,38 @@ Method TestJobsUnknownItemIsZero()
     do $$$AssertEquals(state,"","the state is empty")
 }
 
+/// Double of BasketRisk.Setup.Production.Defaults: one probe setting per item, with a name no host has.
+ClassMethod Defaults(item As %String) As %List
+{
+    quit $listbuild($listbuild("Host","BasketRiskProbe",item))
+}
+
+/// A default added to an item that already exists is still on the item when the caller saves (03-08:
+/// an upgrade install lost the Operation's OrderWindowDays). Opens the saved production and changes it
+/// in memory only: it is never saved. An item that is not installed yet is inserted by AddDefaults and
+/// would keep its setting anyway, so that case is logged.
+Method TestAddDefaultsKeepsSettingsOnExistingItems()
+{
+    set prod=##class(Ens.Config.Production).%OpenId(##class(BasketRisk.Setup.Production).#PRODUCTION)
+    do $$$AssertTrue($isobject(prod),"the production opens")
+    quit:'$isobject(prod)
+    set items=##class(BasketRisk.Setup.Production).Items()
+    for i=1:1:$listlength(items) {
+        if '$isobject(prod.FindItemByConfigName($list(items,i))) do $$$LogMessage($list(items,i)_" is not installed, the existing item case is not covered for it")
+    }
+    set sc=##class(BasketRisk.Setup.Production).AddDefaults(prod,.held,"BasketRisk.Test.ProductionTest")
+    do $$$AssertTrue($$$ISOK(sc),"AddDefaults is OK")
+    for i=1:1:$listlength(items) {
+        set name=$list(items,i)
+        set item=prod.FindItemByConfigName(name)
+        do $$$AssertTrue($isobject(item),name_" is on the production")
+        if '$isobject(item) continue
+        set probe=##class(BasketRisk.Setup.Production).FindSetting(item,"BasketRiskProbe","Host")
+        do $$$AssertTrue($isobject(probe),name_" keeps the added default until the save")
+        set probe="",item=""
+    }
+}
+
 /// The settings of an item as one string, to compare before and after.
 ClassMethod Snapshot(item As Ens.Config.Item) As %String
 {
