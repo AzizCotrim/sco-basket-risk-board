@@ -21,8 +21,11 @@
 # (f) the Service reads the replay source and its source line carries the same until (without
 # --until the line may also say until=- or have no until, the Service's empty setting); (g) every request carries the key's critical_episodes,
 # peak_hour and peak_rh of its transition; (h) every zone's peak, peakh and ce equal the key's final
-# entry; (i) every issue's ce, peakh (the key's hour plus Z) and peak (within 0.05) equal the key's
-# final entry. A zone that never reached critical has peak=- and peakh=- and ce=0 (G-02-2);
+# entry; (i) every issue's ce, peakh (the key's hour plus Z) and peak (within 0.05) equal, for a closed
+# issue, the key's final entry and, for a still-open issue, the zone's last transition: the issue is
+# written only on a level change, so an open one shows the values as of its last change (author
+# decision PICO=A, .planning/phases/03-zones-and-impact/03-NOTES.md). A zone that never reached
+# critical has peak=- and peakh=- and ce=0 (G-02-2);
 # (j) every issue's impact against the zone key's run of the same Today (D-22, D-23): lots, units and
 # orders as the zone's entry, the impacted object (lot=) its first exposed lot, or the zone id when it
 # has none, issueData (jlen) at most 512 characters, description (dlen) at most 128, and more (the
@@ -218,7 +221,9 @@ for z, f in wanted.items():
     sev = mapping.get(f["issue_level"])
     if sev is None or i.get("severity") != sev:
         diffs.append("issue %s: severity %s expected %s (%s)" % (z, i.get("severity"), sev, f["issue_level"]))
-    diffs += peak_diffs("issue %s" % z, i, f["peak_rh"], f["peak_hour"], f["critical_episodes"], 0.05, "Z")
+    # an open issue was last written at the zone's last transition, a closed one by its close (PICO=A)
+    held = [t for t in run["transitions"] if t["zone"] == z][-1] if f["status"] == "open" else f
+    diffs += peak_diffs("issue %s" % z, i, held["peak_rh"], held["peak_hour"], held["critical_episodes"], 0.05, "Z")
 for z in by_region:
     if z not in wanted:
         diffs.append("issue region %s: %d issues, the key has none" % (z, len(by_region[z])))
