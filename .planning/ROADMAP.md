@@ -117,7 +117,7 @@ Plans:
   3. Every lot is linked to a zone, the December-peak overflow of soft items sits in the dock (the most exposed zone), and that rule is documented
   4. Humidity applies only to PART001, PART003, PART004, PART005 and PART006: a zone issue lists only lots of those items as exposed
   5. An open zone issue shows exposed soft-product lots → the baskets that depend on them (via BOM) → the affected open sales orders
-**Plans**: 3/8 plans executed in 5 waves
+**Plans**: 4/8 plans executed in 5 waves
 
 Plans:
 **Wave 1**
@@ -126,7 +126,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [x] 03-03-PLAN.md — Tracer: create the three approved BasketRisk custom objects by script and load zones and readings idempotently; zone row accepted as impacted object (wave 2)
-- [ ] 03-04-PLAN.md — Tracer: zone and impact answer key from a raw SQL dump; humidity key regenerated on hourly temperatures with (today, until) runs; check_humidity --until (wave 2)
+- [x] 03-04-PLAN.md — Tracer: zone and impact answer key from a raw SQL dump; humidity key regenerated on hourly temperatures with (today, until) runs; check_humidity --until (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 03-05-PLAN.md — Tracer: lot to zone link with the overflow rule, exposed soft lots, Impact.Chain proven against the key and independent SQL; README "Zones and impact" (wave 3)
@@ -209,7 +209,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 |-------|----------------|--------|-----------|
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
-| 3. Zones and Impact | 3/8 | In Progress | - |
+| 3. Zones and Impact | 4/8 | In Progress | - |
 | 4. Lot API | 0/0 | Not started | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |

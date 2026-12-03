@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Zones and Impact
 status: executing
-stopped_at: Completed 03-03-PLAN.md
-last_updated: "2026-12-03T10:41:29.511Z"
+stopped_at: Completed 03-04-PLAN.md
+last_updated: "2026-12-03T10:50:12.237Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 03 execution started
-state_head: 028755a5a72a39acb341d842959f483451679b76
+state_head: f8578da27e5b95ad088bb7fbdcb8a84f1063ff94
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 24
-  completed_plans: 19
+  completed_plans: 20
   percent: 33
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-30)
 ## Current Position
 
 Phase: 03 (Zones and Impact) — EXECUTING
-Plan: 4 of 8
+Plan: 5 of 8
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 03 execution started
 
@@ -76,6 +76,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 03 P02 | 5min | 2 tasks | 4 files |
 | Phase 03 P01 | 18min | 3 tasks | 8 files |
 | Phase 03 P03 | 8min | 2 tasks | 5 files |
+| Phase 03 P04 | 7min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -117,6 +118,9 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-03: the three custom objects were created by script through scmodelAPI.impl (direct path); tables are SC_Data.<objectName> and the loader uses bound SQL
 - [Phase 03]: 03-03: CreateIssue accepts a BasketRiskZone row as impacted object, so the D-20 zone fallback is available to 03-07
 - [Phase 03]: 03-03: the scmodel read answers / as a space and drops ; in two BasketRisk descriptions; the generated classes hold the approved text, nothing was recreated
+- [Phase 03]: 03-04: zone and humidity answer keys written before the IRIS code; RuleTest.TestAnswerKeyReplay and PipelineTest.TestTracerWeatherToIssue stay red until 03-06
+- [Phase 03]: 03-04: SalesOrder.orderStatus is stored as Open/PartialShip; SQL equality ignores case, non-SQL comparisons must too (400 open orders)
+- [Phase 03]: 03-04: executor reading, 03-05 Impact must agree: a zone lists every basket that depends on an exposed item, also with 0 affected orders (none in the current data)
 
 ### Pending Todos
 
@@ -141,6 +145,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T10:41:29.335Z
-Stopped at: Completed 03-03-PLAN.md
+Last session: 2026-12-03T10:50:12.094Z
+Stopped at: Completed 03-04-PLAN.md
 Resume file: None
