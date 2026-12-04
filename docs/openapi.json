@@ -165,7 +165,7 @@
     "schemas": {
       "NextResponse": {
         "type": "object",
-        "required": ["item", "name", "today", "expiryWindowDays", "lot", "reason", "skipped"],
+        "required": ["item", "name", "today", "expiryWindowDays", "humidityBoard", "lot", "reason", "skipped"],
         "properties": {
           "item": {
             "type": "string"
@@ -180,6 +180,9 @@
           },
           "expiryWindowDays": {
             "type": "integer"
+          },
+          "humidityBoard": {
+            "$ref": "#/components/schemas/HumidityBoard"
           },
           "lot": {
             "type": "object",
@@ -257,6 +260,22 @@
           }
         }
       },
+      "HumidityBoard": {
+        "type": "object",
+        "required": ["complete", "lastHour"],
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "true only when the humidity replay reached its stop hour with no action pending; in live mode, when the last sample was evaluated with nothing pending. While false, a zone not evaluated again holds no lot, so soft lots may read as good."
+          },
+          "lastHour": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:00$",
+            "description": "yyyy-mm-ddThh:00, the last hour the humidity pipeline evaluated (UTC); null when nothing was ever evaluated."
+          }
+        }
+      },
       "SkippedLot": {
         "type": "object",
         "required": ["uid", "quantity", "expirationDate", "daysToExpiry", "zone", "reason"],
@@ -286,7 +305,7 @@
       },
       "PackableResponse": {
         "type": "object",
-        "required": ["basket", "name", "today", "expiryWindowDays", "packable", "packableIncludingHeld", "limitingComponents", "summary", "components", "heldLots"],
+        "required": ["basket", "name", "today", "expiryWindowDays", "humidityBoard", "packable", "packableIncludingHeld", "limitingComponents", "summary", "components", "heldLots"],
         "properties": {
           "basket": {
             "type": "string"
@@ -301,6 +320,9 @@
           },
           "expiryWindowDays": {
             "type": "integer"
+          },
+          "humidityBoard": {
+            "$ref": "#/components/schemas/HumidityBoard"
           },
           "packable": {
             "type": "integer",
@@ -317,7 +339,8 @@
             }
           },
           "summary": {
-            "type": "string"
+            "type": "string",
+            "description": "One English sentence. When humidityBoard.complete is false it ends with the warning (humidity board incomplete: check again before shipping)."
           },
           "components": {
             "type": "array",
