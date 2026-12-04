@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Host unittest for the lot oracle scripts/lot_oracle.py (plan 04-04, D-25 to D-27).
+"""Host unittest for the lot oracle scripts/lot_oracle.py (plan 04-04, D-25 to D-27; board 04-09,
+D-38 to D-40).
 
 Every case builds small synthetic dump rows, so no IRIS and no dataset row is needed. The rules
 are tested on the oracle's pure functions; the command line is run on synthetic files in a
@@ -25,6 +26,9 @@ TODAY = "2026-12-11"
 WINDOW = 21
 SOFT = ["PART001", "PART003", "PART004", "PART005", "PART006"]
 ZONES = ["DOCK", "PICKING", "RECEIVING", "STORAGE"]
+BOARD = {"complete": True, "lastHour": "2026-11-26T17:00"}
+INCOMPLETE = {"complete": False, "lastHour": "2026-11-22T08:00"}
+WARNING = " (humidity board incomplete: check again before shipping)"
 
 
 def load_oracle():
@@ -70,8 +74,8 @@ class PureCase(unittest.TestCase):
             rows[row[0]].append(list(row[1:]))
         return self.oracle.make_data(rows, SOFT)
 
-    def next(self, item, data, holds=None, today=TODAY, window=WINDOW):
-        return self.oracle.next_result(item, today, window, holds or {}, data)
+    def next(self, item, data, holds=None, today=TODAY, window=WINDOW, board=BOARD):
+        return self.oracle.next_result(item, today, window, holds or {}, board, data)
 
 
 class Boundaries(PureCase):
@@ -121,7 +125,8 @@ class Next(PureCase):
                          lot("u-3", "PART004", 9, "2027-01-01 11:05:00", "STORAGE"))
         status, body = self.next("PART004", data, {"STORAGE": "alert"})
         self.assertEqual(status, 200)
-        self.assertEqual(list(body), ["item", "name", "today", "expiryWindowDays", "lot", "reason", "skipped"])
+        self.assertEqual(list(body), ["item", "name", "today", "expiryWindowDays", "humidityBoard", "lot",
+                                      "reason", "skipped"])
         self.assertEqual(body["lot"], {"uid": "u-3", "item": "PART004", "name": "Gingerbread", "quantity": 9,
                                        "expirationDate": "2027-01-01 11:05:00", "daysToExpiry": 21,
                                        "zone": "STORAGE", "zoneIssue": {"zone": "STORAGE", "level": "alert"}})
@@ -187,11 +192,11 @@ class Holds(PureCase):
 
 
 class PackableCase(PureCase):
-    def packable(self, basket, data, holds=None, today=TODAY, window=WINDOW):
-        return self.oracle.packable_result(basket, today, window, holds or {}, data)
+    def packable(self, basket, data, holds=None, today=TODAY, window=WINDOW, board=BOARD):
+        return self.oracle.packable_result(basket, today, window, holds or {}, board, data)
 
-    def body(self, basket, data, holds=None):
-        status, body = self.packable(basket, data, holds)
+    def body(self, basket, data, holds=None, board=BOARD):
+        status, body = self.packable(basket, data, holds, board=board)
         self.assertEqual(status, 200, body)
         return body
 
@@ -216,8 +221,8 @@ class Packable(PackableCase):
 
     def test_the_body_has_the_contract_keys_in_order(self):
         body = self.body("PROD900", self.basket(), {"DOCK": "critical"})
-        self.assertEqual(list(body), ["basket", "name", "today", "expiryWindowDays", "packable",
-                                      "packableIncludingHeld", "limitingComponents", "summary",
+        self.assertEqual(list(body), ["basket", "name", "today", "expiryWindowDays", "humidityBoard",
+                                      "packable", "packableIncludingHeld", "limitingComponents", "summary",
                                       "components", "heldLots"])
         self.assertEqual((body["basket"], body["name"], body["today"], body["expiryWindowDays"]),
                          ("PROD900", "Basket", TODAY, 21))
@@ -343,7 +348,7 @@ class KnownIds(PackableCase):
         status, body = self.next("PART009", self.sample())
         self.assertEqual(status, 200)
         self.assertEqual(body, {"item": "PART009", "name": "Empty", "today": TODAY, "expiryWindowDays": 21,
-                                "lot": None, "reason": "noStock", "skipped": []})
+                                "humidityBoard": BOARD, "lot": None, "reason": "noStock", "skipped": []})
 
     def test_ids_that_are_not_a_component_with_a_product_are_unknown(self):
         for text in ("PROD900", "PART999", " PART001", "PART010", "PART011", "PART001' OR '1'='1"):
@@ -396,6 +401,64 @@ class MissingLink(PackableCase):
     def test_an_unlinked_empty_or_non_soft_lot_does_not_fail(self):
         self.assertEqual(self.next("PART002", self.sample(None, quantity=0))[0], 200)
         self.assertEqual(self.next("PART002", self.sample(None, item="PART008"))[0], 200)
+
+
+class Board(PackableCase):
+    """D-38 to D-40: both answers show the humidity board; an incomplete one is said in the summary."""
+
+    def sample(self):
+        """PROD900 packs 3 from PART002 alone; PROD901 packs 0, or 5 once its DOCK lot is cleared."""
+        return self.data(product("PART001"), product("PART002"), bom("PROD900", "PART002"),
+                         bom("PROD901", "PART001"),
+                         lot("c-1", "PART002", 3, "2027-02-01", "PICKING"),
+                         lot("a-held", "PART001", 5, "2027-02-01", "DOCK"))
+
+    def test_the_board_is_echoed_in_both_bodies_after_the_expiry_window(self):
+        for board in (BOARD, INCOMPLETE, {"complete": False, "lastHour": None}):
+            with self.subTest(board=board):
+                _, found = self.next("PART002", self.sample(), board=board)
+                packed = self.body("PROD900", self.sample(), board=board)
+                for body in (found, packed):
+                    self.assertEqual(body["humidityBoard"], board)
+                    self.assertEqual(list(body["humidityBoard"]), ["complete", "lastHour"])
+                    keys = list(body)
+                    self.assertEqual(keys[keys.index("expiryWindowDays") + 1], "humidityBoard")
+
+    def test_an_incomplete_board_ends_the_summary_with_the_warning(self):
+        body = self.body("PROD900", self.sample(), board=INCOMPLETE)
+        self.assertEqual(body["summary"], "PROD900: 3 packable today, limited by PART002" + WARNING)
+
+    def test_the_board_warning_comes_after_the_held_part(self):
+        body = self.body("PROD901", self.sample(), {"DOCK": "alert"}, board=INCOMPLETE)
+        self.assertEqual(body["summary"], "PROD901: 0 packable today, limited by PART001; "
+                                          "5 if lots held in DOCK are cleared" + WARNING)
+
+    def test_a_complete_board_leaves_the_summary_unchanged(self):
+        self.assertEqual(self.body("PROD900", self.sample())["summary"],
+                         "PROD900: 3 packable today, limited by PART002")
+        self.assertEqual(self.body("PROD901", self.sample(), {"DOCK": "alert"})["summary"],
+                         "PROD901: 0 packable today, limited by PART001; 5 if lots held in DOCK are cleared")
+
+    def test_the_board_changes_no_figure(self):
+        for holds in ({}, {"DOCK": "alert"}):
+            with self.subTest(holds=holds):
+                complete = self.body("PROD901", self.sample(), holds)
+                incomplete = self.body("PROD901", self.sample(), holds, board=INCOMPLETE)
+                for key in ("humidityBoard", "summary"):
+                    del complete[key], incomplete[key]
+                self.assertEqual(incomplete, complete)
+
+    def test_no_error_body_has_the_board(self):
+        unlinked = self.data(product("PART002"), bom("PROD900", "PART002"),
+                             lot("x-1", "PART003", 5, "2027-02-01", None))
+        for status, body in (self.next(None, self.sample(), board=INCOMPLETE),
+                             self.next("PART999", self.sample(), board=INCOMPLETE),
+                             self.packable("PROD999", self.sample(), board=INCOMPLETE),
+                             self.next("PART002", unlinked, board=INCOMPLETE),
+                             self.packable("PROD900", unlinked, board=INCOMPLETE)):
+            with self.subTest(status=status):
+                self.assertIn(status, (400, 404, 503))
+                self.assertEqual(list(body), ["error", "message"])
 
 
 class CliCase(unittest.TestCase):
@@ -472,6 +535,27 @@ class CommandLine(CliCase):
             (13, "any", "packable", "PROD999", TODAY)])
         self.assertEqual({c["expiryWindowDays"] for c in cases}, {21})
         self.assertEqual([c["status"] for c in cases if c["n"] in (6, 7, 13)], [404, 400, 404])
+
+    def test_the_key_gives_both_states_the_finished_board_and_every_200_body_its_board(self):
+        rows = flatten([product("PART001"), product("PART002"), product("PART004"),
+                        bom("PROD002", "PART001"), bom("PROD900", "PART002"), bom("PROD900", "PART004"),
+                        lot("u-old", "PART004", 7, "2026-12-01", "DOCK"),
+                        lot("u-good", "PART001", 9, "2031-01-01", "STORAGE"), zone_rows()])
+        out = self.tmp / "key.json"
+        p = self.run_oracle(self.inputs(rows=rows) + ["--out", str(out)])
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        key = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual((key["states"]["A"]["board"], key["states"]["B"]["board"]), (BOARD, BOARD))
+        self.assertEqual(key["states"]["B"]["source"], "no open humidity issue")
+        answered = [c for c in key["cases"] if c["status"] == 200]
+        self.assertTrue({"A", "B"} <= {c["state"] for c in answered})
+        for c in key["cases"]:
+            with self.subTest(n=c["n"]):
+                if c["status"] == 200:
+                    state = "B" if c["state"] == "B" else "A"
+                    self.assertEqual(c["body"]["humidityBoard"], key["states"][state]["board"])
+                else:
+                    self.assertNotIn("humidityBoard", c["body"])
 
     def test_state_b_cases_have_no_hold_and_the_others_the_state_a_holds(self):
         rows = flatten([product("PART001"), product("PART004"), bom("PROD002", "PART001"),

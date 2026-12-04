@@ -31,10 +31,16 @@ Rules (04-CONTEXT):
   D-35  a zone holds when its issue exists with any status other than closed, an empty one included
   D-36  usedLots are only the lots consumed by the packable baskets, none when packable is 0
   D-37  a known item is a bill of materials component with a product record
+  D-38  both answers expose the humidity board; it is complete only when the replay reached its stop
+        hour with no action pending (live mode: the last sample evaluated with nothing pending)
+  D-39  humidityBoard {complete, lastHour} follows expiryWindowDays in every 200 body; lastHour is
+        the last evaluated hour, null when nothing was ever evaluated; no error body has it
+  D-40  with an incomplete board the packable summary also ends with BOARD_WARNING, after one space
 
 The response contract (key names, order and error bodies) is fixed in
-.planning/phases/04-lot-api/04-04-PLAN.md, <interfaces>. Every lot link in the dump must equal
-data/zone-expected.json, else the oracle stops.
+.planning/phases/04-lot-api/04-04-PLAN.md, <interfaces>, and the board field in 04-09-PLAN.md.
+The board of the key is the finished state A humidity run, for state B too. Every lot link in the
+dump must equal data/zone-expected.json, else the oracle stops.
 
 Usage:
   python3 -I scripts/lot_oracle.py dump --out build/lot-dump.tsv
@@ -74,6 +80,9 @@ TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$")
 # D-26: the demo board of state A is one run of the humidity answer key.
 STATE_A_TODAY = "2026-12-11"
 STATE_A_UNTIL = "2026-11-26T17:00"
+
+# D-40: the author's text, appended to the packable summary while the humidity board is incomplete.
+BOARD_WARNING = "(humidity board incomplete: check again before shipping)"
 
 BAD_ITEM = (400, "badRequest", "query parameter item is required")
 UNKNOWN_ITEM = (404, "notFound", "item is not a basket component with a product record")
@@ -271,7 +280,12 @@ def error(problem):
     return status, {"error": code, "message": message}
 
 
-def next_result(item_text, today, window, holds, data):
+def board_body(board):
+    """The humidityBoard field of a 200 body (D-39)."""
+    return {"complete": board["complete"], "lastHour": board["lastHour"]}
+
+
+def next_result(item_text, today, window, holds, board, data):
     """(status, body) of GET /lots/next for one item."""
     if item_text is None or not item_text.strip():
         return error(BAD_ITEM)
@@ -295,7 +309,8 @@ def next_result(item_text, today, window, holds, data):
                       "expirationDate": x["expires"], "daysToExpiry": days, "zone": zone,
                       "zoneIssue": {"zone": zone, "level": holds[zone]} if held else None}
     none_reason = "noGoodLot" if lots else "noStock"
-    return 200, {"item": item, "name": name, "today": today, "expiryWindowDays": window, "lot": chosen,
+    return 200, {"item": item, "name": name, "today": today, "expiryWindowDays": window,
+                 "humidityBoard": board_body(board), "lot": chosen,
                  "reason": None if chosen else none_reason, "skipped": skipped}
 
 
@@ -334,7 +349,7 @@ def take(good, needed):
     return used
 
 
-def packable_result(basket_text, today, window, holds, data):
+def packable_result(basket_text, today, window, holds, board, data):
     """(status, body) of GET /baskets/{id}/packable for one basket."""
     basket = None if basket_text is None else resolve_basket(basket_text, data)
     if basket is None:
@@ -356,8 +371,11 @@ def packable_result(basket_text, today, window, holds, data):
     if with_held > packable:
         zones = list(dict.fromkeys(x["zone"] for x in held))
         summary += "; %d if lots held in %s are cleared" % (with_held, "/".join(zones))
+    if not board["complete"]:
+        summary += " " + BOARD_WARNING
     return 200, {"basket": basket, "name": product_name(basket, data), "today": today,
-                 "expiryWindowDays": window, "packable": packable, "packableIncludingHeld": with_held,
+                 "expiryWindowDays": window, "humidityBoard": board_body(board),
+                 "packable": packable, "packableIncludingHeld": with_held,
                  "limitingComponents": limiting, "summary": summary, "components": components,
                  "heldLots": held}
 
@@ -390,6 +408,11 @@ def state_a_holds(humidity_key_path):
     return holds_from(runs[0]["final"])
 
 
+def state_board():
+    """The board once the state A humidity run has finished (D-38, D-39)."""
+    return {"complete": True, "lastHour": STATE_A_UNTIL}
+
+
 def build(a):
     rows = read_dump(a.dump)
     check_links(rows, a.zone_key)
@@ -404,12 +427,16 @@ def build(a):
     if a.window_days < 1:
         stop("--window-days %d is not a positive number of days" % a.window_days)
     holds = {"A": state_a_holds(a.humidity_key), "B": {}}
+    # State B is "no open issue" (D-26): the same finished board with every issue closed.
+    boards = {"A": state_board(), "B": state_board()}
     queries = {"next": next_result, "packable": packable_result}
     cases = []
     for n, state, endpoint, arg, own_today in CASES:
         today = own_today or a.today
         # D-27: a case of state "any" is asked over REST on the running board, which is state A.
-        status, body = queries[endpoint](arg, today, a.window_days, holds["B" if state == "B" else "A"], data)
+        board_state = "B" if state == "B" else "A"
+        status, body = queries[endpoint](arg, today, a.window_days, holds[board_state], boards[board_state],
+                                         data)
         cases.append({"n": n, "state": state, "endpoint": endpoint, "arg": arg, "today": today,
                       "expiryWindowDays": a.window_days, "status": status, "body": body})
     return {
@@ -426,8 +453,8 @@ def build(a):
         "expiry_window_days": a.window_days,
         "states": {
             "A": {"source": "humidity answer key, run today %s until %s, final entries"
-                            % (STATE_A_TODAY, STATE_A_UNTIL), "holds": holds["A"]},
-            "B": {"source": "no open humidity issue", "holds": holds["B"]},
+                            % (STATE_A_TODAY, STATE_A_UNTIL), "holds": holds["A"], "board": boards["A"]},
+            "B": {"source": "no open humidity issue", "holds": holds["B"], "board": boards["B"]},
         },
         "cases": cases,
     }
