@@ -3,7 +3,7 @@ status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-03T23:25:13Z
+updated: 2026-12-04T00:42:51Z
 ---
 
 ## Current Test
@@ -48,12 +48,44 @@ result: issue
 reported: "teste"
 severity: minor
 
+### 9. Decide on 04-REVIEW CR-01: in live mode, every start of the humidity Service deletes the humidity issues and zone counters, the first sample cannot open any zone (ConsecutiveHours 2), and the board is still saved complete 1. Triage WR-03, WR-04 and WR-05 at the same time
+expected: The author chooses: change D-41 (3) so a live board is complete only after enough answered samples (gap closure), or keep the rule and say so in README and openapi.json (accept, with override), and records dispositions in 04-REVIEW-DISPOSITION.md
+result: [pending]
+
+### 10. Live mode board transition (behavior-unverified truth 29): add a live cycle test or accept it by override
+expected: The three live cases have behavioral evidence, or an accepted override is recorded
+result: [pending]
+
+### 11. 04-13-PLAN human-check: Read the new \"Humidity board\" rule and the Try it outputs as Sam on a December Monday: confirm you would understand from humidityBoard and the summary when the numbers are complete and when to check again before shipping.
+expected: The rule and outputs are clear enough to act on
+result: [pending]
+
+### 12. 04-07-PLAN human-check: Read the README \"Lot API\" section as Sam on a December Monday: run the first curl command and confirm the answer names the lot to use, its zone and the humidity flag in a way you would act on; confirm the packable example and its summary sentence read clearly.
+expected: Passed in UAT test 1 on 2026-12-03; the section changed since (board rule and outputs), so one confirmation closes both reads
+result: [pending]
+
+### 13. Judgment prohibition 04-10: 'The running production is not restarted by this plan; the restart is the author's decision in 04-11'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (Event Log at 00:09:30 UTC still reports the Service running the previous code; the restart is recorded at 00:14:30 UTC after the author's reply)
+result: [pending]
+
+### 14. Judgment prohibition 04-13: 'README outputs are copied from a run in this plan; no value is typed or adjusted by hand'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (5 of 5 README command blocks reproduce the printed output)
+result: [pending]
+
+### 15. Judgment prohibition 04-13: 'The key is never edited to make check_lots.sh pass; mutation runs use temporary copies'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (data/lot-expected.json has two commits, 4f1677a and 2d6ce3a; a fresh dump gives LOT-ORACLE-MATCH)
+result: [pending]
+
+### 16. Acknowledge the 6 test-tier prohibitions of plans 04-08, 04-09 (two), 04-10, 04-11 and 04-13 listed in the report section 'Prohibitions'
+expected: Accept the verifier evidence per item, or ask for a wired enforcement check
+result: [pending]
+
 ## Summary
 
-total: 8
+total: 16
 passed: 6
 issues: 2
-pending: 0
+pending: 8
 skipped: 0
 blocked: 0
 
