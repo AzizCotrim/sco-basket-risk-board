@@ -233,3 +233,66 @@ issue): DOCK and RECEIVING open critical, STORAGE open alert, the same three iss
 no error, warning or alert.
 
 VERIFIED-BOARD-RESTART=1
+
+## Humidity board verification (G-04-2)
+
+Date: 2026-12-03 (local; 2026-12-04 UTC). Plan 04-13, on the running board (state A, replay complete
+at 2026-11-26T17:00, persisted board complete). No host was restarted, enabled or disabled and no
+setting was changed.
+
+`bash scripts/check_lots.sh` (exit 0):
+
+```
+CHECK-LOTS-OK cases=13
+```
+
+Precondition stop (exit 2), `bash scripts/check_lots.sh --key <copy of the key with states.A.board.complete=false>`:
+
+```
+CHECK-LOTS-PRECONDITION the humidity board is not the key's state A board: it is @@LOT-BOARD complete=1 lastHour=2026-11-26T17:00, the key needs @@LOT-BOARD complete=0 lastHour=2026-11-26T17:00
+```
+
+Mutation run (exit 1), `bash scripts/check_lots.sh --key <copy of the key with humidityBoard.lastHour of case 1 set to 2026-11-26T16:00>`:
+
+```
+CHECK-LOTS-FAIL
+DIFF oracle key LOT-ORACLE-MATCH key.cases[0].body.humidityBoard.lastHour: '2026-11-26T16:00' in the file, '2026-11-26T17:00' recomputed
+DIFF 1 service.body.humidityBoard.lastHour 2026-11-26T16:00 2026-11-26T17:00
+DIFF 1 rest.body.humidityBoard.lastHour 2026-11-26T16:00 2026-11-26T17:00
+```
+
+`python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` (exit 0):
+
+```
+OPENAPI-KEYS-OK cases=13
+```
+
+Full suite, the run of plan 04-12 (04-12-SUMMARY.md; not run again here, `src/`, `data/` and `docs/`
+are unchanged since its last code commit `73711f8`): `bash scripts/run_tests.sh`, exit 0, 159 test
+methods passed.
+
+```
+    BasketRisk.Test.ImpactTest passed
+    BasketRisk.Test.IssueTest passed
+    BasketRisk.Test.LotApiTest passed
+    BasketRisk.Test.LotRuleTest passed
+    BasketRisk.Test.LotServiceTest passed
+    BasketRisk.Test.LotZoneTest passed
+    BasketRisk.Test.MissingReadingTest passed
+    BasketRisk.Test.PipelineTest passed
+    BasketRisk.Test.ProductionTest passed
+    BasketRisk.Test.ReplayRetryTest passed
+    BasketRisk.Test.RiskTest passed
+    BasketRisk.Test.RuleTest passed
+    BasketRisk.Test.ServiceTest passed
+    BasketRisk.Test.WeatherTest passed
+    BasketRisk.Test.ZoneDataTest passed
+    BasketRisk.Test.ZoneTest passed
+  BasketRisk/Test passed
+All PASSED
+```
+
+The README commands of "Lot API" (Try it and Check) were run from the README text, their output was
+pasted by script, and a second run printed exactly the outputs shown there.
+
+VERIFIED-HUMIDITY-BOARD=1

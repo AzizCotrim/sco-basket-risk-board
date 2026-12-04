@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A missing issue reads as \"stock is free\" while the board is being rebuilt or was never evaluated"
   - id: WR-02
     severity: warning
@@ -39,7 +39,7 @@ findings:
     severity: info
     disposition: open
     title: "In live mode the API date and the pipeline date differ, and the Service comment says otherwise"
-open: 9
+open: 8
 total: 9
 recorded: 2026-12-03T19:17:10.156Z
 ---
@@ -48,7 +48,7 @@ recorded: 2026-12-03T19:17:10.156Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | Author chose option B on 2026-12-03: expose the board state in both responses and add a README rule (04-UAT.md test 2, gap G-04-2) |
+| WR-01 | warning | fixed | Author chose option B on 2026-12-03 (04-UAT.md test 2, gap G-04-2, D-38 to D-40): humidityBoard {complete, lastHour} in both lot answers from BasketRisk.Humidity.BoardState, summary warning, README rebuild window; plans 04-09 to 04-13 |
 | WR-02 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |

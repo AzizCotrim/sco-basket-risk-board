@@ -158,6 +158,7 @@ It prints `@@WEBAPP-OK /api/SC/basketrisk/v1` and can be rerun. The base URL is 
 - **Today** is the `Today` setting of `BasketRisk.Humidity.Service` (default 2026-12-11); there is no date parameter. The expiry window is the `ExpiryWindowDays` setting of `BasketRisk.Issue.Operation` (default 21).
 - **Expiry.** A lot is expired when it expires before Today at 00:00, and expiring soon when it expires before Today plus the window at 00:00. A lot expiring on day 21 (2027-01-01 with the defaults) is good. Only lots with stock count; reserved quantities and open sales orders are not subtracted.
 - **Held.** A lot of a soft item (PART001, PART003, PART004, PART005, PART006) is held when its zone has a humidity issue that is not closed, at any level. Other items in the same zone are not held. Closing the zone's issue in the Workbench releases its lots, because the API reads the issue status on every request. The pipeline writes an issue only when the zone changes level, so after a manual close the lots stay good until the next level change, even if the zone is still humid.
+- **Humidity board.** Both answers carry `humidityBoard` with `complete` and `lastHour`, the last hour the humidity pipeline evaluated (`null` when it never ran). The board is complete only when the replay reached its stop hour with no action pending; in live mode, when the last sample was evaluated with nothing pending. **Rebuild window:** every start of the humidity Service (a host or container restart, or a change of `Today` or `ReplayUntil`, which restarts the replay) removes the humidity issues with its first sample, and the replay rebuilds them hour by hour. Until the board is complete, a zone not evaluated again holds nothing, so its soft lots read as good and `packable` can be too high. During that window `complete` is `false` and the packable `summary` ends with `(humidity board incomplete: check again before shipping)`; right after a start, `lastHour` still shows the hour saved by the previous run, until the first sample of the new run is answered. Rebuilding up to the default `ReplayUntil` took about 5.5 minutes at a `CallInterval` of 2 s (measured on two restarts) and takes about 81 minutes at the default 30 s (162 cycles of about 30 s).
 - **Next lot.** `GET /lots/next?item=` returns the lot that expires first (FEFO: expiration date, then uid) among those that pass the expiry rules. A held lot is not skipped: it is returned and flagged with `zoneIssue` (zone and level). `skipped` lists the lots with stock that are expired or expiring soon. An item with no good lot answers 200 with `lot: null` and a `reason`.
 - **Packable.** `GET /baskets/{id}/packable` counts good stock only (not expired, not expiring soon, not held), taken across lots in FEFO order. Each component shows its used lots and its excluded lots with a reason (`expired`, `expiringSoon` or `humidityIssue`), `limitingComponents` names what caps the count and `summary` says it in one sentence. `packableIncludingHeld` is the count if the lots held only by humidity were released after inspection, and `heldLots` lists them.
 - **Each basket is computed on its own** against all good stock, so the basket numbers do not add up: PART016, for example, is a component of all 8 baskets.
@@ -167,10 +168,10 @@ It prints `@@WEBAPP-OK /api/SC/basketrisk/v1` and can be rerun. The base URL is 
 
 The outputs below are from the demo board: replay complete at the default `ReplayUntil`, DOCK and RECEIVING critical and STORAGE at alert. The login is the local development default.
 
-Which Gingerbread Cookies lot is next? A 70-unit lot in STORAGE, flagged because STORAGE has an open alert (the command prints the `lot` of the answer and a short form of `skipped`):
+Which Gingerbread Cookies lot is next? A 70-unit lot in STORAGE, flagged because STORAGE has an open alert (the command prints the `lot` of the answer, a short form of `skipped` and `humidityBoard`):
 
 ```bash
-curl -s -u superuser:SYS 'http://localhost:52773/api/SC/basketrisk/v1/lots/next?item=PART004' | python3 -c 'import json,sys; b=json.load(sys.stdin); print(json.dumps(b["lot"], indent=2)); print("skipped:", ", ".join("%s %s (%s)" % (s["expirationDate"][:10], s["quantity"], s["reason"]) for s in b["skipped"]))'
+curl -s -u superuser:SYS 'http://localhost:52773/api/SC/basketrisk/v1/lots/next?item=PART004' | python3 -c 'import json,sys; b=json.load(sys.stdin); print(json.dumps(b["lot"], indent=2)); print("skipped:", ", ".join("%s %s (%s)" % (s["expirationDate"][:10], s["quantity"], s["reason"]) for s in b["skipped"])); print("humidityBoard:", json.dumps(b["humidityBoard"]))'
 ```
 
 ```
@@ -188,17 +189,19 @@ curl -s -u superuser:SYS 'http://localhost:52773/api/SC/basketrisk/v1/lots/next?
   }
 }
 skipped: 2026-11-30 320 (expired), 2026-12-15 30 (expiringSoon), 2026-12-20 30 (expiringSoon), 2026-12-24 30 (expiringSoon)
+humidityBoard: {"complete": true, "lastHour": "2026-11-26T17:00"}
 ```
 
 How many Peppermint Lovers Baskets can be packed today?
 
 ```bash
-curl -s -u superuser:SYS 'http://localhost:52773/api/SC/basketrisk/v1/baskets/PROD002/packable' | python3 -c 'import json,sys; b=json.load(sys.stdin); print(b["summary"]); print("packable:", b["packable"], " packableIncludingHeld:", b["packableIncludingHeld"])'
+curl -s -u superuser:SYS 'http://localhost:52773/api/SC/basketrisk/v1/baskets/PROD002/packable' | python3 -c 'import json,sys; b=json.load(sys.stdin); print(b["summary"]); print("packable:", b["packable"], " packableIncludingHeld:", b["packableIncludingHeld"]); print("humidityBoard:", json.dumps(b["humidityBoard"]))'
 ```
 
 ```
 PROD002: 0 packable today, limited by PART001; 35 if lots held in STORAGE/DOCK are cleared
 packable: 0  packableIncludingHeld: 35
+humidityBoard: {"complete": true, "lastHour": "2026-11-26T17:00"}
 ```
 
 A basket that does not exist (the body, then the HTTP status):
@@ -232,8 +235,8 @@ bash scripts/check_lots.sh
 CHECK-LOTS-OK cases=13
 ```
 
-The 13 lot queries and their expected answers are in `data/lot-expected.json`, written by `scripts/lot_oracle.py` from a raw table dump before the lot code existed. The check confirms that a fresh dump still gives that key, then compares it with the service classes (all 13 cases), with REST (the 11 cases that apply to the demo board; the other 2 assume no open issue and run through the service classes only) and with independent SQL (next lot, the item without a good lot, `packable` and `packableIncludingHeld`, the unknown item and basket, and the zones held by the issues), and that both endpoints answer 401 without credentials and for an unknown user. It only reads.
+The 13 lot queries and their expected answers are in `data/lot-expected.json`, written by `scripts/lot_oracle.py` from a raw table dump before the lot code existed. The check confirms that a fresh dump still gives that key, then compares it with the service classes (all 13 cases), with REST (the 11 cases that apply to the demo board; the other 2 assume no open issue and run through the service classes only) and with independent SQL (next lot, the item without a good lot, `packable` and `packableIncludingHeld`, the unknown item and basket, the zones held by the issues, and the saved board row of the humidity Service), and that both endpoints answer 401 without credentials and for an unknown user. `humidityBoard` is compared in every body of the service classes and REST. It only reads.
 
-It needs docker, curl and python3 on the host and the demo board described above; on any other board it stops with `CHECK-LOTS-PRECONDITION` (exit 2). Mismatches print `CHECK-LOTS-FAIL` and one `DIFF` line each (exit 1). `BASKETRISK_API_USER` and `BASKETRISK_API_PASSWORD` replace the default login.
+It needs docker, curl and python3 on the host and the demo board described above, with a complete humidity board; on any other board it stops with `CHECK-LOTS-PRECONDITION` (exit 2). Mismatches print `CHECK-LOTS-FAIL` and one `DIFF` line each (exit 1). `BASKETRISK_API_USER` and `BASKETRISK_API_PASSWORD` replace the default login.
 
 The two endpoints are described in [docs/openapi.json](docs/openapi.json) (OpenAPI 3.0.3).
