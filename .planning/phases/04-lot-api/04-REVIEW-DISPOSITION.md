@@ -3,6 +3,34 @@ phase: 04
 review: 04-REVIEW.md
 titles: json
 findings:
+  - id: CR-01
+    severity: critical
+    disposition: open
+    title: "In live mode the board reads `complete: true` right after a Service start, when no zone can have an issue yet"
+  - id: WR-03
+    severity: warning
+    disposition: open
+    title: "The board state is read before the holds, so a restart in between yields \"complete\" with deleted issues"
+  - id: WR-04
+    severity: warning
+    disposition: open
+    title: "A failed board save is only logged, so a live board can stay `complete: true` after a pending or failed sample"
+  - id: WR-05
+    severity: warning
+    disposition: open
+    title: "A zone hour lost to a failed `Step` is forgotten by the next answer, and the replay board still turns complete"
+  - id: IN-08
+    severity: info
+    disposition: open
+    title: "The Service class comment now contradicts itself about failed sends"
+  - id: IN-09
+    severity: info
+    disposition: open
+    title: "No test runs a live-mode Service cycle"
+  - id: IN-10
+    severity: info
+    disposition: open
+    title: "`TestContext` cannot tell whether `Context` returns the saved board"
   - id: WR-01
     severity: warning
     disposition: fixed
@@ -39,24 +67,31 @@ findings:
     severity: info
     disposition: open
     title: "In live mode the API date and the pipeline date differ, and the Service comment says otherwise"
-open: 8
-total: 9
-recorded: 2026-12-03T19:17:10.156Z
+open: 15
+total: 16
+recorded: 2026-12-04T00:36:54.499Z
 ---
 
 # Phase 04: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | Author chose option B on 2026-12-03 (04-UAT.md test 2, gap G-04-2, D-38 to D-40): humidityBoard {complete, lastHour} in both lot answers from BasketRisk.Humidity.BoardState, summary warning, README rebuild window; plans 04-09 to 04-13 |
-| WR-02 | warning | open | - |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
-| IN-04 | info | open | - |
-| IN-05 | info | open | - |
-| IN-06 | info | open | - |
-| IN-07 | info | open | - |
+| CR-01 | critical | open | - |
+| WR-03 | warning | open | - |
+| WR-04 | warning | open | - |
+| WR-05 | warning | open | - |
+| IN-08 | info | open | - |
+| IN-09 | info | open | - |
+| IN-10 | info | open | - |
+| WR-01 | warning | fixed | Author chose option B on 2026-12-03 (04-UAT.md test 2, gap G-04-2, D-38 to D-40): humidityBoard {complete, lastHour} in both lot answers from BasketRisk.Humidity.BoardState, summary warning, README rebuild window; plans 04-09 to 04-13 (not in the current review) |
+| WR-02 | warning | open | - (not in the current review) |
+| IN-01 | info | open | - (not in the current review) |
+| IN-02 | info | open | - (not in the current review) |
+| IN-03 | info | open | - (not in the current review) |
+| IN-04 | info | open | - (not in the current review) |
+| IN-05 | info | open | - (not in the current review) |
+| IN-06 | info | open | - (not in the current review) |
+| IN-07 | info | open | - (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
