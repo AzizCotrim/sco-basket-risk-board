@@ -7,6 +7,9 @@
 ///
 /// TESTZONE has the DOCK numbers; at the constant DOCK temperature dew point 7 is a critical hour, so
 /// one such hour before the stop hour makes the stop hour open the issue.
+///
+/// The board state tests (D-38) run the same Service cycles; the probe writes only the BoardState row
+/// of its own config name, PROBEHOST.
 Class BasketRisk.Test.ReplayRetryTest Extends %UnitTest.TestCase
 {
 
@@ -29,6 +32,9 @@ Parameter OPEN = "open 2026-11-26T17:00 critical";
 /// The uid prefix of the real humidity issues.
 Parameter ISSUES = "BasketRisk-humidity-";
 
+/// The config name of the Service probe; no production item has it.
+Parameter PROBEHOST = "BasketRisk.TestSupport.Probe";
+
 Method OnBeforeOneTest(testname As %String) As %Status
 {
     do ..Clean()
@@ -41,13 +47,17 @@ Method OnAfterAllTests() As %Status
     quit $$$OK
 }
 
-/// Removes the TESTZONE state row, by the unique index only.
+/// Removes the TESTZONE state row and the probe's board row, by their unique indexes only.
 ClassMethod Clean()
 {
     do ##class(BasketRisk.Humidity.ZoneState).ZoneIdIdxDelete(..#ZONE)
+    if ##class(BasketRisk.Humidity.BoardState).ConfigNameIdxExists(..#PROBEHOST) {
+        do ##class(BasketRisk.Humidity.BoardState).ConfigNameIdxDelete(..#PROBEHOST)
+    }
 }
 
-/// Every ZoneState row but TESTZONE and every humidity issue as one comparable text.
+/// Every ZoneState row but TESTZONE, every humidity issue and every board row but the probe's as one
+/// comparable text.
 ClassMethod Snapshot() As %String
 {
     set text=""
@@ -63,7 +73,22 @@ ClassMethod Snapshot() As %String
         for i=1:1:6 set text=text_rs.%GetData(i)_"|"
         set text=text_$char(10)
     }
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT ConfigName, Complete, LastHour FROM BasketRisk_Humidity.BoardState WHERE ConfigName <> ? ORDER BY ConfigName",..#PROBEHOST)
+    if rs.%SQLCODE<0 quit "error: "_rs.%Message
+    while rs.%Next() {
+        for i=1:1:3 set text=text_rs.%GetData(i)_"|"
+        set text=text_$char(10)
+    }
     quit text
+}
+
+/// The saved board row of the probe holds complete and lastHour.
+Method AssertBoard(complete As %Boolean, lastHour As %String, tag As %String)
+{
+    set sc=##class(BasketRisk.Humidity.BoardState).Read(..#PROBEHOST,.savedComplete,.savedHour)
+    do $$$AssertStatusOK(sc,tag_": the board can be read")
+    do $$$AssertEquals(savedComplete,complete,tag_": complete")
+    do $$$AssertEquals(savedHour,lastHour,tag_": lastHour")
 }
 
 ClassMethod LastLogId() As %Integer
@@ -99,7 +124,7 @@ Method Probe(answers As %List) As BasketRisk.TestSupport.RetryServiceProbe
     do $$$AssertEquals(mode,"replay","the container is in replay mode")
     quit:mode'="replay" ""
     // a host needs a configuration name to be created; no production item has this one
-    set service=##class(BasketRisk.TestSupport.RetryServiceProbe).%New("BasketRisk.TestSupport.Probe")
+    set service=##class(BasketRisk.TestSupport.RetryServiceProbe).%New(..#PROBEHOST)
     do $$$AssertTrue($isobject(service),"the probe is created")
     quit:'$isobject(service) ""
     set service.Cursor=..#STOPCURSOR
@@ -225,6 +250,27 @@ Method TestNothingPendingCompletes()
     do $$$AssertEquals(service.ReplayDone,1,"cycle 2: the replay is complete")
     do $$$AssertEquals(service.Sent.Count(),1,"no resend")
     do $$$AssertEquals(..Logged(logId,"BasketRisk replay complete at "_..#STOPHOUR),1,"the completion line is logged once")
+}
+
+/// D-38: the replay board stays incomplete while samples are answered, also after the resend is
+/// applied, and turns complete only in the cycle that declares the replay complete at the stop hour.
+Method TestBoardFollowsTheReplay()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    do ..Prime()
+    set service=..Probe($listbuild("0","1"))
+    quit:'$isobject(service)
+
+    do ..Cycle(service,"cycle 1")
+    do ..AssertBoard(0,..#STOPHOUR,"cycle 1, an action is pending")
+    do ..Cycle(service,"cycle 2")
+    do $$$AssertEquals(service.Pending,0,"cycle 2: the resend is applied")
+    do ..AssertBoard(0,..#STOPHOUR,"cycle 2, the replay is not declared complete")
+    do ..Cycle(service,"cycle 3")
+    do $$$AssertEquals(service.ReplayDone,1,"cycle 3: the replay is complete")
+    do ..AssertBoard(1,..#STOPHOUR,"cycle 3, the replay is complete")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
 /// The stop hour as one sample of the replay, with no reset: dew point 7 is a critical hour for TESTZONE.

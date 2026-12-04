@@ -16,8 +16,14 @@ Include Ensemble
 /// Process does not count the late duplicate hour again (RESEARCH Pitfall 6) and Ensemble discards the
 /// late reply. When the replay reaches its stop while the last answer still had an action pending, the
 /// last hour is resent once per cycle until it is applied, and only then is the replay complete (D-31).
-/// The cursor and the reset flag live in memory on purpose: a restart of this host
+/// The cursor, the reset flag and Pending live in memory on purpose: a restart of this host
 /// restarts the replay, and the first sample after the start carries Reset (D-21).
+///
+/// What the board shows is persisted for the Lot API in BasketRisk.Humidity.BoardState (D-38). It is
+/// saved incomplete at every start, before a sample carrying Reset (that sample is sent only after the
+/// save succeeded, because it deletes the humidity issues) and after a failed send. Every answered
+/// sample saves its hour, complete only in live mode with nothing pending, and the cycle that declares
+/// the replay complete saves it complete when the last evaluated hour is the stop hour (D-41).
 Class BasketRisk.Humidity.Service Extends Ens.BusinessService
 {
 
@@ -73,6 +79,7 @@ Property LastLiveCall As %Integer;
 Method OnInit() As %Status
 {
     set ..Cursor=0,..NeedsReset=1,..ReplayDone=0,..Pending=0,..LastHour="",..LastLiveHour="",..LastLiveCall=""
+    do ..LogBoardError(..BoardIncomplete())
     $$$LOGINFO("BasketRisk weather source: "_##class(BasketRisk.Humidity.Weather).Describe()_" today="_..Today_" until="_$select(..ReplayUntil="":"-",1:..ReplayUntil))
     if '##class(BasketRisk.Humidity.Weather).ValidToday(..Today) {
         $$$LOGERROR("BasketRisk setting Today is not a valid date (yyyy-mm-dd): "_..Today)
@@ -111,12 +118,19 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
                 set sc=..SendSample(hourly,..Cursor-1,..Today,mode,0,.hour,.pending)
                 if $$$ISERR(sc) {
                     $$$LOGERROR("BasketRisk humidity resend failed at "_..LastHour_", the next cycle retries: "_$system.Status.GetErrorText(sc))
+                    do ..LogBoardError(..BoardIncomplete())
                     quit $$$OK
                 }
                 set ..Pending=pending
                 quit $$$OK
             }
             set ..ReplayDone=1
+            // the board is complete only when the last evaluated hour is the stop hour: a run that
+            // sent nothing or ran out of recorded hours stays incomplete (D-38, D-41)
+            set sc=##class(BasketRisk.Humidity.Weather).ReplayStop(..Today,..ReplayUntil,.stop)
+            if $$$ISOK(sc)&&(..LastHour'="")&&(..LastHour=stop) {
+                do ..LogBoardError(..BoardEvaluated(..LastHour,1))
+            }
             $$$LOGINFO("BasketRisk replay complete at "_..LastHour)
             quit $$$OK
         }
@@ -135,6 +149,14 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         }
         set asOf=$piece(hour,"T",1)
     }
+    // the Reset sample deletes the humidity issues: it waits until the board is saved incomplete (D-41)
+    if ..NeedsReset {
+        set sc=..BoardIncomplete()
+        if $$$ISERR(sc) {
+            $$$LOGERROR("BasketRisk humidity board state could not be saved, the reset waits: "_$system.Status.GetErrorText(sc))
+            quit $$$OK
+        }
+    }
     set sc=..SendSample(hourly,index,asOf,mode,..NeedsReset,.hour,.pending)
     if $$$ISERR(sc) {
         // an empty hour: the weather answer has no sample at index, nothing was sent
@@ -142,6 +164,8 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
             $$$LOGERROR("BasketRisk weather: "_$system.Status.GetErrorText(sc))
         } else {
             $$$LOGERROR("BasketRisk humidity send failed at "_hour_", the next cycle retries: "_$system.Status.GetErrorText(sc))
+            // the latest sample was not evaluated (D-41)
+            do ..LogBoardError(..BoardIncomplete())
         }
         quit $$$OK
     }
@@ -154,7 +178,35 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         set ..LastLiveHour=hour
         set ..LastLiveCall=..Now()
     }
+    do ..LogBoardError(..BoardEvaluated(hour,..CompleteAfter(mode,pending)))
     quit $$$OK
+}
+
+/// Saves the board of this host as not complete; the last evaluated hour is kept (D-38).
+Method BoardIncomplete() As %Status
+{
+    quit ##class(BasketRisk.Humidity.BoardState).MarkIncomplete(..%ConfigName)
+}
+
+/// Saves the last evaluated hour of this host's board and whether the board is complete (D-38).
+Method BoardEvaluated(hour As %String, complete As %Boolean) As %Status
+{
+    quit ##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..%ConfigName,hour,complete)
+}
+
+/// 1 when the board is complete right after an answered sample: only in live mode with nothing
+/// pending. A replay turns complete when it is declared complete, not after a sample (D-38). Pure.
+ClassMethod CompleteAfter(mode As %String, pending As %Boolean) As %Boolean
+{
+    quit (mode="live")&&(pending=0)
+}
+
+/// Logs a board state that could not be saved; an OK status logs nothing.
+Method LogBoardError(sc As %Status) [ Private ]
+{
+    if $$$ISERR(sc) {
+        $$$LOGERROR("BasketRisk humidity board state could not be saved: "_$system.Status.GetErrorText(sc))
+    }
 }
 
 /// Builds the sample of the weather hour at index, sends it to the Process and waits at most
