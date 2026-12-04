@@ -12,15 +12,18 @@
 #                 login of the local development container. The password is never printed.
 #
 # Before comparing, the running production must be in state A of the key: the same today and expiry
-# window, the real issue prefix BasketRisk-humidity- and exactly the holding zones of the key.
+# window, the real issue prefix BasketRisk-humidity-, the same humidity board (complete and lastHour)
+# and exactly the holding zones of the key.
 #
 # Checks:
 #   oracle   a fresh dump of the tables gives the same key (scripts/lot_oracle.py key --check)
 #   service  every case through BasketRisk.Lot.Next and .Packable: the body for status 200, the error
-#            kind for any other status. State B cases use an issue prefix under which no issue exists
+#            kind for any other status. Each case gets the humidity board of its state. State B cases
+#            use an issue prefix under which no issue exists
 #   rest     every case of state A or "any": the status and the body over HTTP
 #   sql      independent SQL with bound values: the next lot, the case without a good lot, packable
-#            and packableIncludingHeld of every basket case, the unknown item and the unknown basket
+#            and packableIncludingHeld of every basket case, the unknown item and the unknown basket,
+#            and the persisted board row of BasketRisk.Humidity.Service against the board of state A
 #   holds    the holding zones of state A, read from SC_Data.Issue without BasketRisk.Lot.Stock
 #   auth     both endpoints answer 401 without credentials and for a user that does not exist. No
 #            wrong password is ever sent for an existing user: repeated failures disable the account
@@ -160,6 +163,11 @@ def http(path, params, login):
     return int(status), body
 
 
+def board_words(board):
+    """(complete as 0 or 1, lastHour or "") of a board of the key."""
+    return "1" if board["complete"] else "0", board["lastHour"] or ""
+
+
 def packable_path(basket):
     return "/baskets/%s/packable" % urllib.parse.quote(basket, safe="")
 
@@ -171,6 +179,11 @@ def main():
         today, window = key["today"], int(key["expiry_window_days"])
         soft = key["soft_items"]
         holds = {s: key["states"][s]["holds"] for s in ("A", "B")}
+        boards = {s: key["states"][s]["board"] for s in ("A", "B")}
+        for s, board in boards.items():
+            if not (isinstance(board, dict) and isinstance(board.get("complete"), bool)
+                    and "lastHour" in board and isinstance(board["lastHour"], (str, type(None)))):
+                raise ValueError("state %s has no board with complete and lastHour" % s)
         datetime.date.fromisoformat(today)
         for c in cases:
             if c["state"] not in ("A", "B", "any") or c["endpoint"] not in ("next", "packable"):
@@ -189,6 +202,12 @@ def main():
     wanted = "@@LOT-CONTEXT today=%s window=%d prefix=%s" % (today, window, REAL_PREFIX)
     if context != [wanted]:
         raise Stop("the production context is %s, the key needs %s" % (short(" ".join(context)), wanted))
+    board_line = [x for x in lines if x.startswith("@@LOT-BOARD ")]
+    complete_a, hour_a = board_words(boards["A"])
+    wanted = "@@LOT-BOARD complete=%s lastHour=%s" % (complete_a, hour_a or "-")
+    if board_line != [wanted]:
+        raise Stop("the humidity board is not the key's state A board: it is %s, the key needs %s"
+                   % (short(" ".join(board_line)), wanted))
     held = dict(x.split(" ")[1:3] for x in lines if x.startswith("@@LOT-HOLD "))
     if held != holds["A"]:
         raise Stop("the board is not in state A: holding zones %s, the key has %s"
@@ -221,9 +240,10 @@ def main():
     for c in sendable:
         prefix = NO_ISSUE_PREFIX if c["state"] == "B" else REAL_PREFIX
         cls, method = ("Next", "Print") if c["endpoint"] == "next" else ("Packable", "Print")
-        commands.append('write !,"@@CASE %d",! do ##class(BasketRisk.Lot.%s).%s(%s,%s,%s,%s)'
+        complete, hour = board_words(boards["B" if c["state"] == "B" else "A"])
+        commands.append('write !,"@@CASE %d",! do ##class(BasketRisk.Lot.%s).%s(%s,%s,%s,%s,%s,%s)'
                         % (c["n"], cls, method, quoted(c["arg"] or ""), quoted(c["today"]),
-                           quoted(str(c["expiryWindowDays"])), quoted(prefix)))
+                           quoted(str(c["expiryWindowDays"])), quoted(prefix), quoted(complete), quoted(hour)))
     answers, current = {}, None
     for line in iris(commands, "service cases"):
         if line.startswith("@@CASE "):
@@ -310,6 +330,13 @@ def main():
                            quoted(body["basket"])), every, good, n, n))
             expected.append((n, "componentsEnd", "100"))
 
+    # the persisted humidity board, read without BasketRisk.Lot.Stock
+    commands.append(
+        'set r=%s set v=$select(r.%%Next():$select(r.%%GetData(1)="":"-",1:r.%%GetData(1))_" "_$select(r.%%GetData(2)="":"-",1:r.%%GetData(2)),1:"none") '
+        'write !,"@@SQL board ",$select(r.%%SQLCODE<0:"sqlcode="_r.%%SQLCODE,1:v),!'
+        % execute("SELECT Complete, LastHour FROM BasketRisk_Humidity.BoardState WHERE ConfigName = ?",
+                  quoted("BasketRisk.Humidity.Service")))
+
     # holds of state A, read without BasketRisk.Lot.Stock
     commands.append(
         'set z=##class(%%SQL.Statement).%%ExecDirect(,"SELECT uid FROM SC_Data.BasketRiskZone WHERE uid IS NOT NULL ORDER BY uid") '
@@ -319,7 +346,7 @@ def main():
         'write !,"@@SQL holds-end ",z.%%SQLCODE,!'
         % execute("SELECT status, severity FROM SC_Data.Issue WHERE uid = ?", quoted(REAL_PREFIX) + "_id"))
 
-    figures, components, rows, zones_end = {}, {}, {}, None
+    figures, components, rows, zones_end, board_row = {}, {}, {}, None, []
     for line in iris(commands, "independent SQL"):
         if line.startswith("@@SQL\t"):
             parts = line.split("\t")
@@ -327,6 +354,8 @@ def main():
                 components.setdefault(int(parts[1]), []).append(parts[3:7])
             else:
                 figures[(int(parts[1]), parts[2])] = parts[3]
+        elif line.startswith("@@SQL board "):
+            board_row = line.split(" ")[2:]
         elif line.startswith("@@SQL holds "):
             parts = line.split(" ")
             rows[parts[2]] = parts[3:]
@@ -349,6 +378,13 @@ def main():
         for name, value in counts.items():
             if value != c["body"][name]:
                 diff(n, "sql." + name, c["body"][name], value)
+
+    if len(board_row) != 2:
+        diff("board", "row", "%s %s" % (complete_a, hour_a or "-"), " ".join(board_row) or "no answer")
+    else:
+        for name, value, found in zip(("complete", "lastHour"), (complete_a, hour_a or "-"), board_row):
+            if found != value:
+                diff("board", name, value, found)
 
     holding = {}
     for zone, found in rows.items():
