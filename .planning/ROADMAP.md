@@ -154,7 +154,7 @@ Plans:
   3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
   4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
   5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
-**Plans**: 9/13 plans executed (7 in 7 waves, plus 6 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2)
+**Plans**: 10/13 plans executed (7 in 7 waves, plus 6 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2)
 
 Plans:
 **Wave 1**
@@ -183,7 +183,7 @@ Plans:
 
 **Gap closure G-04-2** *(review WR-01, author option B: both lot answers expose the humidity board state, D-38 to D-40)*
 - [x] 04-09-PLAN.md — oracle learns the board rule; answer key regenerated and committed alone; HumidityBoard in openapi.json (gap wave 1)
-- [ ] 04-10-PLAN.md — BasketRisk.Humidity.BoardState; the Service persists the board state at start, reset, each answer, failed send and replay complete; tests through real Service cycles (gap wave 2, after 04-08)
+- [x] 04-10-PLAN.md — BasketRisk.Humidity.BoardState; the Service persists the board state at start, reset, each answer, failed send and replay complete; tests through real Service cycles (gap wave 2, after 04-08)
 - [ ] 04-11-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the board code, state A and a complete board verified (gap wave 3, checkpoint)
 - [ ] 04-12-PLAN.md — humidityBoard in /lots/next and /baskets/{id}/packable, summary warning; lot tests and full suite (gap wave 4)
 - [ ] 04-13-PLAN.md — check_lots.sh compares the board; README rule with the rebuild window and outputs; WR-01 fixed in the disposition (gap wave 5)
@@ -242,6 +242,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
-| 4. Lot API | 9/13 | In Progress | - |
+| 4. Lot API | 10/13 | In Progress | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |

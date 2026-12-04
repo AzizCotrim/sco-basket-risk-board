@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-09-PLAN.md
-last_updated: "2026-12-04T00:07:03.661Z"
+stopped_at: Completed 04-10-PLAN.md
+last_updated: "2026-12-04T00:12:10.889Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 04 execution started
-state_head: 6ae1bc55714015a8e1f72b5c23a88397f8340367
+state_head: 49beecdcb78c590bef506344fc09e45f224fada7
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 37
-  completed_plans: 33
+  completed_plans: 34
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 10 of 13
+Plan: 11 of 13
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 04 execution started
 
@@ -91,6 +91,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P07 | 6min | 3 tasks | 5 files |
 | Phase 04 P08 | 2min | 2 tasks | 3 files |
 | Phase 04 P09 | 2min | 3 tasks | 4 files |
+| Phase 04 P10 | 4min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -162,6 +163,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-07: README Lot API section and docs/openapi.json written; CallInterval left at 2 (keep-2), no setting changed and no host restarted
 - [Phase 04]: 04-08: UAT gap G-04-8 covered by StepErrorProbe, MarkErrorProbe and two ReplayRetryTest methods; Process.cls unchanged
 - [Phase 04]: 04-09: lot oracle, answer key and openapi.json carry humidityBoard (D-38 to D-41); key regenerated and committed alone in 2d6ce3a, otherwise equal to the b80f702 key; LotServiceTest, LotApiTest and check_lots.sh are expected not to match until 04-12
+- [Phase 04]: 04-10: humidity Service persists the board state in BasketRisk.Humidity.BoardState (D-38, D-41 (1) to (4)); no setting added; running hosts keep the old Service until the 04-11 restart, so the real host has no row yet
 
 ### Pending Todos
 
@@ -186,6 +188,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T00:07:03.376Z
-Stopped at: Completed 04-09-PLAN.md
+Last session: 2026-12-04T00:12:10.553Z
+Stopped at: Completed 04-10-PLAN.md
 Resume file: None
