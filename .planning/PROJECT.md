@@ -22,8 +22,8 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 ### Validated
 
 - ✓ SCO CE 2026.1-1.7.3 and the Workbench run locally through `setup.sh` (namespace `SC`, ports 52773/1972/3000) — existing
-- ✓ The contest dataset (17 CSVs, snapshot of Friday 2026-12-11, 2026-11-20 to 2027-01-31) is in `dataset/` and `scripts/remap_dataset.py` rewrites its headers to SC_Data names — existing (mapping not yet verified against the real schema, see `.planning/codebase/CONCERNS.md`)
-- ✓ Humidity pipeline: `BasketRisk.Humidity.Service` → `.Process` → `BasketRisk.Issue.Operation`, replay mode ON by default, live Open-Meteo forecast through an environment variable — Phase 2
+- ✓ The contest dataset (17 CSVs, snapshot of Friday 2026-12-11, 2026-11-20 to 2027-01-31) is in `dataset/` and `scripts/remap_dataset.py` rewrites its headers to SC_Data names — existing (mapping verified against the live schema in Phase 1). The CSVs are still in the repo; they leave it with the pinned download below
+- ✓ Humidity pipeline: `BasketRisk.Humidity.Service` → `.Process` → `BasketRisk.Issue.Operation`; the weather source is external to IRIS and always read over HTTP: the `weather-mock` container (recorded replay, default) or the real Open-Meteo, switched by an environment variable — Phase 2
 - ✓ Zone relative-humidity index computed in Embedded Python (`BasketRisk.Humidity.Risk`); alert ≥ 50% RH, critical ≥ 60% RH; an event is 2 consecutive hours above the limit (adjustable) — Phase 2
 - ✓ One SCO issue per zone; severity rises in the same issue (alert → critical); the issue lists exposed soft-product lots → baskets (via BOM) → open sales orders — Phases 2 and 3
 - ✓ Own synthetic dataset: 3-4 warehouse zones with a draft factor, synthetic sensor readings, lot → zone link (`data/zones.csv`, `data/sensor-readings.csv`, generator in `scripts/`), stored as a custom object in the data model — Phase 3
@@ -34,9 +34,33 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 - [ ] Monday briefing `web/index.html` served by IRIS with 4 KPIs (on-time delivery per supplier via cube + SCO KPI, % of stock expiring, late orders, open issues), each pointing to the affected baskets
 - [ ] "Today" fixed at 2026-12-11, configurable
 - [ ] Evaluation with answer key: about 10 humidity scenarios and 10 lot queries, expected results recorded before running and checked by independent SQL; results in the README
-- [ ] Install from a clean clone with `docker compose up` in at most 3 commands, no API key
+- [ ] Install from a clean clone on a new container with `docker compose up` in at most 3 commands, no API key. The setup script downloads the CrunchCo dataset from the `sc-developer-contest-setup` GitHub repository at a pinned commit or release (no CSVs in this repo), covers what the template's `setup.sh` does not (folder ownership, non-expiring default passwords, CSV header remap), generates the own dataset (not versioned) and brings up `weather-mock`; sudo steps and platform requirements are highlighted in the README
+- [ ] BI Visualization: an interactive Power BI report connected to the SCO data (late suppliers → POs → baskets); `web/index.html` does not count for this bonus
+- [ ] IPM package (`module.xml`) of the app or its SCO components, with a verifiable install
+- [ ] Find a Bug in SCO: report reproducible problems (starting with the setup ones, only if they are SCO's) in github.com/intersystems-community/sco-bug-reports
+- [ ] Community Idea: implement a "Community Opportunity" idea from the Ideas Portal, if one fits (choose by 2026-12-06; without a reasonable fit, the 4 points are dropped)
+- [ ] Official bonuses: target of all 29 points (table below)
 - [ ] Judge-facing README: tagline, TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes", demo script, criteria → evidence table, mandatory Bonus Table
-- [ ] Online demo, mandatory (apps without one are not approved by the experts): built and tested locally first (read-only user, replay mode), then moved to a cheap VPS with own domain; it does not need to be public from the start
+- [ ] Online demo, mandatory (apps without one are not approved by the experts): built and tested locally first (read-only user, replay mode), then moved to a cheap VPS with own domain or to InterSystems Developer Cloud (20 free credits, requested by e-mail to openexchange.team@intersystems.com; decide by 2026-12-05); URL and credentials in the README; it does not need to be public from the start
+
+### Official bonuses (post of 2026-12-04, maximum 29 points)
+
+Claimed only in the README Bonus Table (model in the comments of the post). Code bonuses count only until 12-20. **Author's target: all 29 points.** A bonus that threatens the MVP or the packaging is cut first, because bonuses bring no judge vote.
+
+| Bonus | Pts | How the project earns it | Requirement | Status |
+|-------|-----|--------------------------|-------------|--------|
+| Build Your Own Dataset | 3 | Zones + sensors on SCO data model objects | ZONE-01 to ZONE-03 | Built (Phase 3) |
+| Embedded Python | 3 | `BasketRisk.Humidity.Risk` | HUM-03 | Built (Phase 2) |
+| BI Visualization | 3 | Power BI report (SCO connection guide: docs KEY=APOWER) | BRF-06 | Phase 5 |
+| Docker | 2 | Docker plus commands to start the app with SCO and test a warehouse task | PKG-01 | Phase 6 |
+| IPM | 2 | `module.xml` | PKG-06 | Phase 6 |
+| Online Demo | 2 | VPS or InterSystems Developer Cloud | DEMO-01, DEMO-02 | Phase 6 |
+| Community Idea | 4 | Idea to be chosen | BON-01 | Choose by 12-06 |
+| Find a Bug in SCO | 2 + 1 | sco-bug-reports | BON-02 | Report by 12-06 |
+| Video | 3 | Up to 5 min, Monday morning: Sam's question → what Sam checks → decision | PKG-05 | 12-19 |
+| Survey | 1 | Contest survey | BON-03 | Voting |
+| First Article | 2 | About SCO or the SCO Workbench (EN) | BON-03 | Voting |
+| Second Article | 1 | About the project, or a translation (PT-BR) | BON-03 | Voting |
 
 ### Out of Scope
 
@@ -46,14 +70,15 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 - Multiple warehouses — the dataset has a single warehouse (`LOC-WARE-001`, Harrisburg, PA)
 - Workbench dashboard as the main deliverable — the briefing page is the deliverable
 - Real sensors — all new data is synthetic and declared as such in the README
-- Optional, only by points per effort: IPM (`module.xml`), Find a bug in SCO or the template, open-PO risk from supplier history, Implement Community Idea
+- Optional, only by points per effort: open-PO risk from supplier history, `packable` discounting open orders (IPM, Find a bug, Community Idea and Power BI moved to the MVP on 2026-12-04)
 
 ## Context
 
 - Brownfield: the repo has no `src/` yet. It holds the environment bootstrap (`setup.sh`), the dataset remap script, the dataset, the contest docs and the codebase map in `.planning/codebase/`. Coding starts 2026-12-07
 - Scenario: 6 suppliers, all late on 33%-44% of deliveries (worst: North Pole Confections, 135 of 304); 120 lots, all in `LOC-WARE-001`, of which 8 are already expired and 51 expire within 21 days on 12-11; `BOM.csv` links 8 baskets to 16 components with no substitutes; 3,620 sales orders (400 open); no humidity or warehouse zone data exists
 - Demo finding: Candy Canes have 70 units in stock against a minimum of 700 in `inventoryThresholds.csv`; the Peppermint Lovers Basket uses 2 per basket, so it is capped at 35 baskets
-- Contest open questions (no answer as of 2026-11-30): bonus points and final list (13 on Open Exchange vs 4 in `CONTEST_DESCRIPTION.md`), whether an own dataset may extend CrunchCo's, whether the replay weather source is accepted, Workbench use, 12-11 as "today", LLM, whether coding before 12-07 is allowed and which version is judged
+- InterSystems answers (12-01, 12-02, 12-04): an own dataset may be created or extend CrunchCo's; the weather source must be external to IRIS and a container that simulates it is accepted; the Workbench may be used; 12-11 is "today"; LLM/AI Hub is allowed (still out of scope); judges run from a clean clone on a new container; the README can be edited at any time during the contest; the dataset may be downloaded from the template's GitHub at a pinned commit; the bonus post is out
+- Coding before 12-07: the author authorized it on 2026-12-01, at the author's own risk, to be revisited if the organizers say it is not allowed
 - SCO APIs must be learned from the Workbench skills listed in `CLAUDE.md` before use; if still unknown, ask instead of inventing
 
 ## Constraints
@@ -61,7 +86,8 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 - **Image**: `containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3` — mandatory, never change
 - **Tech stack**: ObjectScript, package `BasketRisk`, sources in `src/`, `.Service/.Process/.Operation` naming; Embedded Python only for the humidity index calculation — everything else in ObjectScript
 - **No API keys**: nothing may need a key to run; Open-Meteo is keyless and its free use is non-commercial (cited in the README)
-- **Data**: all new data is synthetic and declared in the README; `dataset/` is never edited; `sco-ce-setup/` and `sco-workbench/` are never edited
+- **Weather source**: external to IRIS (confirmed by InterSystems on 12-01)
+- **Data**: all new data is synthetic and declared in the README; the CrunchCo CSVs are downloaded at setup and not kept in the repo (IPM size); the own dataset is generated, not versioned; `dataset/` is never edited; `sco-ce-setup/` and `sco-workbench/` are never edited
 - **Language**: code, comments, README and commit messages in English; Conventional Commits; parameterized SQL only
 - **Decisions belong to the author (Aziz)**: thresholds, durations, zone factors, soft-product lists and KPI definitions are never invented or changed by the agent; if the brief or a phase CONTEXT.md does not answer it, ask
 - **Timeline (ET)**: coding starts 2026-12-07; MVP end-to-end 12-13; feature freeze 12-14; internal delivery 12-18; video 12-19; **last commit 2026-12-20 23:59 ET**; voting 12-21 to 12-27 (article and video can still be added, code cannot)
@@ -75,11 +101,11 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 | Soft components: PART003 Butter Sugar Cookies, PART004 Gingerbread Cookies, PART005 Gingerbread House Kit, PART006 Shortbread Tin, PART001 Candy Canes | Items that humidity spoils | — Pending |
 | 3-4 zones with draft factor; December peak overflow of soft items sits in the most exposed zone (dock) for lack of space; rule documented in the README | Realistic reason for exposure | — Pending |
 | One issue per zone, severity rises in the same issue, closes on normalisation (time below limit: to be defined); fields per the Phase 1 spike | Avoids issue spam; Sam sees one thing per zone | — Pending |
-| Weather source: recorded replay by default (Open-Meteo history API, 11-20 to 12-11); live forecast via env var | Reproducible demo, no key | — Pending |
+| Weather source external to IRIS: `weather-mock` container serving recorded Open-Meteo history (11-20 to 12-11) in the API's format, as default; real Open-Meteo by switching the URL with an env var | Confirmed by InterSystems on 12-01; reproducible demo, no key | — Pending |
 | "Today" configurable, default 2026-12-11 | Dataset is a Friday snapshot | — Pending |
 | `packable` counts only good stock (not expired, not expiring within 21 days, not in a zone with an open issue); discounting open orders is optional | Matches the Monday-morning question | — Pending |
 | KPIs: "promised late" (committed after requested) and "overdue" (committed date passed without delivery); expiring = quantity within 21 days; supplier on time = against committed date | Two distinct late notions | — Pending |
-| Online demo is mandatory, not optional: built locally first, deployed to a VPS later (own domain), sized with `docker stats` locally | Apps without a demo are not approved by the experts; demo is allowed on the CE image | — Pending |
+| Online demo is mandatory, not optional: built locally first, deployed later to a VPS (own domain) or to InterSystems Developer Cloud (free alternative, decide by 12-05), sized with `docker stats` locally | Apps without a demo are not approved by the experts; demo is allowed on the CE image | — Pending |
 
 ## Evolution
 
@@ -99,4 +125,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-03 after Phase 3*
+*Last updated: 2026-12-04 with the brief of 12-04 (official bonuses)*

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Basket Risk Board turns Sam's three problems (late suppliers, expiring stock, humidity ruining soft products) into one question: which gift baskets and which open store orders are at risk this week. The journey follows the author's plan in `docs/contest-brief.md` (section 4): first learn the SCO APIs by spiking them (Phase 1), then build the humidity pipeline that opens one SCO issue per warehouse zone (Phase 2), give those issues a synthetic zone dataset and the lots → baskets → orders impact list (Phase 3), expose the lot API (Phase 4), put the four KPIs on a Monday briefing page (Phase 5), and finally package everything for judges: evaluation with answer key, clean-clone install, README, Open Exchange submission and the mandatory online demo (Phase 6).
+Basket Risk Board turns Sam's three problems (late suppliers, expiring stock, humidity ruining soft products) into one question: which gift baskets and which open store orders are at risk this week. The journey follows the author's plan in `docs/contest-brief.md` (section 4): first learn the SCO APIs by spiking them (Phase 1), then build the humidity pipeline that opens one SCO issue per warehouse zone (Phase 2), give those issues a synthetic zone dataset and the lots → baskets → orders impact list (Phase 3), expose the lot API (Phase 4), put the four KPIs on a Monday briefing page (Phase 5), and finally package everything for judges: evaluation with answer key, clean-clone install, IPM package, README, Open Exchange submission and the mandatory online demo (Phase 6). The official bonuses target all 29 points; the ones that are not phase work are listed under "Bonus Tasks".
 
 **Key dates (ET):**
 
@@ -29,8 +29,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Humidity Pipeline** - Service → Process → Operation in replay mode, one SCO issue per zone, alert to critical (discuss 12-04 to 12-06, build 12-07 to 12-08) (completed 2026-12-02)
 - [x] **Phase 3: Zones and Impact** - Own zone and sensor dataset, lot → zone link, issue lists lots → baskets → open orders (12-09 to 12-10) (completed 2026-12-03)
 - [ ] **Phase 4: Lot API** - `/lots/next` and `/baskets/{id}/packable` with the answer key for 10 lot queries (12-11 to 12-13)
-- [ ] **Phase 5: Monday Briefing** - `web/index.html` with 4 KPIs, cube + SCO KPI, each KPI pointing to affected baskets (12-12 to 12-13)
-- [ ] **Phase 6: Packaging and Demo** - Clean-clone install, local demo mode, humidity evaluation, README, Open Exchange submission, VPS demo (12-14 to 12-18)
+- [ ] **Phase 5: Monday Briefing** - `web/index.html` with 4 KPIs, cube + SCO KPI, each KPI pointing to affected baskets, plus the Power BI report (12-12 to 12-13)
+- [ ] **Phase 6: Packaging and Demo** - Clean-clone install, IPM package, local demo mode, humidity evaluation, README with Bonus Table, Open Exchange submission, online demo (12-14 to 12-18)
 
 ## Phase Details
 
@@ -205,18 +205,20 @@ Plans:
 **Mode:** mvp
 **Window (ET)**: 2026-12-12 to 2026-12-13 (MVP end-to-end on 12-13)
 **Depends on**: Phase 3
-**Requirements**: BRF-01, BRF-02, BRF-03, BRF-04, BRF-05
+**Requirements**: BRF-01, BRF-02, BRF-03, BRF-04, BRF-05, BRF-06
 **Success Criteria** (what must be TRUE):
   1. Opening `web/index.html` served by IRIS shows 4 KPIs
   2. On-time delivery per supplier (against the committed date) is shown for each supplier, fed by an analytics cube and an SCO KPI
   3. "Promised late" (committed after requested) and "overdue" (committed date passed without delivery) appear as two separate numbers
   4. The share of stock expiring (quantity within 21 days) and the count of open issues are shown
   5. Each KPI points to the baskets it affects, so Sam can see which baskets sit behind each number
+  6. An interactive Power BI report connected to the SCO data goes from late suppliers → POs → baskets, so Sam can decide which supplier to chase
 **Plans**: TBD
 **UI hint**: yes
 **Notes**:
   - KPI definitions are brief decision 8 and are not changed here: "promised late", "overdue", expiring = quantity within 21 days, supplier on time = against committed date.
   - Read the cube and kpi Workbench skills before planning.
+  - Power BI is the external BI tool of the BI Visualization bonus (3 points); SCO has a connection guide (docs KEY=APOWER). `web/index.html` does not count for it. If it threatens the MVP, it is cut first.
   - Can run in parallel with Phase 4 (both need only Phase 3); the MVP end-to-end checkpoint is 12-13, feature freeze 12-14.
 
 ### Phase 6: Packaging and Demo
@@ -224,20 +226,34 @@ Plans:
 **Mode:** mvp
 **Window (ET)**: 2026-12-14 to 2026-12-18 (submitted by 12-18, video 12-19, last commit 12-20 23:59)
 **Depends on**: Phase 4, Phase 5
-**Requirements**: EVAL-01, EVAL-03, PKG-01, PKG-02, PKG-03, PKG-04, PKG-05, DEMO-01, DEMO-02
+**Requirements**: EVAL-01, EVAL-03, PKG-01, PKG-02, PKG-03, PKG-04, PKG-05, PKG-06, DEMO-01, DEMO-02
 **Success Criteria** (what must be TRUE):
-  1. From a clean clone, `docker compose up` brings the app to a working state in at most 3 commands with no API key (dataset remapped and loaded, replay mode on), and the same package runs locally in demo mode (read-only user, replay mode, "today" fixed) so it can move to a server unchanged
+  1. From a clean clone on a new container, `docker compose up` brings the app to a working state in at most 3 commands with no API key (CrunchCo dataset downloaded from the template's GitHub at a pinned commit, remapped and loaded, with no CSVs in the repo; own dataset generated; `weather-mock` up; replay mode on), and the same package runs locally in demo mode (read-only user, replay mode, "today" fixed) so it can move to a server unchanged
   2. About 10 humidity scenarios have their expected result recorded before running and match independent SQL, and the humidity and lot evaluation results are published in the README
   3. The README opens with the tagline, the TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes" and a demo script, followed by the criteria → evidence table and the mandatory Bonus Table, and declares all new data as synthetic and Open-Meteo free use as non-commercial
   4. The app is published on Open Exchange and submitted by 2026-12-18, with the demo video by 2026-12-19
-  5. The online demo is reachable on its own domain with a read-only user, sized from `docker stats` measured locally, and its deployment does not block the clean-clone, README or submission work
+  5. The online demo is reachable on a VPS with its own domain or on InterSystems Developer Cloud, with a read-only user and URL and credentials in the README, sized from `docker stats` measured locally, and its deployment does not block the clean-clone, README or submission work
+  6. The app or its SCO components install through IPM (`module.xml`), and the install is verified
 **Plans**: TBD
 **Notes**:
-  - Suggested order inside the phase: PKG-01 (clean clone) → DEMO-01 (local demo mode, measure `docker stats`) → EVAL-01 and EVAL-03 → PKG-02 to PKG-04 (README) → PKG-05 (publish and submit) → DEMO-02 (VPS) last. DEMO-02 only depends on DEMO-01 being tested locally, so it can run in parallel with the README work but must never gate PKG-01 to PKG-05.
+  - Suggested order inside the phase: PKG-01 (clean clone) → PKG-06 (IPM) → DEMO-01 (local demo mode, measure `docker stats`) → EVAL-01 and EVAL-03 → PKG-02 to PKG-04 (README) → PKG-05 (publish and submit) → DEMO-02 (online) last. DEMO-02 only depends on DEMO-01 being tested locally, so it can run in parallel with the README work but must never gate PKG-01 to PKG-05.
   - The demo is mandatory (PROJECT.md): apps without an online demo are not approved by the experts. This supersedes the brief's older clause "demo becomes optional if no server by 12-15". The demo URL must be in the README before the last commit (2026-12-20 23:59 ET).
-  - PKG-01 depends on how judges run the project (clean clone with `setup.sh`, or an already running SCO). The author is asking the community; do not decide the bootstrap (`scripts/bootstrap.sh` vs documenting prerequisites) before the answer arrives.
+  - PKG-01: judges run from a clean clone on a new container (InterSystems, 12-01), and the dataset comes from the `sc-developer-contest-setup` GitHub repository at a pinned commit or release (12-02). The setup script also covers folder ownership, password expiry and header remap. Removing the tracked CSVs in `dataset/` is part of this work. Keeping them out of the repo also keeps the IPM package small.
   - EVAL-01 expected results must be recorded before the scenarios run; they can be written as soon as Phase 3 is done.
-  - Candidate cuts if time runs short, in the order the codebase map suggests: OPTIONAL items first, then the `packable` open-order discount; the demo is not on the cut list.
+  - Candidate cuts if time runs short: a bonus that threatens the MVP or the packaging goes first, then the other OPTIONAL items and the `packable` open-order discount; the demo is not on the cut list.
+
+## Bonus Tasks (outside the phases)
+
+Target: all 29 official bonus points (table in PROJECT.md). Code bonuses count only until 12-20; claims go only in the README Bonus Table.
+
+| Task | Window (ET) | Requirement | Done when |
+|------|-------------|-------------|-----------|
+| Decide the online demo host: request the Developer Cloud credits (openexchange.team@intersystems.com) or stay with the VPS | 12-04 to 12-05 | DEMO-02 | The author's choice is recorded |
+| Report the setup problems in github.com/intersystems-community/sco-bug-reports, with reproduction steps (only if the problem is SCO's) | 12-04 to 12-06 | BON-02 | Reports are filed |
+| Choose a "Community Opportunity" idea that fits (ideas.intersystems.com); without a reasonable fit, give up the 4 points | by 12-06 | BON-01 | An idea is chosen, or the bonus is dropped |
+
+All three are due by 2026-12-06 at the latest. The phase that implements the chosen idea is not defined yet.
+The voting-period bonuses (survey and two articles, BON-03) come after the code freeze.
 
 ## Progress
 

@@ -1,6 +1,6 @@
 # Contest brief: InterSystems Programming Contest 50, Holiday Rush Supply Chain
 
-Entrada para o `new-project` do GSD. Junta a análise e o plano do contest (versão de 01/12/2026, com as respostas da InterSystems).
+Entrada para o `new-project` do GSD. Junta a análise e o plano do contest (versão de 04/12/2026, com as respostas da InterSystems e o post de bônus).
 - Análise completa: https://claude.ai/artifact/Apw6PBNEykSseZLDCk4msP
 - Plano completo: https://claude.ai/artifact/Y1PQMR9wA2zLr6fNGj2ogt
 
@@ -21,7 +21,7 @@ Entrada para o `new-project` do GSD. Junta a análise e o plano do contest (vers
 - **Aprovação:** os experts podem barrar o app por complexidade e utilidade. Não há recurso.
 - **Critérios dos jurados:** Complexity, Clarity of Instructions, Developer Experience, Applicability, Usability.
 - **Nominação-alvo:** Freshmen (1º US$ 600). Elegível porque o 49 foi o primeiro contest e não houve top 3.
-- **Demo online:** permitida na imagem CE, confirmado nos comentários do anúncio. A hospedagem é própria.
+- **Demo online:** permitida na imagem CE, confirmado nos comentários do anúncio. Hospedagem própria (VPS) ou InterSystems Developer Cloud: o post de bônus oferece 20 créditos, pedidos por e-mail para openexchange.team@intersystems.com.
 - **Ambiente:** o template `sc-developer-contest-setup` (`setup.sh`) sobe o SCO CE (portas 52773/1972, namespace `SC`, usuário `superuser`) e o SCO Workbench em `localhost:3000`, já com o dataset.
 
 ## 2. Cenário e dataset
@@ -62,18 +62,37 @@ Cada problema do Sam vira "quais cestas e quais pedidos de loja estão em risco 
 6. **"Hoje"** fixo em 11/12/2026, configurável.
 7. **Avaliação com gabarito:** cerca de 10 cenários de umidade + 10 consultas de lote, com o esperado registrado antes de rodar e conferido por SQL independente. Resultado no README.
 8. **Instalação:** `docker compose up` a partir de clone limpo num container novo, em até 3 comandos, sem chave de API. Regras confirmadas em 01/12:
-   - o script de setup baixa e carrega o dataset da CrunchCo (dos artifacts), **sem CSVs no repo**, para não estourar o tamanho do IPM;
+   - o script de setup baixa e carrega o dataset da CrunchCo **sem CSVs no repo**, para não estourar o tamanho do IPM. A fonte é o repositório `sc-developer-contest-setup` no GitHub, com commit ou release fixo (confirmado pela InterSystems em 02/12). O script também faz os ajustes manuais que o `setup.sh` do template não cobre: dono das pastas, senhas padrão sem expiração e remapeamento dos cabeçalhos dos CSVs;
    - o dataset próprio é gerado pelo script, não versionado;
    - o setup sobe o `weather-mock`;
    - passos com sudo e requisitos de plataforma ficam destacados no README.
 9. **README para jurados:** tagline, TL;DR, "For judges: two minutes", roteiro de demo, tabela critério → evidência, Bonus Table.
-10. **Demo online:** usuário somente leitura e replay. Se não houver servidor até 15/12, vira opcional.
+10. **Demo online:** usuário somente leitura e replay, no VPS ou no Developer Cloud. Se não houver servidor até 15/12, vira opcional.
 
 ### OPCIONAL (por pontos por esforço)
-IPM (`module.xml`) · Find a bug no SCO ou no template · risco das POs abertas pelo histórico do fornecedor · Implement Community Idea. (O Embedded Python subiu para o MVP em 30/11.)
+Risco das POs abertas pelo histórico do fornecedor. (O Embedded Python subiu para o MVP em 30/11. Em 04/12, IPM, Find a bug, Community Idea e o BI no Power BI também subiram: a meta é fechar os 29 pontos de bônus.)
 
 ### FORA
 LLM/AI Hub · front em C#/.NET · previsão de demanda · múltiplos armazéns · dashboard no Workbench como entrega principal · sensores reais.
+
+### Bônus oficiais (post de 04/12; máximo de 29 pontos)
+
+Os pedidos vão só na Bonus Table do README (o modelo está nos comentários do post). Bônus de código só até 20/12. **Meta do Aziz: os 29 pontos.** Se um bônus ameaçar o MVP ou a embalagem, ele sai primeiro, porque bônus não traz voto de jurado.
+
+| Bônus | Pts | Exigência | No projeto |
+|---|---|---|---|
+| Build Your Own Dataset | 3 | Dataset próprio como entrada do app, usando objetos e campos do data model do SCO | Zonas + sensores (MVP) |
+| Embedded Python | 3 | Python executa uma tarefa dentro do app SCO | `BasketRisk.Humidity.Risk` (MVP) |
+| BI Visualization | 3 | Ferramenta de BI **externa** (ex.: Power BI, Tableau) ligada aos dados do SCO, com relatório interativo que apoia uma decisão (ex.: qual fornecedor cobrar) | **Power BI** (o SCO tem guia de conexão: docs KEY=APOWER); relatório fornecedores atrasados → POs → cestas. O `index.html` não conta |
+| Docker | 2 | Docker + comandos para subir o app com SCO e testar uma tarefa do armazém | MVP |
+| IPM | 2 | Pacote do app ou dos componentes SCO, com instalação verificável | MVP (`module.xml`) |
+| Online Demo | 2 | Demo funcionando, com URL e credenciais no README | MVP (VPS ou InterSystems Developer Cloud, 20 créditos grátis) |
+| Community Idea | 4 | Ideia "Community Opportunity" do Ideas Portal | MVP se houver ideia que encaixe (escolher até 06/12) |
+| Find a Bug in SCO | 2 + 1 | Bug reproduzível em github.com/intersystems-community/sco-bug-reports | MVP: reportar já os problemas de setup |
+| Survey | 1 | Survey do contest | Votação |
+| First Article | 2 | Sobre o SCO ou o SCO Workbench | Votação |
+| Second Article | 1 | Sobre o projeto ou tradução | Votação |
+| Video | 3 | Até 5 min, app funcionando numa segunda de manhã: pergunta do Sam → o que ele confere → decisão | 19/12 |
 
 ## 4. Fases do GSD (milestone v1, prazo 20/12/2026)
 
@@ -83,8 +102,13 @@ LLM/AI Hub · front em C#/.NET · previsão de demanda · múltiplos armazéns �
 | 2. Humidity pipeline | Service → Process → Operation com replay | 1, 2, 4, 5, 6 | discuss 04–06/12; build 07–08/12 |
 | 3. Zones + impacto | Dataset próprio; issue com lotes → cestas → pedidos | 3 | 09–10/12 |
 | 4. Lot API | `/lots/next`, `/baskets/:id/packable`, gabarito da tarefa 2 | 7 | 11–13/12 |
-| 5. Monday briefing | 4 KPIs + cubo | 8 | 12–13/12 |
-| 6. Embalagem | Avaliação, README, clone limpo, demo, publicação no Open Exchange | 9 | 14–18/12 |
+| 5. Monday briefing | 4 KPIs + cubo + relatório no Power BI (fornecedores atrasados → POs → cestas) | 8 | 12–13/12 |
+| 6. Embalagem | Avaliação, README com Bonus Table, pacote IPM, clone limpo, demo, publicação no Open Exchange | 9 | 14–18/12 |
+
+Tarefas de bônus fora das fases (meta de 29 pontos):
+- 04–05/12: decidir a demo (pedir os créditos do Developer Cloud ou seguir com VPS);
+- 04–06/12: reportar os problemas de setup em github.com/intersystems-community/sco-bug-reports, com passos de reprodução (só vale se o problema for do SCO);
+- até 06/12: escolher uma ideia "Community Opportunity" que encaixe (ideas.intersystems.com); sem encaixe razoável, abrir mão dos 4 pontos.
 
 Marcos:
 - 13/12: MVP de ponta a ponta;
@@ -108,7 +132,7 @@ Levar estas decisões para o discuss de cada fase. Só os itens marcados "a defi
 | 6 | "Hoje" | 2 | Configurável, padrão 11/12/2026 |
 | 7 | `packable` | 4 | Só o estoque bom (sem vencidos nem lotes que vencem em até 21 dias). Lotes em zona com issue aberta saem do estoque bom. Descontar pedidos abertos é [opcional] |
 | 8 | KPIs | 5 | Dois KPIs de atraso: "prometido tarde" (comprometida depois da pedida) e "vencido" (comprometida já passou sem entrega). Vencendo = quantidade em até 21 dias. Fornecedor no prazo = contra a data comprometida |
-| 9 | Demo online | 6 | VPS barato + domínio próprio. Dimensionar o VPS com `docker stats` no ambiente local |
+| 9 | Demo online | 6 | VPS barato + domínio próprio, **ou** os créditos do InterSystems Developer Cloud (alternativa grátis, decidir até 05/12). Dimensionar com `docker stats` no ambiente local |
 
 Achado para a demo: as Candy Canes têm só 70 unidades em estoque, contra um mínimo de 700 em `inventoryThresholds.csv`. A Peppermint Lovers Basket leva 2 por cesta, então trava em 35 cestas.
 
@@ -134,7 +158,7 @@ Respondidas por Irène Mykhailova nos comentários do anúncio:
 - o README pode ser editado a qualquer momento do contest;
 - o foco é resolver os 3 problemas do cenário.
 
-Ainda em aberto: se pode programar antes de 07/12, e quais bônus valem (sai no post de bônus).
+Em 02/12: o dataset pode ser baixado do GitHub do template, com commit fixo. Em 04/12 saiu o post de bônus (tabela na seção 3).
 
 Histórico, só para registro (estas foram as perguntas de 30/11):
 - pontos dos bônus e lista final (13 no Open Exchange × 4 no `CONTEST_DESCRIPTION.md`);

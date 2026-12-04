@@ -15,8 +15,8 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 ### Humidity Pipeline
 
-- [x] **HUM-01**: `BasketRisk.Humidity.Service` reads hourly weather from a recorded replay by default (Open-Meteo history, 2026-11-20 to 2026-12-11)
-- [x] **HUM-02**: The service can read the live Open-Meteo forecast instead, selected by an environment variable, with no API key
+- [x] **HUM-01**: `BasketRisk.Humidity.Service` reads hourly weather over HTTP from a source external to IRIS, by default the `weather-mock` container serving a recorded replay (Open-Meteo history, 2026-11-20 to 2026-12-11) in the API's format
+- [x] **HUM-02**: The service can read the live Open-Meteo forecast instead, by switching the URL with an environment variable, with no API key
 - [x] **HUM-03**: `BasketRisk.Humidity.Risk` (Embedded Python) returns the estimated in-zone RH from outside dew point, zone temperature and zone draft factor
 - [x] **HUM-04**: `BasketRisk.Humidity.Process` flags a zone as alert at RH ≥ 50% and critical at RH ≥ 60% after 2 consecutive hours above the limit (duration adjustable)
 - [x] **HUM-05**: "Today" is configurable and defaults to 2026-12-11
@@ -49,6 +49,7 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 - [ ] **BRF-03**: KPIs "promised late" (committed after requested) and "overdue" (committed date passed without delivery) are shown as separate numbers
 - [ ] **BRF-04**: KPI % of stock expiring (quantity within 21 days) and KPI open issues are shown
 - [ ] **BRF-05**: Each KPI points to the affected baskets
+- [ ] **BRF-06**: An external BI report in Power BI, connected to the SCO data, is interactive and supports a decision (which supplier to chase): late suppliers → POs → baskets (bonus BI Visualization; `web/index.html` does not count)
 
 ### Evaluation
 
@@ -58,29 +59,35 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 ### Packaging and Delivery
 
-- [ ] **PKG-01**: A clean clone runs end to end with `docker compose up` in at most 3 commands, with no API key, including the dataset remap and load
+- [ ] **PKG-01**: A clean clone on a new container runs end to end with `docker compose up` in at most 3 commands, with no API key. The setup script downloads the CrunchCo dataset from the `sc-developer-contest-setup` GitHub repository at a pinned commit or release (no CSVs in the repo), fixes folder ownership and password expiry, remaps the CSV headers and loads them, generates the own dataset (not versioned) and brings up `weather-mock`; sudo steps and platform requirements are highlighted in the README
 - [ ] **PKG-02**: README opens with tagline, TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes" and a demo script
 - [ ] **PKG-03**: README has the criteria → evidence table and the mandatory Bonus Table
 - [ ] **PKG-04**: README declares all new data as synthetic and cites that Open-Meteo free use is non-commercial
-- [ ] **PKG-05**: The app is published on Open Exchange and submitted by 2026-12-18 (internal delivery), with a demo video by 2026-12-19
+- [ ] **PKG-05**: The app is published on Open Exchange and submitted by 2026-12-18 (internal delivery), with a demo video by 2026-12-19 (up to 5 minutes, app working on a Monday morning: Sam's question → what Sam checks → decision)
+- [ ] **PKG-06**: The app or its SCO components are packaged with IPM (`module.xml`), with a verifiable install
 
 ### Online Demo
 
-Mandatory: apps without an online demo are not approved by the experts. Built and tested locally first (not public yet), then moved to a VPS.
+Mandatory: apps without an online demo are not approved by the experts. Built and tested locally first (not public yet), then moved to a VPS or to InterSystems Developer Cloud.
 
 - [ ] **DEMO-01**: The app runs locally in demo mode (read-only user, replay mode, "today" fixed) and is packaged so it can be moved to a server unchanged
-- [ ] **DEMO-02**: The demo is deployed to a VPS with its own domain and a read-only user, sized from `docker stats` measured locally
+- [ ] **DEMO-02**: The demo is deployed to a VPS with its own domain or to InterSystems Developer Cloud, with a read-only user and URL and credentials in the README, sized from `docker stats` measured locally
+
+### Official Bonuses (outside the phases)
+
+Target: all 29 bonus points (table in PROJECT.md). A bonus that threatens the MVP or the packaging is cut first.
+
+- [ ] **BON-01**: A "Community Opportunity" idea from ideas.intersystems.com that fits is chosen by 2026-12-06 and implemented by 2026-12-20; without a reasonable fit, the 4 points are dropped
+- [ ] **BON-02**: The setup problems that belong to SCO are reported with reproduction steps in github.com/intersystems-community/sco-bug-reports (2026-12-04 to 2026-12-06)
+- [ ] **BON-03**: During voting: contest survey, first article (about SCO or the SCO Workbench) and second article (about the project, or a translation)
 
 ## v2 Requirements
 
-Deferred. Optional, only by points per effort once the MVP is done.
+Deferred. Optional, only by points per effort once the MVP is done. OPT-01 (IPM), OPT-02 (Find a bug) and OPT-04 (Community Idea) moved to v1 on 2026-12-04 as PKG-06, BON-02 and BON-01.
 
 ### Optional
 
-- **OPT-01**: IPM package (`module.xml`)
-- **OPT-02**: "Find a bug" in SCO or the template
 - **OPT-03**: Risk of open POs from supplier history
-- **OPT-04**: Implement Community Idea
 - **OPT-05**: `packable` discounts open sales orders
 
 ## Out of Scope
@@ -126,6 +133,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BRF-03 | Phase 5 | Pending |
 | BRF-04 | Phase 5 | Pending |
 | BRF-05 | Phase 5 | Pending |
+| BRF-06 | Phase 5 | Pending |
 | EVAL-01 | Phase 6 | Pending |
 | EVAL-03 | Phase 6 | Pending |
 | PKG-01 | Phase 6 | Pending |
@@ -133,16 +141,21 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PKG-03 | Phase 6 | Pending |
 | PKG-04 | Phase 6 | Pending |
 | PKG-05 | Phase 6 | Pending |
+| PKG-06 | Phase 6 | Pending |
 | DEMO-01 | Phase 6 | Pending |
 | DEMO-02 | Phase 6 | Pending |
+| BON-01 | Outside phases | Pending |
+| BON-02 | Outside phases | Pending |
+| BON-03 | Outside phases (voting) | Pending |
 
 **Coverage:**
-- v1 requirements: 35 total
-- Mapped to phases: 35 ✓
+- v1 requirements: 40 total
+- Mapped to phases: 37 ✓
+- Outside the phases (bonus tasks): 3
 - Unmapped: 0
 
-Per phase: Phase 1 = 3, Phase 2 = 8, Phase 3 = 5, Phase 4 = 5, Phase 5 = 5, Phase 6 = 9.
+Per phase: Phase 1 = 3, Phase 2 = 8, Phase 3 = 5, Phase 4 = 5, Phase 5 = 6, Phase 6 = 10, outside the phases = 3.
 
 ---
 *Requirements defined: 2026-11-30*
-*Last updated: 2026-11-30 after roadmap creation (traceability filled)*
+*Last updated: 2026-12-04 with the brief of 12-04 (official bonuses)*
