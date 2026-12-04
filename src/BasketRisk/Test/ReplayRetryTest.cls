@@ -259,4 +259,42 @@ Method TestStepErrorAnswersPending()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state and no humidity issue changed")
 }
 
+/// UAT gap G-04-8, Process.cls line 96: an applied level that cannot be saved after an Ok answer makes
+/// the Process answer Pending, and the next answer for the same hour sends the action again.
+Method TestMarkAppliedErrorAnswersPending()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set logId=..LastLogId()
+    do ..Prime()
+    set sample=..StopSample()
+    set probe=##class(BasketRisk.TestSupport.MarkErrorProbe).%New("BasketRisk.TestSupport.RetryProbe")
+    do $$$AssertTrue($isobject(probe),"the probe is created")
+    quit:'$isobject(probe)
+
+    set sc=probe.OnRequest(sample,.response)
+    do $$$AssertStatusOK(sc,"a failed save does not fail the sample")
+    do $$$AssertEquals(response.Pending,1,"the answer is pending")
+    do $$$AssertEquals(probe.Sent.Count(),1,"one request reached the Operation")
+    do $$$AssertEquals(probe.Sent.GetAt(1),..#OPEN,"the open of the stop hour")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.Level,"critical","the rule level is saved")
+    do $$$AssertEquals(state.AppliedLevel,"","nothing is applied")
+    do $$$AssertEquals(..Logged(logId,"Zone "_..#ZONE_": could not save the applied level"),1,"the failed save is logged")
+    kill state
+
+    set retry=##class(BasketRisk.TestSupport.RetryProcessProbe).%New("BasketRisk.TestSupport.RetryProbe")
+    do $$$AssertTrue($isobject(retry),"the plain probe is created")
+    quit:'$isobject(retry)
+
+    set sc=retry.OnRequest(sample,.again)
+    do $$$AssertStatusOK(sc,"the same hour again ends normally")
+    do $$$AssertEquals(again.Pending,0,"nothing is pending")
+    do $$$AssertEquals(retry.Sent.Count(),1,"the unapplied action is sent again")
+    do $$$AssertEquals(retry.Sent.GetAt(1),..#OPEN,"the same action, level and hour")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.AppliedLevel,"critical","the open is applied")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state and no humidity issue changed")
+}
+
 }
