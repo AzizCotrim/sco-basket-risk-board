@@ -273,6 +273,110 @@ Method TestBoardFollowsTheReplay()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// D-38 and D-41 (4): the sample carrying Reset is not sent while the board cannot be saved
+/// incomplete; once it can, the replay goes on to a complete board.
+Method TestResetWaitsForTheBoard()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#PROBEHOST,..#STOPHOUR,1),"a finished board")
+    set service=..Probe("")
+    quit:'$isobject(service)
+    set service.NeedsReset=1
+    set service.BoardFails=1
+    set logId=..LastLogId()
+
+    do ..Cycle(service,"cycle 1")
+    do $$$AssertEquals(service.Sent.Count(),0,"cycle 1 sends nothing")
+    do $$$AssertEquals(service.NeedsReset,1,"cycle 1: the reset is still pending")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR,"cycle 1: the cursor stays")
+    do $$$AssertEquals(..Logged(logId,"the reset waits"),1,"cycle 1: the waiting reset is logged")
+    do ..AssertBoard(1,..#STOPHOUR,"cycle 1, the board could not be saved")
+
+    set service.BoardFails=0
+    do ..Cycle(service,"cycle 2")
+    do $$$AssertEquals(service.Sent.Count(),1,"cycle 2 sends")
+    do $$$AssertEquals(service.Sent.GetAt(1),..#STOPHOUR,"cycle 2 sends the stop hour")
+    do $$$AssertEquals(service.SentReset.GetAt(1),1,"cycle 2: the sample carries the reset")
+    do $$$AssertEquals(service.NeedsReset,0,"cycle 2: the reset is done")
+    do ..AssertBoard(0,..#STOPHOUR,"cycle 2, the board is being rebuilt")
+
+    do ..Cycle(service,"cycle 3")
+    do $$$AssertEquals(service.ReplayDone,1,"cycle 3: the replay is complete")
+    do ..AssertBoard(1,..#STOPHOUR,"cycle 3, the replay is complete")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// D-38 and D-41 (2): a start of the Service marks the board incomplete and keeps the last hour.
+Method TestOnInitMarksIncomplete()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#PROBEHOST,..#STOPHOUR,1),"a finished board")
+    set service=..Probe("")
+    quit:'$isobject(service)
+
+    do $$$AssertStatusOK(service.OnInit(),"OnInit ends normally")
+    do $$$AssertEquals(service.NeedsReset,1,"the reset is pending")
+    do ..AssertBoard(0,..#STOPHOUR,"after the start")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// D-38 and D-41 (3): a failed send, of a new sample or of the resend at the end of the replay, marks
+/// the board incomplete and keeps the last hour.
+Method TestFailedSendMarksIncomplete()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#PROBEHOST,..#BEFORESTOP,1),"a complete board")
+    set service=..Probe($listbuild("lost","lost"))
+    quit:'$isobject(service)
+
+    do ..Cycle(service,"the lost send")
+    do $$$AssertEquals(service.Sent.Count(),1,"one send")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR,"the cursor stays")
+    do ..AssertBoard(0,..#BEFORESTOP,"after the lost send")
+
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#PROBEHOST,..#STOPHOUR,1),"a complete board again")
+    set service.Cursor=..#STOPCURSOR+1
+    set service.Pending=1
+    set service.LastHour=..#STOPHOUR
+    do ..Cycle(service,"the lost resend")
+    do $$$AssertEquals(service.Sent.Count(),2,"the stop hour is resent")
+    do $$$AssertEquals(service.ReplayDone,0,"the replay is not complete")
+    do ..AssertBoard(0,..#STOPHOUR,"after the lost resend")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// D-38 and D-41 (1): a replay that is declared complete without having evaluated the stop hour, having
+/// sent nothing or having stopped earlier, leaves the board incomplete.
+Method TestDoneWithoutTheStopHourStaysIncomplete()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set logId=..LastLogId()
+    for lastHour="",..#BEFORESTOP {
+        if lastHour="" {
+            set sc=##class(BasketRisk.Humidity.BoardState).MarkIncomplete(..#PROBEHOST)
+        } else {
+            set sc=##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#PROBEHOST,lastHour,0)
+        }
+        do $$$AssertStatusOK(sc,"an incomplete board, last hour '"_lastHour_"'")
+        set service=..Probe("")
+        quit:'$isobject(service)
+        // past the end of the recorded weather
+        set service.Cursor=100000
+        set service.LastHour=lastHour
+
+        do ..Cycle(service,"last hour '"_lastHour_"'")
+        do $$$AssertEquals(service.ReplayDone,1,"the replay is declared complete, last hour '"_lastHour_"'")
+        do $$$AssertEquals(service.Sent.Count(),0,"nothing is sent, last hour '"_lastHour_"'")
+        do ..AssertBoard(0,lastHour,"declared complete, last hour '"_lastHour_"'")
+    }
+    do $$$AssertEquals(..Logged(logId,"board state could not be saved"),0,"no save of the board failed")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The stop hour as one sample of the replay, with no reset: dew point 7 is a critical hour for TESTZONE.
 ClassMethod StopSample() As BasketRisk.Humidity.Sample
 {

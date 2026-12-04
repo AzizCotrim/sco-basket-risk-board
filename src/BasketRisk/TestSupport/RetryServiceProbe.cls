@@ -2,7 +2,8 @@
 /// with one seam replaced: instead of sending the sample through the running production, it hands a
 /// copy of it, with a chosen outside dew point, to a BasketRisk.TestSupport.RetryProcessProbe in the
 /// same process, which evaluates TESTZONE only and never calls the real Operation. It lives outside
-/// BasketRisk.Test because every class there is run as a test case.
+/// BasketRisk.Test because every class there is run as a test case. A second seam, BoardFails, makes
+/// saving the board as incomplete fail (D-41).
 Class BasketRisk.TestSupport.RetryServiceProbe Extends BasketRisk.Humidity.Service
 {
 
@@ -21,6 +22,9 @@ Property SentReset As list Of %String;
 
 /// The requests the Process probe sent to its scripted Operation, over all sends.
 Property ProcessSent As list Of %String;
+
+/// 1 makes saving the board as incomplete fail.
+Property BoardFails As %Boolean [ InitialExpression = 0 ];
 
 Method SendRequestSync(pTargetDispatchName As %String, pRequest As %Library.Persistent, ByRef pResponse As %Library.Persistent, pTimeout As %Numeric = -1, pDescription As %String = "", ByRef pSendSyncHandling As %String) As %Status
 {
@@ -43,6 +47,12 @@ Method SendRequestSync(pTargetDispatchName As %String, pRequest As %Library.Pers
     for i=1:1:process.Sent.Count() do ..ProcessSent.Insert(process.Sent.GetAt(i))
     set pResponse=$select($$$ISERR(sc):"",1:response)
     quit sc
+}
+
+Method BoardIncomplete() As %Status
+{
+    if ..BoardFails quit $$$ERROR($$$GeneralError,"probe: the board state cannot be saved")
+    quit ##super()
 }
 
 }

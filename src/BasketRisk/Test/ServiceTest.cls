@@ -51,6 +51,16 @@ Method TestSyncTimeoutIsFinite()
     do $$$AssertTrue(process>0,"the Process timeout is above 0, so it is a real limit")
 }
 
+/// D-38: right after an answered sample the board is complete only in live mode with nothing pending;
+/// a replay turns complete when it is declared complete.
+Method TestCompleteAfter()
+{
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("replay",0),0,"replay, nothing pending")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("replay",1),0,"replay, an action pending")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",0),1,"live, nothing pending")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",1),0,"live, an action pending")
+}
+
 /// ReplayUntil is a Basic host setting of type String (D-25). The default hour belongs to the author
 /// (D-26), so no value is pinned: whatever is compiled must be a valid stop for Today 2026-12-11.
 Method TestReplayUntilIsASetting()
