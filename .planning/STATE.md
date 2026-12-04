@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-10-PLAN.md
-last_updated: "2026-12-04T00:12:10.889Z"
+stopped_at: Completed 04-11-PLAN.md
+last_updated: "2026-12-04T00:21:29.284Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 04 execution started
-state_head: 49beecdcb78c590bef506344fc09e45f224fada7
+state_head: 3c3d1123e8e5a233c07cb608e6e8539a10f16183
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 37
-  completed_plans: 34
+  completed_plans: 35
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 11 of 13
+Plan: 12 of 13
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 04 execution started
 
@@ -92,6 +92,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P08 | 2min | 2 tasks | 3 files |
 | Phase 04 P09 | 2min | 3 tasks | 4 files |
 | Phase 04 P10 | 4min | 2 tasks | 5 files |
+| Phase 04 P11 | 8min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -164,6 +165,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-08: UAT gap G-04-8 covered by StepErrorProbe, MarkErrorProbe and two ReplayRetryTest methods; Process.cls unchanged
 - [Phase 04]: 04-09: lot oracle, answer key and openapi.json carry humidityBoard (D-38 to D-41); key regenerated and committed alone in 2d6ce3a, otherwise equal to the b80f702 key; LotServiceTest, LotApiTest and check_lots.sh are expected not to match until 04-12
 - [Phase 04]: 04-10: humidity Service persists the board state in BasketRisk.Humidity.BoardState (D-38, D-41 (1) to (4)); no setting added; running hosts keep the old Service until the 04-11 restart, so the real host has no row yet
+- [Phase 04]: 04-11: the author replied 'Reiniciar, manter 2 (Recommended)': the three BasketRisk hosts were restarted once on the 04-10 code, CallInterval stays 2; state A rebuilt and the persisted board reads complete at 2026-11-26T17:00 (VERIFIED-BOARD-RESTART=1)
 
 ### Pending Todos
 
@@ -188,6 +190,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T00:12:10.553Z
-Stopped at: Completed 04-10-PLAN.md
+Last session: 2026-12-04T00:21:28.984Z
+Stopped at: Completed 04-11-PLAN.md
 Resume file: None
