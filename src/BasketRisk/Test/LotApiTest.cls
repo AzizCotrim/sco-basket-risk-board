@@ -1,7 +1,8 @@
 /// The REST layer of the Lot API and its web application: the mapping of a service answer to an HTTP
 /// status and body, GET-only routes (D-22) and the idempotent setup (D-21, D-23). The live HTTP path
 /// is checked with curl by the shell checks, not here. The error bodies of cases 6 and 7 come from
-/// data/lot-expected.json. The only web application a test changes or deletes is the test one.
+/// data/lot-expected.json. The replies get the humidity board of the key's state A. The only web
+/// application a test changes or deletes is the test one.
 Class BasketRisk.Test.LotApiTest Extends %UnitTest.TestCase
 {
 
@@ -31,18 +32,19 @@ Method OnAfterAllTests() As %Status
 Method TestNextReplyMapping()
 {
     set key=##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE)
+    do ..Board(.complete,.hour)
     set found=0
     set cases=key.cases.%GetIterator()
     while cases.%GetNext(.i,.case) {
         continue:(case.n'=6)&&(case.n'=7)
         set found=found+1
-        do ##class(BasketRisk.API.Lots).NextReply(case.arg,case.today,case.expiryWindowDays,..#NONE,.status,.body)
+        do ##class(BasketRisk.API.Lots).NextReply(case.arg,case.today,case.expiryWindowDays,..#NONE,complete,hour,.status,.body)
         do $$$AssertEquals(+status,case.status,"case "_case.n_" status")
         do $$$AssertEquals(body.%ToJSON(),case.body.%ToJSON(),"case "_case.n_" body")
     }
     do $$$AssertEquals(found,2,"cases 6 and 7 are in the key")
 
-    do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
     do $$$AssertEquals(status,"200 OK","a known item")
     do $$$AssertEquals(body.item,"PART002","the item")
     do $$$AssertEquals(body.%GetTypeOf("lot"),"object","with a lot")
@@ -52,15 +54,16 @@ Method TestNextReplyMapping()
 /// does not exist and 200 with a count for a known basket.
 Method TestPackableReplyMapping()
 {
-    do ##class(BasketRisk.API.Lots).PackableReply("PROD999",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do ..Board(.complete,.hour)
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD999",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
     do $$$AssertEquals(status,"404 Not Found","an unknown basket: status")
     do $$$AssertEquals(body.%ToJSON(),"{""error"":""notFound"",""message"":""basket has no bill of materials""}","an unknown basket: body")
 
-    do ##class(BasketRisk.API.Lots).PackableReply("PROD002","2026-02-30",..#WINDOW,..#NONE,.status,.body)
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD002","2026-02-30",..#WINDOW,..#NONE,complete,hour,.status,.body)
     do $$$AssertEquals(status,"500 Internal Server Error","a date that does not exist: status")
     do $$$AssertEquals(body.%ToJSON(),"{""error"":""internal"",""message"":""internal error""}","a date that does not exist: body")
 
-    do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
     do $$$AssertEquals(status,"200 OK","a known basket")
     do $$$AssertEquals(body.basket,"PROD002","the basket")
     do $$$AssertEquals(body.%GetTypeOf("packable"),"number","with a count")
@@ -137,6 +140,14 @@ Method AssertProblem(kind As %String, subject As %String, expected As %String, t
     set what="kind '"_kind_"' for the "_subject
     do $$$AssertEquals(status,expected,what_": status")
     do $$$AssertEquals(body.%ToJSON(),text,what_": body")
+}
+
+/// The board of the key's state A, as the replies take it: complete 1 or 0, hour "" for a null
+/// lastHour.
+ClassMethod Board(Output complete As %Boolean, Output hour As %String)
+{
+    set board=##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE).states.A.board
+    set complete=+board.complete,hour=board.lastHour
 }
 
 /// props of a web application.

@@ -6,6 +6,9 @@
 /// that has no issue, and state A is reproduced with test issues under BasketRisk-test-lots-, removed
 /// before and after the class. Tests that change a live table do it inside a transaction that is rolled
 /// back; run them while no check script runs and the replay is not advancing.
+///
+/// The humidity board of a call is the key's board of the state its prefix reproduces, never the board
+/// of the running production; the board tests pass their own boards.
 Class BasketRisk.Test.LotServiceTest Extends %UnitTest.TestCase
 {
 
@@ -25,6 +28,12 @@ Parameter SOURCE = "BasketRisk-test";
 Parameter TODAY = "2026-12-11";
 
 Parameter WINDOW = 21;
+
+/// An hour of the replay before its end, for the boards of the tests that are not complete.
+Parameter EARLIERHOUR = "2026-11-20T05:00";
+
+/// The author's warning at the end of the summary of an incomplete board (D-40), after one space.
+Parameter WARNING = " (humidity board incomplete: check again before shipping)";
 
 /// Transaction level before the running test, for the guard in OnAfterOneTest.
 Property Level As %Integer;
@@ -87,7 +96,8 @@ Method TestErrors()
     do ..AssertKind("   ","badRequest")
 
     set case=..Case(7)
-    do ##class(BasketRisk.API.Lots).NextReply(case.arg,case.today,case.expiryWindowDays,..#NONE,.status,.body)
+    do ..Board(..StateOf(..#NONE),.complete,.hour)
+    do ##class(BasketRisk.API.Lots).NextReply(case.arg,case.today,case.expiryWindowDays,..#NONE,complete,hour,.status,.body)
     do $$$AssertEquals(+status,case.status,"case 7 status")
     do $$$AssertEquals(body.%ToJSON(),case.body.%ToJSON(),"case 7 body")
 }
@@ -178,12 +188,13 @@ Method TestLinkIncomplete()
     set lot=..FirstSoftLot()
     do $$$AssertTrue(lot'="","a soft lot with stock exists")
     return:lot=""
+    do ..Board(..StateOf(..#NONE),.complete,.hour)
     set level=$tlevel,deleted=0,failure="",kind="not read",result="not read",status="",text="",linked=$$$OK
     try {
         tstart
         set deleted=..Change("DELETE FROM SC_Data.BasketRiskLotZone WHERE lotId = ?",lot)
-        set linked=##class(BasketRisk.Lot.Next).Next("PART002",..#TODAY,..#WINDOW,..#NONE,.result,.kind)
-        do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+        set linked=##class(BasketRisk.Lot.Next).Next("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind)
+        do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
         set text=body.%ToJSON()
     } catch ex {
         set failure=ex.DisplayString()
@@ -198,7 +209,7 @@ Method TestLinkIncomplete()
     do $$$AssertEquals(result,"","no answer is handed out")
     do $$$AssertEquals(status,"503 Service Unavailable","the HTTP status")
     do $$$AssertEquals(text,"{""error"":""linkIncomplete"",""message"":""a soft lot with stock has no zone link: run scripts/setup_zones.sh""}","the body")
-    do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
     do $$$AssertEquals(status,"200 OK","after the rollback it answers again")
 }
 
@@ -248,16 +259,17 @@ Method TestBadContext()
     do ..AssertInternal(..#TODAY,..#WINDOW,"x","a prefix that is not ours")
 }
 
-/// The context of the running production: a real date, a window of 1 to 999 days and the prefix of the
-/// real humidity issues (D-04, D-05, D-07). Read only.
+/// The context of the running production: a real date, a window of 1 to 999 days, the prefix of the
+/// real humidity issues and a valid humidity board (D-04, D-05, D-07, D-38). Read only.
 Method TestContext()
 {
-    set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix)
+    set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix,.boardComplete,.boardHour)
     do $$$AssertStatusOK(sc,"the production gives the context")
     return:$$$ISERR(sc)
     do $$$AssertTrue(##class(BasketRisk.Humidity.Weather).ValidToday(today),"today is a real date: "_today)
     do $$$AssertTrue(##class(BasketRisk.Lot.Stock).ValidWindow(windowDays),"the window is 1 to 999 days: "_windowDays)
     do $$$AssertEquals(uidPrefix,##class(BasketRisk.Issue.Operation).#UIDPREFIX,"the prefix of the real issues")
+    do $$$AssertTrue(##class(BasketRisk.Lot.Stock).ValidBoard(boardComplete,boardHour),"the board is valid: complete="_boardComplete_" lastHour="_boardHour)
 }
 
 /// Key cases 8, 10, 11 and 12: packable in state A, reproduced with test issues of the key's holds.
@@ -378,12 +390,13 @@ Method TestPackableLinkIncomplete()
     set lot=..FirstSoftLot()
     do $$$AssertTrue(lot'="","a soft lot with stock exists")
     return:lot=""
+    do ..Board(..StateOf(..#NONE),.complete,.hour)
     set level=$tlevel,deleted=0,failure="",kind="not read",result="not read",status="",text="",linked=$$$OK
     try {
         tstart
         set deleted=..Change("DELETE FROM SC_Data.BasketRiskLotZone WHERE lotId = ?",lot)
-        set linked=##class(BasketRisk.Lot.Packable).Packable("PROD005",..#TODAY,..#WINDOW,..#NONE,.result,.kind)
-        do ##class(BasketRisk.API.Lots).PackableReply("PROD005",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+        set linked=##class(BasketRisk.Lot.Packable).Packable("PROD005",..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind)
+        do ##class(BasketRisk.API.Lots).PackableReply("PROD005",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
         set text=body.%ToJSON()
     } catch ex {
         set failure=ex.DisplayString()
@@ -398,7 +411,7 @@ Method TestPackableLinkIncomplete()
     do $$$AssertEquals(result,"","no count is handed out")
     do $$$AssertEquals(status,"503 Service Unavailable","the HTTP status")
     do $$$AssertEquals(text,"{""error"":""linkIncomplete"",""message"":""a soft lot with stock has no zone link: run scripts/setup_zones.sh""}","the body")
-    do ##class(BasketRisk.API.Lots).PackableReply("PROD005",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD005",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
     do $$$AssertEquals(status,"200 OK","after the rollback it answers again")
 }
 
@@ -441,9 +454,81 @@ Method TestPackableBadBom()
     do ..AssertPackableCase(9,..#NONE)
 }
 
+/// An incomplete board is shown in both answers and ends the packable summary with the warning; it
+/// changes no lot and no count (D-38 to D-40).
+Method TestIncompleteBoard()
+{
+    set expected="{""complete"":false,""lastHour"":"""_..#EARLIERHOUR_"""}"
+
+    set base=..Ask("PART002",..#NONE)
+    return:'$isobject(base)
+    set sc=##class(BasketRisk.Lot.Next).Next("PART002",..#TODAY,..#WINDOW,..#NONE,0,..#EARLIERHOUR,.next,.kind)
+    do $$$AssertStatusOK(sc,"next answers with an incomplete board")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(next.humidityBoard.%ToJSON(),expected,"next shows the board")
+    do next.%Set("humidityBoard",base.humidityBoard)
+    do $$$AssertEquals(next.%ToJSON(),base.%ToJSON(),"next is otherwise the answer of the state B board")
+
+    set full=..AskBasket("PROD002",..#NONE)
+    return:'$isobject(full)
+    set sc=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,0,..#EARLIERHOUR,.got,.kind)
+    do $$$AssertStatusOK(sc,"packable answers with an incomplete board")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(got.humidityBoard.%ToJSON(),expected,"packable shows the board")
+    do $$$AssertEquals(got.packable,35,"packable")
+    do $$$AssertEquals(got.summary,"PROD002: 35 packable today, limited by PART001"_..#WARNING,"the summary warns")
+    do got.%Set("humidityBoard",full.humidityBoard)
+    do got.%Set("summary",full.summary,"string")
+    do $$$AssertEquals(got.%ToJSON(),full.%ToJSON(),"packable is otherwise the answer of the state B board")
+
+    set sc=..StateA()
+    do $$$AssertStatusOK(sc,"the test issues of state A are open")
+    return:$$$ISERR(sc)
+    set sc=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#PREFIX,0,..#EARLIERHOUR,.held,.kind)
+    do $$$AssertStatusOK(sc,"packable answers in state A with an incomplete board")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(held.summary,..Case(8).body.summary_..#WARNING,"the held sentence of case 8 ends with the warning")
+}
+
+/// A board that was never evaluated is not complete and has a null lastHour, in both answers (D-39).
+Method TestNeverEvaluatedBoard()
+{
+    set expected="{""complete"":false,""lastHour"":null}"
+    set sc=##class(BasketRisk.Lot.Next).Next("PART002",..#TODAY,..#WINDOW,..#NONE,0,"",.next,.kind)
+    do $$$AssertStatusOK(sc,"next answers without an evaluated hour")
+    if $$$ISOK(sc) do $$$AssertEquals(next.humidityBoard.%ToJSON(),expected,"next shows the board")
+    set sc=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,0,"",.got,.kind)
+    do $$$AssertStatusOK(sc,"packable answers without an evaluated hour")
+    if $$$ISOK(sc) do $$$AssertEquals(got.humidityBoard.%ToJSON(),expected,"packable shows the board")
+}
+
+/// A board value that is not valid is an internal error in both services and replies, never an answer
+/// (D-41 (8)).
+Method TestBadBoard()
+{
+    do ..AssertBadBoard(2,"2026-11-26T17:00","a complete flag of 2")
+    do ..AssertBadBoard(1,"","a complete board without an hour")
+    do ..AssertBadBoard(0,"2026-11-26T17:30","a time that is not a whole hour")
+    do ..AssertBadBoard(0,"x","a text that is no hour")
+}
+
 ClassMethod Key() As %DynamicObject
 {
     quit ##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE)
+}
+
+/// The board of a state of the key, as the services take it: complete 1 or 0, hour "" for a null
+/// lastHour. A case of state "any" reads the board of state A.
+ClassMethod Board(state As %String, Output complete As %Boolean, Output hour As %String)
+{
+    set board=..Key().states.%Get($select(state="any":"A",1:state)).board
+    set complete=+board.complete,hour=board.lastHour
+}
+
+/// The state of the key a prefix reproduces: A under the test issues, else B, which has no issue.
+ClassMethod StateOf(prefix As %String) As %String
+{
+    quit $select(prefix=..#PREFIX:"A",1:"B")
 }
 
 /// Case n of the lot key, or "".
@@ -505,7 +590,8 @@ ClassMethod Req(action As %String, zone As %String, level As %String) As BasketR
 /// The answer of next for one text at the key's today and window; "" and a failed assertion on error.
 Method Ask(item As %String, prefix As %String) As %DynamicObject
 {
-    set sc=##class(BasketRisk.Lot.Next).Next(item,..#TODAY,..#WINDOW,prefix,.result,.kind)
+    do ..Board(..StateOf(prefix),.complete,.hour)
+    set sc=##class(BasketRisk.Lot.Next).Next(item,..#TODAY,..#WINDOW,prefix,complete,hour,.result,.kind)
     do $$$AssertStatusOK(sc,"next answers for '"_item_"'")
     quit result
 }
@@ -516,7 +602,8 @@ Method AssertCase(n As %Integer, prefix As %String)
     set case=..Case(n)
     do $$$AssertTrue($isobject(case),"the key has case "_n)
     return:'$isobject(case)
-    set sc=##class(BasketRisk.Lot.Next).Next(case.arg,case.today,case.expiryWindowDays,prefix,.result,.kind)
+    do ..Board(case.state,.complete,.hour)
+    set sc=##class(BasketRisk.Lot.Next).Next(case.arg,case.today,case.expiryWindowDays,prefix,complete,hour,.result,.kind)
     do $$$AssertStatusOK(sc,"case "_n_" answers")
     return:$$$ISERR(sc)
     do $$$AssertEquals(result.%ToJSON(),case.body.%ToJSON(),"case "_n_" equals the key")
@@ -525,7 +612,8 @@ Method AssertCase(n As %Integer, prefix As %String)
 Method AssertKind(text As %String, expected As %String)
 {
     set what="a text of "_$length(text)_" characters starting '"_$extract(text,1,30)_"'"
-    set sc=##class(BasketRisk.Lot.Next).Next(text,..#TODAY,..#WINDOW,..#NONE,.result,.kind)
+    do ..Board(..StateOf(..#NONE),.complete,.hour)
+    set sc=##class(BasketRisk.Lot.Next).Next(text,..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind)
     do $$$AssertStatusNotOK(sc,what_" is refused")
     do $$$AssertEquals(kind,expected,what_": kind")
     do $$$AssertEquals(result,"",what_": no answer")
@@ -533,11 +621,12 @@ Method AssertKind(text As %String, expected As %String)
 
 Method AssertInternal(today As %String, windowDays As %Integer, prefix As %String, what As %String)
 {
-    set sc=##class(BasketRisk.Lot.Next).Next("PART002",today,windowDays,prefix,.result,.kind)
+    do ..Board(..StateOf(prefix),.complete,.hour)
+    set sc=##class(BasketRisk.Lot.Next).Next("PART002",today,windowDays,prefix,complete,hour,.result,.kind)
     do $$$AssertStatusNotOK(sc,what_" is an error")
     do $$$AssertEquals(kind,"",what_": no kind")
     do $$$AssertEquals(result,"",what_": no answer")
-    do ##class(BasketRisk.API.Lots).NextReply("PART002",today,windowDays,prefix,.status,.body)
+    do ##class(BasketRisk.API.Lots).NextReply("PART002",today,windowDays,prefix,complete,hour,.status,.body)
     do $$$AssertEquals(status,"500 Internal Server Error",what_": status")
     do $$$AssertEquals(body.%ToJSON(),"{""error"":""internal"",""message"":""internal error""}",what_": body")
 }
@@ -546,7 +635,8 @@ Method AssertInternal(today As %String, windowDays As %Integer, prefix As %Strin
 /// error.
 Method AskBasket(basket As %String, prefix As %String) As %DynamicObject
 {
-    set sc=##class(BasketRisk.Lot.Packable).Packable(basket,..#TODAY,..#WINDOW,prefix,.result,.kind)
+    do ..Board(..StateOf(prefix),.complete,.hour)
+    set sc=##class(BasketRisk.Lot.Packable).Packable(basket,..#TODAY,..#WINDOW,prefix,complete,hour,.result,.kind)
     do $$$AssertStatusOK(sc,"packable answers for '"_basket_"'")
     quit result
 }
@@ -559,7 +649,8 @@ Method AssertPackableCase(n As %Integer, prefix As %String, errorKind As %String
     do $$$AssertTrue($isobject(case),"the key has case "_n)
     return:'$isobject(case)
     do $$$AssertEquals(case.endpoint,"packable","case "_n_" asks packable")
-    set sc=##class(BasketRisk.Lot.Packable).Packable(case.arg,case.today,case.expiryWindowDays,prefix,.result,.kind)
+    do ..Board(case.state,.complete,.hour)
+    set sc=##class(BasketRisk.Lot.Packable).Packable(case.arg,case.today,case.expiryWindowDays,prefix,complete,hour,.result,.kind)
     if errorKind="" {
         do $$$AssertStatusOK(sc,"case "_n_" answers")
         return:$$$ISERR(sc)
@@ -567,7 +658,7 @@ Method AssertPackableCase(n As %Integer, prefix As %String, errorKind As %String
         return
     }
     do $$$AssertEquals(kind,errorKind,"case "_n_" kind")
-    do ##class(BasketRisk.API.Lots).PackableReply(case.arg,case.today,case.expiryWindowDays,prefix,.status,.body)
+    do ##class(BasketRisk.API.Lots).PackableReply(case.arg,case.today,case.expiryWindowDays,prefix,complete,hour,.status,.body)
     do $$$AssertEquals(+status,case.status,"case "_n_" status")
     do $$$AssertEquals(body.%ToJSON(),case.body.%ToJSON(),"case "_n_" body")
 }
@@ -575,7 +666,8 @@ Method AssertPackableCase(n As %Integer, prefix As %String, errorKind As %String
 Method AssertBasketKind(text As %String, expected As %String)
 {
     set what="a basket text of "_$length(text)_" characters starting '"_$extract(text,1,30)_"'"
-    set sc=##class(BasketRisk.Lot.Packable).Packable(text,..#TODAY,..#WINDOW,..#NONE,.result,.kind)
+    do ..Board(..StateOf(..#NONE),.complete,.hour)
+    set sc=##class(BasketRisk.Lot.Packable).Packable(text,..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind)
     do $$$AssertStatusNotOK(sc,what_" is refused")
     do $$$AssertEquals(kind,expected,what_": kind")
     do $$$AssertEquals(result,"",what_": no answer")
@@ -585,12 +677,13 @@ Method AssertBasketKind(text As %String, expected As %String)
 /// rolled back: packable must fail without a kind and without a count.
 Method AssertBadBom(sql As %String, value As %String, what As %String)
 {
+    do ..Board(..StateOf(..#NONE),.complete,.hour)
     set level=$tlevel,failure="",changed=0,kind="not read",result="not read",status="",text="",counted=$$$OK
     try {
         tstart
         set changed=..Change(sql,value,"PROD002","PART001")
-        set counted=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,.result,.kind)
-        do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,.status,.body)
+        set counted=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind)
+        do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
         set text=body.%ToJSON()
     } catch ex {
         set failure=ex.DisplayString()
@@ -605,6 +698,29 @@ Method AssertBadBom(sql As %String, value As %String, what As %String)
     do $$$AssertEquals(result,"",what_": no count")
     do $$$AssertEquals(status,"500 Internal Server Error",what_": status")
     do $$$AssertEquals(text,"{""error"":""internal"",""message"":""internal error""}",what_": body")
+}
+
+/// With this board both services fail without a kind and without an answer, and both replies are the
+/// fixed 500 body.
+Method AssertBadBoard(complete As %String, hour As %String, what As %String)
+{
+    set internal="{""error"":""internal"",""message"":""internal error""}"
+
+    set sc=##class(BasketRisk.Lot.Next).Next("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind)
+    do $$$AssertStatusNotOK(sc,what_" is an error of next")
+    do $$$AssertEquals(kind,"",what_": next gives no kind")
+    do $$$AssertEquals(result,"",what_": next gives no answer")
+    do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
+    do $$$AssertEquals(status,"500 Internal Server Error",what_": next status")
+    do $$$AssertEquals(body.%ToJSON(),internal,what_": next body")
+
+    set sc=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind)
+    do $$$AssertStatusNotOK(sc,what_" is an error of packable")
+    do $$$AssertEquals(kind,"",what_": packable gives no kind")
+    do $$$AssertEquals(result,"",what_": packable gives no answer")
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
+    do $$$AssertEquals(status,"500 Internal Server Error",what_": packable status")
+    do $$$AssertEquals(body.%ToJSON(),internal,what_": packable body")
 }
 
 /// The component of an answer for one item, or "".
