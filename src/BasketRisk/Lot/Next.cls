@@ -5,11 +5,12 @@
 Class BasketRisk.Lot.Next Extends %RegisteredObject
 {
 
-/// The answer for one item at today (yyyy-mm-dd), with an expiry window of windowDays days (1 to 999)
-/// and the humidity issues of uidPrefix. None of the three has a default: the caller names the date,
-/// the window and the issues it reads.
+/// The answer for one item at today (yyyy-mm-dd), with an expiry window of windowDays days (1 to 999),
+/// the humidity issues of uidPrefix and the humidity board boardComplete and boardHour. None of them
+/// has a default: the caller names the date, the window, the issues it reads and the board.
 ///
-/// result = {item, name, today, expiryWindowDays, lot, reason, skipped}. lot = {uid, item, name,
+/// result = {item, name, today, expiryWindowDays, humidityBoard, lot, reason, skipped}. humidityBoard
+/// is {complete, lastHour} (D-38, D-39): the board never changes which lot is chosen or flagged. lot = {uid, item, name,
 /// quantity, expirationDate, daysToExpiry, zone, zoneIssue}; zoneIssue is {zone, level} for a soft lot
 /// in a holding zone, else null. reason is null when there is a lot; without one it is "noGoodLot" when
 /// the item has lots with stock, all expired or expiring, and "noStock" when it has none (D-18).
@@ -18,12 +19,13 @@ Class BasketRisk.Lot.Next Extends %RegisteredObject
 ///
 /// On an error result is "" and kind says what happened: "badRequest" (blank item), "notFound" (no
 /// known item), "linkIncomplete" (a soft lot with stock has no zone link, D-10) or "" for anything
-/// else (invalid context or a failed read).
-ClassMethod Next(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, Output result As %DynamicObject, Output kind As %String) As %Status
+/// else (invalid context, a board Stock.ValidBoard refuses (D-41 (8)) or a failed read).
+ClassMethod Next(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output result As %DynamicObject, Output kind As %String) As %Status
 {
     set (result,kind)=""
     if '##class(BasketRisk.Humidity.Weather).ValidToday($get(today)) quit $$$ERROR($$$GeneralError,"today is not a real date (yyyy-mm-dd): "_$get(today))
     if '##class(BasketRisk.Lot.Stock).ValidWindow($get(windowDays)) quit $$$ERROR($$$GeneralError,"the expiry window must be 1 to 999 days: "_$get(windowDays))
+    if '##class(BasketRisk.Lot.Stock).ValidBoard($get(boardComplete),$get(boardHour)) quit $$$ERROR($$$GeneralError,"the humidity board is not valid: complete="_$get(boardComplete)_" lastHour="_$get(boardHour))
     set sc=##class(BasketRisk.Lot.Stock).ResolveItem($get(itemText),.item,.name,.kind)
     if $$$ISERR(sc) quit sc
     set sc=##class(BasketRisk.Humidity.Exposure).CheckLinks(.unlinked)
@@ -52,6 +54,7 @@ ClassMethod Next(itemText As %String, today As %String, windowDays As %Integer, 
     do body.%Set("name",name,$select(name="":"null",1:"string"))
     do body.%Set("today",today,"string")
     do body.%Set("expiryWindowDays",+windowDays,"number")
+    do body.%Set("humidityBoard",##class(BasketRisk.Lot.Stock).BoardObject(boardComplete,boardHour))
     if $isobject(chosen) {
         do body.%Set("lot",chosen)
         do body.%Set("reason","","null")
@@ -101,9 +104,9 @@ ClassMethod Skipped(lot As %DynamicObject) As %DynamicObject [ Private ]
 
 /// Prints the answer on one line for the shell checks: "@@LOT-NEXT ok <JSON>", or
 /// "@@LOT-NEXT <kind> <error text>" with kind "internal" when Next gave none. Read only.
-ClassMethod Print(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String) As %Status
+ClassMethod Print(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String) As %Status
 {
-    set sc=..Next(itemText,today,windowDays,uidPrefix,.result,.kind)
+    set sc=..Next(itemText,today,windowDays,uidPrefix,boardComplete,boardHour,.result,.kind)
     if $$$ISOK(sc) {
         do ##class(BasketRisk.Setup.Production).Out("@@LOT-NEXT ok "_result.%ToJSON())
     } else {

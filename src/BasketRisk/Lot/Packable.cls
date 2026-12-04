@@ -37,11 +37,12 @@ ClassMethod ResolveBasket(text As %String, Output basket As %String, Output name
 }
 
 /// The answer for one basket at today (yyyy-mm-dd), with an expiry window of windowDays days (1 to
-/// 999) and the humidity issues of uidPrefix. None of the three has a default: the caller names the
-/// date, the window and the issues it reads.
+/// 999), the humidity issues of uidPrefix and the humidity board boardComplete and boardHour. None of
+/// them has a default: the caller names the date, the window, the issues it reads and the board.
 ///
-/// result = {basket, name, today, expiryWindowDays, packable, packableIncludingHeld,
-/// limitingComponents, summary, components, heldLots}.
+/// result = {basket, name, today, expiryWindowDays, humidityBoard, packable, packableIncludingHeld,
+/// limitingComponents, summary, components, heldLots}. humidityBoard is {complete, lastHour} (D-38,
+/// D-39): the board changes no count, only the summary (D-40).
 ///
 /// components are sorted by item id, each {item, name, quantityPerBasket, goodStock, heldStock,
 /// maxBaskets, usedLots, excludedLots}. goodStock sums the good lots, heldStock the lots held only by
@@ -55,16 +56,19 @@ ClassMethod ResolveBasket(text As %String, Output basket As %String, Output name
 /// packable is the smallest maxBaskets and limitingComponents are all items that have it (D-12).
 /// packableIncludingHeld is the same count with heldStock added to goodStock, and heldLots lists those
 /// lots in component then FEFO order, each {uid, item, quantity, expirationDate, zone, level} (D-15).
-/// Expired and expiring lots never count in either number. summary is the sentence of Summary (D-16).
+/// Expired and expiring lots never count in either number. summary is the sentence of Summary (D-16,
+/// D-40).
 ///
 /// On an error result is "" and kind says what happened: "notFound" (no basket with a bill of
 /// materials), "linkIncomplete" (a soft lot with stock has no zone link, D-10) or "" for anything else
-/// (invalid context, a failed read or a bill of materials row that cannot be counted).
-ClassMethod Packable(basketText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, Output result As %DynamicObject, Output kind As %String) As %Status
+/// (invalid context, a board Stock.ValidBoard refuses (D-41 (8)), a failed read or a bill of materials
+/// row that cannot be counted).
+ClassMethod Packable(basketText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output result As %DynamicObject, Output kind As %String) As %Status
 {
     set (result,kind)=""
     if '##class(BasketRisk.Humidity.Weather).ValidToday($get(today)) quit $$$ERROR($$$GeneralError,"today is not a real date (yyyy-mm-dd): "_$get(today))
     if '##class(BasketRisk.Lot.Stock).ValidWindow($get(windowDays)) quit $$$ERROR($$$GeneralError,"the expiry window must be 1 to 999 days: "_$get(windowDays))
+    if '##class(BasketRisk.Lot.Stock).ValidBoard($get(boardComplete),$get(boardHour)) quit $$$ERROR($$$GeneralError,"the humidity board is not valid: complete="_$get(boardComplete)_" lastHour="_$get(boardHour))
     set sc=..ResolveBasket($get(basketText),.basket,.name,.kind)
     if $$$ISERR(sc) quit sc
     set sc=##class(BasketRisk.Humidity.Exposure).CheckLinks(.unlinked)
@@ -107,10 +111,11 @@ ClassMethod Packable(basketText As %String, today As %String, windowDays As %Int
     do body.%Set("name",name,$select(name="":"null",1:"string"))
     do body.%Set("today",today,"string")
     do body.%Set("expiryWindowDays",+windowDays,"number")
+    do body.%Set("humidityBoard",##class(BasketRisk.Lot.Stock).BoardObject(boardComplete,boardHour))
     do body.%Set("packable",packable,"number")
     do body.%Set("packableIncludingHeld",including,"number")
     do body.%Set("limitingComponents",limiting)
-    do body.%Set("summary",..Summary(basket,packable,limiting,including,zones),"string")
+    do body.%Set("summary",..Summary(basket,packable,limiting,including,zones,boardComplete),"string")
     do body.%Set("components",components)
     do body.%Set("heldLots",heldLots)
     set result=body
@@ -120,19 +125,21 @@ ClassMethod Packable(basketText As %String, today As %String, windowDays As %Int
 /// The sentence of D-16: "<basket>: <packable> packable today, limited by <limiting>", and, only when
 /// including is above packable, "; <including> if lots held in <zones> are cleared". limiting is
 /// joined by ", " and zones by "/", both in the order given: Packable passes the held zones in order
-/// of first appearance in heldLots.
-ClassMethod Summary(basket As %String, packable As %Integer, limiting As %DynamicArray, including As %Integer, zones As %DynamicArray) As %String
+/// of first appearance in heldLots. When complete is 0 the sentence ends, after one space, with the
+/// author's warning that the humidity board is incomplete (D-40, D-41 (5)).
+ClassMethod Summary(basket As %String, packable As %Integer, limiting As %DynamicArray, including As %Integer, zones As %DynamicArray, complete As %Boolean) As %String
 {
     set text=basket_": "_packable_" packable today, limited by "_..Join(limiting,", ")
     if including>packable set text=text_"; "_including_" if lots held in "_..Join(zones,"/")_" are cleared"
+    if 'complete set text=text_" (humidity board incomplete: check again before shipping)"
     quit text
 }
 
 /// Prints the answer on one line for the shell checks: "@@LOT-PACKABLE ok <JSON>", or
 /// "@@LOT-PACKABLE <kind> <error text>" with kind "internal" when Packable gave none. Read only.
-ClassMethod Print(basketText As %String, today As %String, windowDays As %Integer, uidPrefix As %String) As %Status
+ClassMethod Print(basketText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String) As %Status
 {
-    set sc=..Packable(basketText,today,windowDays,uidPrefix,.result,.kind)
+    set sc=..Packable(basketText,today,windowDays,uidPrefix,boardComplete,boardHour,.result,.kind)
     if $$$ISOK(sc) {
         do ##class(BasketRisk.Setup.Production).Out("@@LOT-PACKABLE ok "_result.%ToJSON())
     } else {

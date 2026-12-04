@@ -26,9 +26,9 @@ ClassMethod Next() As %Status
     set (status,body)=""
     try {
         set itemText=$get(%request.Data("item",1))
-        set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix)
+        set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix,.boardComplete,.boardHour)
         if $$$ISOK(sc) {
-            do ..NextReply(itemText,today,windowDays,uidPrefix,.status,.body)
+            do ..NextReply(itemText,today,windowDays,uidPrefix,boardComplete,boardHour,.status,.body)
         } else {
             do ..Record(sc)
             do ..Problem("","item",.status,.body)
@@ -42,11 +42,11 @@ ClassMethod Next() As %Status
 
 /// The HTTP status and body of /lots/next for one item text in the given context. Writes nothing to
 /// the device.
-ClassMethod NextReply(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, Output status As %String, Output body As %DynamicObject)
+ClassMethod NextReply(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output status As %String, Output body As %DynamicObject)
 {
     set (status,body)=""
     try {
-        set sc=##class(BasketRisk.Lot.Next).Next(itemText,today,windowDays,uidPrefix,.result,.kind)
+        set sc=##class(BasketRisk.Lot.Next).Next(itemText,today,windowDays,uidPrefix,boardComplete,boardHour,.result,.kind)
         if $$$ISOK(sc) {
             set status="200 OK",body=result
         } else {
@@ -64,9 +64,9 @@ ClassMethod Packable(id As %String) As %Status
 {
     set (status,body)=""
     try {
-        set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix)
+        set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix,.boardComplete,.boardHour)
         if $$$ISOK(sc) {
-            do ..PackableReply($get(id),today,windowDays,uidPrefix,.status,.body)
+            do ..PackableReply($get(id),today,windowDays,uidPrefix,boardComplete,boardHour,.status,.body)
         } else {
             do ..Record(sc)
             do ..Problem("","basket",.status,.body)
@@ -80,11 +80,11 @@ ClassMethod Packable(id As %String) As %Status
 
 /// The HTTP status and body of /baskets/{id}/packable for one basket text in the given context. Writes
 /// nothing to the device.
-ClassMethod PackableReply(basketText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, Output status As %String, Output body As %DynamicObject)
+ClassMethod PackableReply(basketText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output status As %String, Output body As %DynamicObject)
 {
     set (status,body)=""
     try {
-        set sc=##class(BasketRisk.Lot.Packable).Packable(basketText,today,windowDays,uidPrefix,.result,.kind)
+        set sc=##class(BasketRisk.Lot.Packable).Packable(basketText,today,windowDays,uidPrefix,boardComplete,boardHour,.result,.kind)
         if $$$ISOK(sc) {
             set status="200 OK",body=result
         } else {

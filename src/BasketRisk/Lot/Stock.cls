@@ -1,7 +1,8 @@
 /// The lot rules of Phase 4 shared by both lot endpoints (next and packable): what "today" and the
 /// expiry window are (D-04, D-05), the expiry classes (D-01), which lots count and in which order
-/// (D-02, D-03), which ids are known (D-19, D-37) and which zones hold their soft lots because their
-/// humidity issue is not closed (D-06, D-07, D-09, D-35). The REST layer holds no rule (LOT-04).
+/// (D-02, D-03), which ids are known (D-19, D-37), which zones hold their soft lots because their
+/// humidity issue is not closed (D-06, D-07, D-09, D-35) and what the humidity board state says about
+/// those holds (D-38, D-39). The REST layer holds no rule (LOT-04).
 ///
 /// Every query is bound, never concatenated. Every method only reads (D-22). A failed read is always an
 /// error, never "good stock" and never "no hold".
@@ -12,23 +13,31 @@ Class BasketRisk.Lot.Stock Extends %RegisteredObject
 /// characters makes the index lookup fail.
 Parameter MAXIDLENGTH = 128;
 
+/// Config name of the humidity Service: it holds the Today setting and writes the board state.
+Parameter SERVICE = "BasketRisk.Humidity.Service";
+
 /// The context of a request on the running production: today is the Today setting of the humidity
-/// Service (D-04), windowDays the ExpiryWindowDays setting of the issue Operation (D-05) and uidPrefix
-/// the prefix of the real humidity issues (D-07). The effective settings are read, class defaults
-/// included. A missing production, item or setting, a Today that is not a real date or a window that
-/// is not 1 to 999 is an error, never a fallback; the outputs are then "".
-ClassMethod Context(Output today As %String, Output windowDays As %Integer, Output uidPrefix As %String) As %Status
+/// Service (D-04), windowDays the ExpiryWindowDays setting of the issue Operation (D-05), uidPrefix
+/// the prefix of the real humidity issues (D-07) and boardComplete and boardHour the saved humidity
+/// board of that Service (D-38, D-39): boardHour is "" when nothing was ever evaluated. The effective
+/// settings are read, class defaults included. A missing production, item or setting, a Today that is
+/// not a real date, a window that is not 1 to 999 or a board that cannot be read is an error, never a
+/// fallback; the outputs are then "".
+ClassMethod Context(Output today As %String, Output windowDays As %Integer, Output uidPrefix As %String, Output boardComplete As %Boolean, Output boardHour As %String) As %Status
 {
-    set (today,windowDays,uidPrefix)=""
+    set (today,windowDays,uidPrefix,boardComplete,boardHour)=""
     set prod=##class(Ens.Config.Production).%OpenId(##class(BasketRisk.Setup.Production).#PRODUCTION)
     if '$isobject(prod) quit $$$ERROR($$$GeneralError,"Production "_##class(BasketRisk.Setup.Production).#PRODUCTION_" not found")
-    set sc=..Setting(prod,"BasketRisk.Humidity.Service","Today",.day)
+    set sc=..Setting(prod,..#SERVICE,"Today",.day)
     if $$$ISERR(sc) quit sc
     if '##class(BasketRisk.Humidity.Weather).ValidToday(day) quit $$$ERROR($$$GeneralError,"the Today setting is not a real date (yyyy-mm-dd): "_day)
     set sc=..Setting(prod,"BasketRisk.Issue.Operation","ExpiryWindowDays",.window)
     if $$$ISERR(sc) quit sc
     if '..ValidWindow(window) quit $$$ERROR($$$GeneralError,"the ExpiryWindowDays setting must be 1 to 999 days: "_window)
+    set sc=##class(BasketRisk.Humidity.BoardState).Read(..#SERVICE,.complete,.hour)
+    if $$$ISERR(sc) quit sc
     set today=day,windowDays=+window,uidPrefix=##class(BasketRisk.Issue.Operation).#UIDPREFIX
+    set boardComplete=complete,boardHour=hour
     quit $$$OK
 }
 
@@ -47,6 +56,26 @@ ClassMethod Setting(prod As Ens.Config.Production, itemName As %String, name As 
 ClassMethod ValidWindow(windowDays As %String) As %Boolean
 {
     quit ($get(windowDays)?1.3N)&&(+$get(windowDays)>0)
+}
+
+/// 1 when the two values are a humidity board the answers may show (D-41 (8)): complete is 0 or 1,
+/// hour is "" or a real hour (yyyy-mm-ddThh:00), and a complete board has an hour.
+ClassMethod ValidBoard(complete As %String, hour As %String) As %Boolean
+{
+    set complete=$get(complete),hour=$get(hour)
+    if (complete'="0")&&(complete'="1") quit 0
+    if hour="" quit (complete="0")
+    quit ##class(BasketRisk.Humidity.Weather).ValidHour(hour)
+}
+
+/// The humidityBoard value of both lot answers (D-39): {complete, lastHour}, lastHour null when hour
+/// is "". The caller checks the values with ValidBoard first.
+ClassMethod BoardObject(complete As %Boolean, hour As %String) As %DynamicObject
+{
+    set board={}
+    do board.%Set("complete",+complete,"boolean")
+    do board.%Set("lastHour",hour,$select(hour="":"null",1:"string"))
+    quit board
 }
 
 /// The expiry class of a lot at today (yyyy-mm-dd) by its expirationDate alone (D-01). days is the
@@ -182,17 +211,19 @@ ClassMethod ItemLots(item As %String, today As %String, windowDays As %Integer, 
 }
 
 /// Prints the context of the running production and the zones it holds, for the shell checks:
-/// "@@LOT-CONTEXT today=<t> window=<w> prefix=<p>" and one "@@LOT-HOLD <zone> <level>" per holding
-/// zone ("-" for an unknown level), or "@@LOT-CONTEXT-ERROR <text>". Read only.
+/// "@@LOT-CONTEXT today=<t> window=<w> prefix=<p>", then "@@LOT-BOARD complete=<0|1> lastHour=<hour>"
+/// ("-" without an hour) and one "@@LOT-HOLD <zone> <level>" per holding zone ("-" for an unknown
+/// level), or "@@LOT-CONTEXT-ERROR <text>". Read only.
 ClassMethod PrintContext() As %Status
 {
-    set sc=..Context(.today,.windowDays,.uidPrefix)
+    set sc=..Context(.today,.windowDays,.uidPrefix,.boardComplete,.boardHour)
     if $$$ISOK(sc) set sc=..Holds(uidPrefix,.holds)
     if $$$ISERR(sc) {
         do ##class(BasketRisk.Setup.Production).Out("@@LOT-CONTEXT-ERROR "_$translate($system.Status.GetErrorText(sc),$char(13,10),"  "))
         return sc
     }
     do ##class(BasketRisk.Setup.Production).Out("@@LOT-CONTEXT today="_today_" window="_windowDays_" prefix="_uidPrefix)
+    do ##class(BasketRisk.Setup.Production).Out("@@LOT-BOARD complete="_boardComplete_" lastHour="_##class(BasketRisk.Setup.Production).Dash(boardHour))
     set zone=""
     for {
         set zone=$order(holds(zone),1,level)
