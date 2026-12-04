@@ -76,10 +76,10 @@ recorded: 2026-12-04T00:36:54.499Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| CR-01 | critical | open | - |
-| WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
+| CR-01 | critical | open | Author decided on 2026-12-04 to fix (04-UAT.md test 9, gap G-04-9): option A, live board complete only after ConsecutiveHours answered samples |
+| WR-03 | warning | open | Author decided on 2026-12-04 to fix (04-UAT.md test 9, gap G-04-9) |
+| WR-04 | warning | open | Author decided on 2026-12-04 to fix (04-UAT.md test 9, gap G-04-9) |
+| WR-05 | warning | open | Author decided on 2026-12-04 to fix (04-UAT.md test 9, gap G-04-9) |
 | IN-08 | info | open | - |
 | IN-09 | info | open | - |
 | IN-10 | info | open | - |

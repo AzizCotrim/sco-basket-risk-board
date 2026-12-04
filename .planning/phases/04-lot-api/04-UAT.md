@@ -1,5 +1,5 @@
 ---
-status: partial
+status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
