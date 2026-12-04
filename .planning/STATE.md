@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
-status: verifying
-stopped_at: Completed 04-07-PLAN.md
-last_updated: "2026-12-03T19:07:28.388Z"
+status: executing
+stopped_at: Completed 04-08-PLAN.md
+last_updated: "2026-12-04T00:04:09.734Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 04 execution started
-state_head: fa2ce7766e43495bd66fcb331586b6bdb17aa3db
+state_head: df31938278d7b6f555e7132cc259e5b092dd78f5
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 31
-  completed_plans: 31
+  total_plans: 37
+  completed_plans: 32
   percent: 50
 ---
 
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 7 of 7
-Status: Phase complete — ready for verification
+Plan: 9 of 13
+Status: Ready to execute
 Last activity: 2026-12-03 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
@@ -89,6 +89,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P05 | 7min | 2 tasks | 8 files |
 | Phase 04 P06 | 4min | 2 tasks | 5 files |
 | Phase 04 P07 | 6min | 3 tasks | 5 files |
+| Phase 04 P08 | 2min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -158,6 +159,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-06: executor choice, not an author rule: a component id is the Product uid when it has a record; a blank basket is 404; a repeated BOM pair or a non-positive-integer quantity answers 500
 - [Phase 04]: 04-07: check_lots.sh proves the 13 lot key cases through service classes, REST and independent SQL (CHECK-LOTS-OK cases=13); it needs the demo board in state A
 - [Phase 04]: 04-07: README Lot API section and docs/openapi.json written; CallInterval left at 2 (keep-2), no setting changed and no host restarted
+- [Phase 04]: 04-08: UAT gap G-04-8 covered by StepErrorProbe, MarkErrorProbe and two ReplayRetryTest methods; Process.cls unchanged
 
 ### Pending Todos
 
@@ -182,6 +184,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T19:07:28.171Z
-Stopped at: Completed 04-07-PLAN.md
+Last session: 2026-12-04T00:04:09.412Z
+Stopped at: Completed 04-08-PLAN.md
 Resume file: None
