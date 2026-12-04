@@ -1,170 +1,185 @@
 ---
 phase: 04-lot-api
-reviewed: 2026-12-03T19:16:18Z
+reviewed: 2026-12-04T00:35:57Z
 depth: standard
-files_reviewed: 27
+files_reviewed: 20
 files_reviewed_list:
+  - README.md
+  - data/lot-expected.json
   - docs/openapi.json
   - scripts/check_lots.sh
-  - scripts/check_openapi.py
   - scripts/lot_oracle.py
   - scripts/test_lot_oracle.py
   - src/BasketRisk/API/Lots.cls
-  - src/BasketRisk/Humidity/Exposure.cls
-  - src/BasketRisk/Humidity/Impact.cls
-  - src/BasketRisk/Humidity/Process.cls
-  - src/BasketRisk/Humidity/SampleResponse.cls
+  - src/BasketRisk/Humidity/BoardState.cls
   - src/BasketRisk/Humidity/Service.cls
-  - src/BasketRisk/Issue/Operation.cls
   - src/BasketRisk/Lot/Next.cls
   - src/BasketRisk/Lot/Packable.cls
   - src/BasketRisk/Lot/Stock.cls
-  - src/BasketRisk/Setup/Production.cls
-  - src/BasketRisk/Setup/WebApp.cls
   - src/BasketRisk/Test/LotApiTest.cls
   - src/BasketRisk/Test/LotRuleTest.cls
   - src/BasketRisk/Test/LotServiceTest.cls
-  - src/BasketRisk/Test/MissingReadingTest.cls
-  - src/BasketRisk/Test/PipelineTest.cls
-  - src/BasketRisk/Test/ProductionTest.cls
   - src/BasketRisk/Test/ReplayRetryTest.cls
-  - src/BasketRisk/Test/ZoneTest.cls
-  - src/BasketRisk/TestSupport/RetryProcessProbe.cls
+  - src/BasketRisk/Test/ServiceTest.cls
+  - src/BasketRisk/TestSupport/MarkErrorProbe.cls
   - src/BasketRisk/TestSupport/RetryServiceProbe.cls
+  - src/BasketRisk/TestSupport/StepErrorProbe.cls
 findings:
-  critical: 0
-  warning: 2
-  info: 7
-  total: 9
-  necessity: 1
+  critical: 1
+  warning: 3
+  info: 3
+  total: 7
+  necessity: 0
 status: issues_found
 ---
 
 # Phase 04: Code Review Report
 
-**Reviewed:** 2026-12-03T19:16:18Z
+**Reviewed:** 2026-12-04T00:35:57Z
 **Depth:** standard
-**Files Reviewed:** 27
+**Files Reviewed:** 20
 **Status:** issues_found
 
 ## Summary
 
-The phase adds the read-only Lot API (service classes, thin `%CSP.REST` layer, web application setup, answer key, check script, OpenAPI file) and the three Phase 3 fixes (zone link preflight, retry of the last replay hour, whole soft list binding). No blocker was proven. SQL in the API path is bound, query failures surface as errors, the web application is password only, and the retry path for the last replay hour traces correctly for a refused action, a lost send and a failed state save.
+This review covers the gap closure plans 04-08 to 04-13 (changes since `a195437`): the persisted humidity board state, the `humidityBoard` field in both lot answers, the summary warning, the new tests and probes, the regenerated answer key, the check script, the OpenAPI file and the README. Called code (`Process`, `Rule`, `Weather`, `Operation`, `ZoneState`, `Exposure`, `Setup/Production`) was read to trace the board state.
 
-Two warnings concern cases where the API can answer 200 with stock figures that are wrong for Sam: while the humidity board is being rebuilt or was never evaluated, and when a lot has more than one zone link row. The rest are robustness, contract and test coverage notes.
+The default replay path behaves as D-38 to D-41 describe. The live path does not deliver the guarantee the field exists for: after every Service start in live mode the board reads `complete: true` while no zone can yet have an issue (CR-01). This confirms the open point recorded in `04-13-SUMMARY.md`. The code follows the letter of D-41 (3), so the fix needs the author's decision. Three warnings cover other ways `complete` can be wrong.
 
-Checks run during this review: `scripts/test_lot_oracle.py` (41 tests, OK), `scripts/check_openapi.py` (`OPENAPI-KEYS-OK cases=13`), read-only HTTP requests against the running API (plus one POST, answered 405) and read-only queries and system class inspection in namespace `SC`. The ObjectScript test classes, `scripts/check_lots.sh` and `scripts/check_humidity.sh` were not run. No source file, setting or host was changed.
+Checks run: `scripts/test_lot_oracle.py` (48 tests, OK), `scripts/check_openapi.py` (`OPENAPI-KEYS-OK cases=13`), `scripts/check_lots.sh` on the running board (`CHECK-LOTS-OK cases=13`), two pure class methods evaluated in namespace `SC` and two production settings read (see CR-01). The ObjectScript test classes were not run. No source file was changed, nothing was compiled and no host or setting was touched.
 
-The resend of a permanently failing action once per cycle is already accepted as AR-04-01 and is not raised again.
+Findings of the previous review that are still `open` in `04-REVIEW-DISPOSITION.md` (WR-02, IN-01 to IN-07) are tracked there and are not repeated here. Their code is still present (for example the unguarded join at `Lot/Stock.cls:186`). New findings are numbered after the old ones (WR-03 onward, IN-08 onward) so that no recorded id is reused.
 
 ## Narrative Findings (AI reviewer)
 
+## Critical Issues
+
+### CR-01: In live mode the board reads `complete: true` right after a Service start, when no zone can have an issue yet
+
+**File:** `src/BasketRisk/Humidity/Service.cls:181` and `src/BasketRisk/Humidity/Service.cls:199-202` (with `Service.cls:81`, `Service.cls:152-160`, `Process.cls:67-82`, `Rule.cls:45-59`)
+
+**Issue:** Confirmed. The chain on the first live sample after any Service start:
+
+1. `OnInit` sets `NeedsReset=1` (`Service.cls:81`) and marks the board incomplete (`Service.cls:82`).
+2. The first live cycle sends the current hour with `Reset=1` (`Service.cls:139-150`, `Service.cls:160`).
+3. The Process has the Operation delete every `BasketRisk-humidity-` issue (`Process.cls:67-76`, `Operation.cls:94-95`, `Operation.cls:440-464`) and deletes every `ZoneState` row (`Process.cls:77`, `Process.cls:235-238`).
+4. Each zone is then stepped from empty counters (`Process.cls:80-82`, `Process.cls:163-176`). One sample makes `ha` and `hc` at most 1. `ConsecutiveHours` is 2 (`Process.cls:48`, `Setup/Production.cls:40`), so `Rule.Evaluate` returns the old level, which is empty (`Rule.cls:55-59`), even at 99% RH.
+5. `Action("","")` is empty (`Rule.cls:68`, `Process.cls:190-193`), so nothing is sent and the answer has `Pending=0`.
+6. The Service saves `BoardEvaluated(hour, CompleteAfter("live",0))`, and `CompleteAfter` returns 1 (`Service.cls:181`, `Service.cls:201`).
+7. `Holds` finds no issue and holds nothing (`Lot/Stock.cls:144-155`). `Summary` adds no warning (`Lot/Packable.cls:134`).
+
+The next live sample comes no earlier than `LivePollSeconds` later (`Service.cls:101`, `Service.cls:179`; default 3600, `Service.cls:50`). So for at least one hour after every start (host or container restart, a Service setting change, a switch from replay to live with `weather_up.sh`), both endpoints say the board is complete while the issues have just been deleted and cannot yet be rebuilt. Soft lots in a zone that has been humid for days read as good, `packable` is too high and no warning is shown. A host that restarts more often than the poll interval never rebuilds an issue and always reads complete. With a larger `ConsecutiveHours` the window grows to `ConsecutiveHours - 1` polls.
+
+Evidence beyond reading: in namespace `SC`, `Rule.Evaluate(99,"",ha=0,hc=0,hb=0,50,60,2,2,"keep")` returned `""` with `ha=1`, `hc=1`; `Service.CompleteAfter("live",0)` returned `1`; the running production has `ConsecutiveHours=2` and `LivePollSeconds=3600`. A live cycle itself was not executed, because it needs the container recreated.
+
+This is the silent "free stock" reading that gap G-04-2 was opened to remove. The README says that until the board is complete a zone not yet evaluated again holds nothing and that `complete` is `false` during the rebuild (`README.md:161`), and `docs/openapi.json:269` implies the same. Neither holds in live mode. The code follows D-41 (3) literally, and D-38 and D-41 are the author's rules, so the rule must not be changed without asking. Live mode is opt-in; the default replay is not affected.
+
+**Fix:** Ask the author to choose. Option 1 (recommended), which adds no new number because it reuses `ConsecutiveHours`: a live board is complete only once the Process has had at least `ConsecutiveHours` answered samples since the last reset.
+```objectscript
+// BasketRisk.Humidity.SampleResponse
+Property HoursNeeded As %Integer;
+
+// Process.OnRequest
+set pResponse.HoursNeeded=..ConsecutiveHours
+
+// Service: Property Evaluated As %Integer [ InitialExpression = 0 ]; reset it in OnInit,
+// add 1 after every answered new sample
+ClassMethod CompleteAfter(mode As %String, pending As %Boolean, evaluated As %Integer, needed As %Integer) As %Boolean
+{
+    quit (mode="live")&&(pending=0)&&(needed>0)&&(evaluated>=needed)
+}
+```
+`SendSample` has to hand `HoursNeeded` back with `pending`. Add a test for the first live sample after a start, and update D-41 (3), the README rule and the OpenAPI description. Option 2: keep the rule and state in the README, the OpenAPI description and the class comment that in live mode `complete: true` does not mean the holds are rebuilt for the first `ConsecutiveHours - 1` polls after a start. Option 2 leaves the API answer unsafe.
+
 ## Warnings
 
-### WR-01: A missing issue reads as "stock is free" while the board is being rebuilt or was never evaluated
+### WR-03: The board state is read before the holds, so a restart in between yields "complete" with deleted issues
 
-**File:** `src/BasketRisk/Lot/Stock.cls:115-126` (with `src/BasketRisk/Humidity/Service.cls:75`, `src/BasketRisk/Humidity/Process.cls:67-78`, `src/BasketRisk/Issue/Operation.cls:94-95`, `src/BasketRisk/Issue/Operation.cls:440-464`)
+**File:** `src/BasketRisk/Lot/Stock.cls:37` (with `src/BasketRisk/API/Lots.cls:29-31`, `API/Lots.cls:67-69`, `Lot/Next.cls:31-37`, `Lot/Packable.cls:74-80`)
 
-**Issue:** `Holds` treats "no issue row" as "no hold". That state does not only mean the zone is dry:
+**Issue:** `Context` reads `BoardState` once. The issues are read later by `Holds`, after item or basket resolution and the link check, with no transaction or re-read. The Service takes care to save "incomplete" before the Reset sample deletes the issues (`Service.cls:152-159`), but a request that read `complete=1` just before that can read the issue table during or after the delete (`Operation.cls:448-461` deletes one issue at a time). It then answers 200 with `complete: true` and some or all holds missing. The window is narrow and was not reproduced.
 
-- Every start of the humidity Service sets `NeedsReset=1`. The first sample then makes the Operation delete all `BasketRisk-humidity-` issues, and they come back only when the replay reaches each transition again. Changing `Today` (the documented way to change the business date) or restarting the container triggers this.
-- With the default `CallInterval` of 30 s (`Setup/Production.cls:37`) the default replay needs 162 cycles (stop index 161, `Test/ReplayRetryTest.cls:24`), about 81 minutes. With `CallInterval=2` the recorded restart took about 5 minutes (04-NOTES.md). STORAGE opens only in the last hour (04-CONTEXT D-31), so its soft lots read as good for the whole rebuild.
-- The same applies to a fresh install before the first replay, or when the pipeline is halted before it ever wrote an issue (weather source down, D-30 preflight failing).
-
-In those windows both endpoints answer 200: soft lots carry no `zoneIssue` and `packable` counts them (for example, right after the reset PROD002 shows 35 where the finished board shows 0). Nothing in the response or in the README "Lot API" rules says the board is incomplete. D-07 makes the SCO issue the source of truth and the code follows it, but D-10 and the discretion note in 04-CONTEXT ask that unknown state never become "good stock".
-
-**Fix:** This needs the author's decision, since it changes API behaviour. Options:
-
-1. Document it in the README "Lot API" rules: after any restart of the humidity Service the lots read as good until the replay is complete again.
-2. Expose the board state in both responses, for example a `humidityBoard` field with the last evaluated hour and a "complete" flag, taken from a persisted value the Service or Process writes.
-3. Answer 503 (like `linkIncomplete`) while no sample has completed since the last reset.
-
-### WR-02: A second zone link row for a lot silently double counts its stock
-
-**File:** `src/BasketRisk/Lot/Stock.cls:157-178` (same join shape in `src/BasketRisk/Humidity/Exposure.cls:55-65`)
-
-**Issue:** `ItemLots` does `ProductInventory LEFT OUTER JOIN BasketRiskLotZone ON z.lotId = p.uid` and pushes one lot per joined row. Nothing makes `lotId` unique: the live table has unique indexes on `ID` and `uid` only. `LotZone.Build` happens to write `uid = lotId`, but `SC_Data.BasketRiskLotZone` is an ordinary SCO custom object, so a row with another `uid` can be added through the data API or a loader. The current data is clean (120 rows, 120 distinct `lotId`).
-
-With a duplicate, `packable` adds the lot's quantity twice, lists it twice in `usedLots` or `excludedLots`, and when the two rows name different zones counts the same units as both good and held. `CheckLinks` passes. The sibling case, a component listed twice in the BOM, is explicitly refused (`Packable.cls:165`), and the oracle refuses duplicate links (`lot_oracle.py:211`), but the service does neither. `ExposedLots` would likewise inflate the lot and unit counts written on the issue.
-
-**Fix:** Refuse the duplicate in `ItemLots`, as the other untrustworthy inputs are:
+**Fix:** Read the board again after `Holds` and report complete only when both reads agree:
 ```objectscript
-while rs.%Next() {
-    set uid=rs.%Get("uid"),expires=rs.%Get("expirationDate"),zone=rs.%Get("zoneId")
-    if $data(seen(uid)) return $$$ERROR($$$GeneralError,"lot "_uid_" has more than one zone link: run scripts/setup_zones.sh")
-    set seen(uid)=""
-    ...
+// after Stock.Holds, in the code that builds the answer for the running production
+set sc=##class(BasketRisk.Humidity.BoardState).Read(##class(BasketRisk.Lot.Stock).#SERVICE,.after,.afterHour)
+if $$$ISERR(sc) quit sc
+if ('after)||(afterHour'=boardHour) set boardComplete=0
 ```
-Apply the same guard in `ExposedLots`, and add a rolled-back test that inserts a second link row.
+Because the services take the board as arguments, the simplest shape is one `Stock` method that does read board, read holds, read board, and returns both results.
+
+### WR-04: A failed board save is only logged, so a live board can stay `complete: true` after a pending or failed sample
+
+**File:** `src/BasketRisk/Humidity/Service.cls:168`, `src/BasketRisk/Humidity/Service.cls:181`, `src/BasketRisk/Humidity/Service.cls:127-133`, `src/BasketRisk/Humidity/Service.cls:205-210`
+
+**Issue:** Only the save before a Reset sample blocks the cycle. Elsewhere `LogBoardError` logs and goes on.
+
+- Live mode, unsafe direction: the previous sample left `complete=1`. The new sample is answered with `Pending=1` (an action was not applied), or the send fails. If `BoardEvaluated(hour,0)` (line 181) or `BoardIncomplete()` (line 168) then fails to save, the row keeps `complete=1`, and the API contradicts D-38. After line 181 `LastLiveCall` is already set, so nothing writes the row again for at least `LivePollSeconds`.
+- Replay, safe but permanent: `ReplayDone=1` is set (line 127) before the completion save (line 132). If that save fails, line 99 returns on every later cycle, so the board stays incomplete, with the warning on every packable summary, until someone restarts the Service, which deletes the issues and replays everything.
+
+`04-10-PLAN.md` records "logged and the cycle goes on" for the save after an answered sample, so confirm any behaviour change with the author. Retrying the save changes no rule.
+
+**Fix:** Remember the board value that is still owed and write it at the top of every cycle, before the `ReplayDone` and `LivePollSeconds` early returns:
+```objectscript
+// when a save fails
+set ..OwedHour=hour,..OwedComplete=complete,..SaveOwed=1
+
+// first lines of OnProcessInput
+if ..SaveOwed {
+    set sc=..BoardEvaluated(..OwedHour,..OwedComplete)
+    if $$$ISERR(sc) { do ..LogBoardError(sc) } else { set ..SaveOwed=0 }
+}
+```
+Handle the owed `BoardIncomplete` the same way, and add a probe seam that fails `BoardEvaluated`.
+
+### WR-05: A zone hour lost to a failed `Step` is forgotten by the next answer, and the replay board still turns complete
+
+**File:** `src/BasketRisk/Humidity/Service.cls:172-176` (with `src/BasketRisk/Humidity/Process.cls:82-87`, `Process.cls:104`)
+
+**Issue:** When a zone's `Step` fails, the Process answers OK with `Pending=1`. The Service treats the sample as done: it advances the cursor and overwrites `Pending` with the next answer. Nothing resends that hour unless it was the stop hour. A failed `Step` saves no `ZoneState`, so the hour is skipped for that zone and its streak counters are wrong from then on. Example: a zone whose RH first reaches 50% in the hour before the stop hour. If that `Step` fails, the stop hour counts as its first hour, no issue opens, the answer has nothing pending, and the replay saves `complete=1` (lines 130-132) with that zone's soft lots free. A failed Operation call heals itself, because the action is recomputed from the applied level; a failed evaluation does not. The trigger is rare (a failed state save).
+
+**Fix:** Let the answer distinguish "zone not evaluated" from "action not applied", and keep the cursor in the first case. Repeating the hour is already safe, since `Step` ignores zones whose `LastHour` is that hour (`Process.cls:166-171`):
+```objectscript
+// Process, in the Step error branch
+set pResponse.NotEvaluated=1
+// Service: when the answer says NotEvaluated, handle it like a failed send
+// (mark the board incomplete, do not advance the cursor)
+```
+This changes when the replay advances, so confirm it with the author.
 
 ## Info
 
-### IN-01: Any `level` text in `issueData` is passed through to the API
+### IN-08: The Service class comment now contradicts itself about failed sends
 
-**File:** `src/BasketRisk/Lot/Stock.cls:139-144`
+**File:** `src/BasketRisk/Humidity/Service.cls:14-15` and `src/BasketRisk/Humidity/Service.cls:22-24`
 
-**Issue:** `Level` returns whatever `issueData.level` holds. `docs/openapi.json` (`ZoneIssue.level`, `HeldLot.level`) promises `alert`, `critical` or empty. `issueData` is editable by SCO users with write access, so another string would reach the client, and would also win over a valid severity.
+**Issue:** Lines 14-15 say "A failed fetch or a failed send is logged and changes nothing". Lines 22-24 and the code at lines 121 and 168 say a failed send marks the persisted board incomplete.
 
-**Fix:** Accept only the two known levels and otherwise fall through to the severity mapping:
+**Fix:** Reword lines 14-15, for example "A failed fetch changes nothing; a failed send moves no cursor and marks the board incomplete."
+
+### IN-09: No test runs a live-mode Service cycle
+
+**File:** `src/BasketRisk/Test/ServiceTest.cls:56-62`, `src/BasketRisk/Test/ReplayRetryTest.cls:121-125`, `src/BasketRisk/Humidity/Service.cls:97`
+
+**Issue:** The live rules of D-41 (3) are covered only by the pure `CompleteAfter`. Every cycle test requires replay mode, because `OnProcessInput` calls `Weather.Mode()` directly and there is no seam. The live write points, and the first live sample after a reset (CR-01), are never exercised.
+
+**Fix:** Add a `Mode()` method on the Service that returns `Weather.Mode()`, override it (and the current hour) in `RetryServiceProbe`, and test: the first sample after a start, a pending answer, a lost send and a failed fetch.
+
+### IN-10: `TestContext` cannot tell whether `Context` returns the saved board
+
+**File:** `src/BasketRisk/Test/LotServiceTest.cls:262-273`
+
+**Issue:** The test only asserts that `ValidBoard` accepts the two board outputs. A `Context` that ignored `BoardState` and always returned `0` and `""` would pass. Only `check_lots.sh` compares against the saved row, and only on a complete state A board.
+
+**Fix:** Also read the row and compare:
 ```objectscript
-if (level="alert")||(level="critical") quit level
+set sc=##class(BasketRisk.Humidity.BoardState).Read(##class(BasketRisk.Lot.Stock).#SERVICE,.complete,.hour)
+do $$$AssertEquals(boardComplete,complete,"complete is the saved value")
+do $$$AssertEquals(boardHour,hour,"lastHour is the saved value")
 ```
-
-### IN-02: Impossible-state guard: stream handling of `issueData` in `Level`
-
-**File:** `src/BasketRisk/Lot/Stock.cls:135-138`
-**Category:** necessity
-
-**Issue:** The branch for a stream `issueData` cannot be taken on the current SCO model: `INFORMATION_SCHEMA.COLUMNS` of the running instance reports `SC_Data.Issue.issueData` as `varchar`, and the project writes it as a string of at most 512 characters (`Issue/Operation.cls:216-222`). The evidence comes from the live schema of the pinned image rather than from a file in the repository, hence Info.
-
-**Fix:** Drop the `$isobject(data)` branch and the "a stream or a string" wording, or record why it is kept.
-
-### IN-03: No test shows that the `issueData` level takes precedence over the severity
-
-**File:** `src/BasketRisk/Test/LotServiceTest.cls:141-172`
-
-**Issue:** In `TestOtherStatusStillHolds` and in every state A case the `issueData.level` and the severity describe the same level (STORAGE alert and 2, DOCK critical and 3). If `Level` stopped reading `issueData` altogether, for example through a parse failure swallowed by its `catch`, all tests would still pass.
-
-**Fix:** Inside the rolled-back transaction, set `issueData` to `{"level":"critical"}` while the severity stays 2, and assert `held critical`.
-
-### IN-04: Not every error body is `{error, message}`
-
-**File:** `src/BasketRisk/API/Lots.cls:6-7`
-
-**Issue:** The class comment says an error body is always `{error, message}`. Observed on the running application: `/lots/next/`, `/baskets//packable` and an unknown route answer 404 with an empty body, POST answers 405 with an empty body, and `/baskets/A%2FB/packable` gets the web server's HTML 404 and never reaches the class. A client that parses every 404 as the `Error` schema fails on these.
-
-**Fix:** Narrow the comment (and the `info.description` of `docs/openapi.json`) to the two declared routes.
-
-### IN-05: `check_lots.sh` does not take the shared container lock
-
-**File:** `scripts/check_lots.sh:33-34`
-
-**Issue:** `compile.sh`, `run_tests.sh` and `setup_zones.sh` serialize on `/tmp/basketrisk-iris.lock`; `check_lots.sh` does not. `LotServiceTest` deletes a lot link and rewrites inventory and BOM rows inside transactions that other readers can see, and its header only asks the operator not to run a check at the same time. A parallel run produces spurious `DIFF` lines or a 503.
-
-**Fix:** Take the same `flock` before the Python block:
-```bash
-exec 9>/tmp/basketrisk-iris.lock
-flock -w 600 9 || { echo "CHECK-LOTS-PRECONDITION could not take /tmp/basketrisk-iris.lock"; exit 2; }
-```
-
-### IN-06: The REST password is passed on the `curl` command line
-
-**File:** `scripts/check_lots.sh:148-150`
-
-**Issue:** `-u user:password` is visible in the process list while each request runs. The header states the password is never printed and invites an override through `BASKETRISK_API_PASSWORD`, which may then be a real one.
-
-**Fix:** Feed the credential through stdin with `curl -K -` (a `user = "..."` config line, quotes and backslashes escaped), using the `stdin` argument that `run` already has.
-
-### IN-07: In live mode the API date and the pipeline date differ, and the Service comment says otherwise
-
-**File:** `src/BasketRisk/Humidity/Service.cls:8-10`, `src/BasketRisk/Humidity/Service.cls:136`, `src/BasketRisk/Lot/Stock.cls:15-19`
-
-**Issue:** The class comment says "Today stays the business date of every sample either way", but live mode sets `asOf` to the date of the real UTC hour. `Stock.Context` always uses the `Today` setting (D-04), so in live mode the lots and the open issues can be evaluated at different dates. Replay, the demo default, is not affected.
-
-**Fix:** Correct the comment, and note the difference next to the live mode section of the README or confirm with the author which date the API should use in live mode.
 
 ---
 
-_Reviewed: 2026-12-03T19:16:18Z_
+_Reviewed: 2026-12-04T00:35:57Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
