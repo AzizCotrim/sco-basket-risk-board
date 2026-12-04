@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: partial
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-04T00:42:51Z
+updated: 2026-12-04T22:12:59.717Z
 ---
 
 ## Current Test
@@ -50,50 +50,60 @@ severity: minor
 
 ### 9. Decide on 04-REVIEW CR-01: in live mode, every start of the humidity Service deletes the humidity issues and zone counters, the first sample cannot open any zone (ConsecutiveHours 2), and the board is still saved complete 1. Triage WR-03, WR-04 and WR-05 at the same time
 expected: The author chooses: change D-41 (3) so a live board is complete only after enough answered samples (gap closure), or keep the rule and say so in README and openapi.json (accept, with override), and records dispositions in 04-REVIEW-DISPOSITION.md
-result: [pending]
+result: issue
+reported: "A, corrigir WR-03, WR-04 e WR-05"
+severity: major
 
 ### 10. Live mode board transition (behavior-unverified truth 29): add a live cycle test or accept it by override
 expected: The three live cases have behavioral evidence, or an accepted override is recorded
-result: [pending]
+result: issue
+reported: "teste"
+severity: minor
 
 ### 11. 04-13-PLAN human-check: Read the new \"Humidity board\" rule and the Try it outputs as Sam on a December Monday: confirm you would understand from humidityBoard and the summary when the numbers are complete and when to check again before shipping.
 expected: The rule and outputs are clear enough to act on
-result: [pending]
+result: blocked
+blocked_by: other
+reason: '"bloqueado": read after gap closure G-04-9 rewrites the README board rule'
 
 ### 12. 04-07-PLAN human-check: Read the README \"Lot API\" section as Sam on a December Monday: run the first curl command and confirm the answer names the lot to use, its zone and the humidity flag in a way you would act on; confirm the packable example and its summary sentence read clearly.
 expected: Passed in UAT test 1 on 2026-12-03; the section changed since (board rule and outputs), so one confirmation closes both reads
-result: [pending]
+result: blocked
+blocked_by: other
+reason: '"bloqueado" (answer to test 11, which offered to block test 12 for the same reason): read after gap closure G-04-9 rewrites the README board rule'
 
 ### 13. Judgment prohibition 04-10: 'The running production is not restarted by this plan; the restart is the author's decision in 04-11'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (Event Log at 00:09:30 UTC still reports the Service running the previous code; the restart is recorded at 00:14:30 UTC after the author's reply)
-result: [pending]
+result: pass
 
 ### 14. Judgment prohibition 04-13: 'README outputs are copied from a run in this plan; no value is typed or adjusted by hand'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (5 of 5 README command blocks reproduce the printed output)
-result: [pending]
+result: pass
 
 ### 15. Judgment prohibition 04-13: 'The key is never edited to make check_lots.sh pass; mutation runs use temporary copies'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (data/lot-expected.json has two commits, 4f1677a and 2d6ce3a; a fresh dump gives LOT-ORACLE-MATCH)
-result: [pending]
+result: pass
 
 ### 16. Acknowledge the 6 test-tier prohibitions of plans 04-08, 04-09 (two), 04-10, 04-11 and 04-13 listed in the report section 'Prohibitions'
 expected: Accept the verifier evidence per item, or ask for a wired enforcement check
-result: [pending]
+result: pass
 
 ## Summary
 
 total: 16
-passed: 6
-issues: 2
-pending: 8
+passed: 10
+issues: 4
+pending: 0
 skipped: 0
-blocked: 0
+blocked: 2
 
 ## Gaps
 
 - gap_id: G-04-2
   truth: "Both lot endpoints expose the state of the humidity board (for example a humidityBoard field with the last evaluated hour and a complete flag), so an incomplete board is never read silently as free stock (04-REVIEW WR-01)"
-  status: failed
+  status: resolved
+  resolved_by: 04-13-PLAN.md
+  resolved_at: 2026-12-04
   reason: "User reported: B (author's choice among the WR-01 options: expose the board state in both responses; code, tests, openapi.json and README, including a README rule about the rebuild window)"
   severity: major
   test: 2
@@ -118,7 +128,9 @@ blocked: 0
 
 - gap_id: G-04-8
   truth: "Tests show that Process.OnRequest answers Pending 1 when a zone's Step fails and when MarkApplied fails after an Ok answer of the Operation"
-  status: failed
+  status: resolved
+  resolved_by: 04-08-PLAN.md
+  resolved_at: 2026-12-04
   reason: "User reported: teste (author's choice: add the test instead of accepting by override)"
   severity: minor
   test: 8
@@ -132,4 +144,46 @@ blocked: 0
       issue: "no case for either failure"
   missing:
     - "Two test cases: Step error, and MarkApplied error after an Ok Operation answer, each asserting Pending 1"
+  debug_session: ""
+
+- gap_id: G-04-9
+  truth: "The Lot API never answers humidityBoard complete true while the humidity holds may be missing: a live board is complete only after at least ConsecutiveHours answered samples since the last reset, with nothing pending (04-REVIEW CR-01), and a board read around a reset, a failed board save or a failed Step does not leave it reading complete (WR-03, WR-04, WR-05)"
+  status: failed
+  reason: "User reported: A, corrigir WR-03, WR-04 e WR-05 (author's choice: change D-41 (3) as in CR-01 option A, reusing ConsecutiveHours with no new number, and fix the three warnings)"
+  severity: major
+  test: 9
+  root_cause: "CompleteAfter takes only mode and pending, so the first live sample after a reset saves complete 1 (CR-01); Stock.Context reads the board once, before the holds (WR-03); a failed board save is only logged (WR-04); a zone hour lost to a failed Step is forgotten by the next answer (WR-05)"
+  artifacts:
+    - path: "src/BasketRisk/Humidity/Service.cls"
+      issue: "CompleteAfter ignores how many samples were answered since the reset; board save errors are only logged; a failed Step is forgotten"
+    - path: "src/BasketRisk/Humidity/Process.cls"
+      issue: "the answer does not carry ConsecutiveHours and forgets a zone hour lost to a failed Step"
+    - path: "src/BasketRisk/Lot/Stock.cls"
+      issue: "board read once, before the issues"
+    - path: "README.md"
+      issue: "Humidity board rule and rebuild window do not hold in live mode"
+    - path: "docs/openapi.json"
+      issue: "humidityBoard description implies the same"
+  missing:
+    - "Record the new D-41 (3) in 04-CONTEXT.md and change the live completeness rule"
+    - "Fix WR-03, WR-04 and WR-05, each with a test"
+    - "Update README, openapi.json and the Service class comment"
+  debug_session: ""
+
+- gap_id: G-04-10
+  truth: "Tests run a live mode Service cycle and show the board state after an answered sample with nothing pending, after one with an action pending and after a failed send, under the completeness rule decided in G-04-9"
+  status: failed
+  reason: "User reported: teste (author's choice: add the live cycle test instead of accepting by override)"
+  severity: minor
+  test: 10
+  root_cause: "OnProcessInput calls Weather.Mode() directly, so no test double can run a live cycle; only the pure CompleteAfter is tested (04-REVIEW IN-09)"
+  artifacts:
+    - path: "src/BasketRisk/Humidity/Service.cls"
+      issue: "no seam for the mode and the current hour"
+    - path: "src/BasketRisk/TestSupport/RetryServiceProbe.cls"
+      issue: "cannot run a live cycle"
+    - path: "src/BasketRisk/Test/ReplayRetryTest.cls"
+      issue: "no live mode case"
+  missing:
+    - "A Mode() seam and live cycle tests: first sample after a start, nothing pending, action pending, failed send"
   debug_session: ""
