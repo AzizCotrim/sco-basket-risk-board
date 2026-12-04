@@ -132,3 +132,104 @@ CallInterval: the author's choice of 04-03 is `CALL_INTERVAL_AFTER=keep-2`, so n
 and no host restarted. `Status()` shows `CallInterval=2`, `@@RUNNING 1`, `@@NEEDSUPDATE 0`.
 
 CALL-INTERVAL-UNCHANGED=2
+
+## Author decision: board restart (G-04-2)
+
+Date: 2026-12-03.
+
+Question (04-11 Task 1), asked by the orchestrator in Portuguese with AskUserQuestion, verbatim:
+
+> Plano 04-11: posso reiniciar os três hosts BasketRisk (Enable 0, depois Enable 1) para o Service de umidade rodar o código do 04-10 e gravar o estado do board? As issues BasketRisk-humidity- são apagadas e reconstruídas (cerca de 5,5 min com CallInterval 2, board parcial no Workbench nesse intervalo). Nenhuma configuração muda, nenhum container é recriado, nenhum host do SCO é tocado. Com "Agora não", os planos 04-12 e 04-13 esperam e o gap G-04-2 continua aberto.
+
+Reply (the selected label, verbatim):
+
+> Reiniciar, manter 2 (Recommended)
+
+Option text, verbatim:
+
+> Reinicia agora, CallInterval continua 2, e depois verifica o state A e o BoardState completo em 2026-11-26T17:00.
+
+In the terms of the plan this is "approved":
+
+APPROVED_BOARD_RESTART=yes
+
+## Board restart verification (G-04-2)
+
+Date: 2026-12-03 (local; the times below are UTC, 2026-12-04). Restart at 00:14:30 UTC; replay
+complete at 00:19:57 UTC (Event Log of the Service).
+
+Precondition (04-10 complete), checked read-only before the restart; `compile.sh` and `run_tests.sh`
+were not run again, because a precondition check must not write to the instance:
+
+- `db57f78` and `49beecd` are in HEAD; `src/`, `scripts/` and `data/` are unchanged since `49beecd`,
+  the commit on which 04-10-SUMMARY.md records `@@COMPILE-ERRORS=0` and `All PASSED` for
+  ReplayRetryTest, ServiceTest, MissingReadingTest and PipelineTest.
+- IRIS holds compiled `BasketRisk.Humidity.BoardState` and `BasketRisk.Humidity.Service` (with
+  `BoardIncomplete`); their exported text equals `src/` apart from blank lines and the generated
+  storage block of BoardState.
+- `BasketRisk_Humidity.BoardState` had 0 rows.
+
+Health gate, read at 00:14:30 UTC, right before the restart: container `sco-ce-setup-sco-1` healthy,
+`sco-ce-setup-weather-mock-1` running, `@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@COMPLETE 1`.
+
+N0 (`@@OTHER` before the restart): 0.
+
+Restart: `Enable(0)`, `Enable(1)`, `Status()` in one session, once. No `@@ENABLE-ERROR`, no
+`@@APPLY-ERROR`.
+
+```
+@@APPLY-OK
+@@APPLY-OK
+@@ITEMS 10
+@@ITEM BasketRisk.Issue.Operation class=BasketRisk.Issue.Operation enabled=1 pool=1
+@@SETTING BasketRisk.Issue.Operation Host OrderWindowDays=7
+@@SETTING BasketRisk.Issue.Operation Host ExpiryWindowDays=21
+@@JOB BasketRisk.Issue.Operation enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Issue.Operation state=Alive
+@@ITEM BasketRisk.Humidity.Process class=BasketRisk.Humidity.Process enabled=1 pool=1
+@@SETTING BasketRisk.Humidity.Process Host AlertThreshold=50
+@@SETTING BasketRisk.Humidity.Process Host CriticalThreshold=60
+@@SETTING BasketRisk.Humidity.Process Host ConsecutiveHours=2
+@@SETTING BasketRisk.Humidity.Process Host HoursToClose=2
+@@SETTING BasketRisk.Humidity.Process Host TargetConfigName=BasketRisk.Issue.Operation
+@@JOB BasketRisk.Humidity.Process enabled=1 jobs=1 status=running detail=_SyncCall:7786 state=Alive
+@@ITEM BasketRisk.Humidity.Service class=BasketRisk.Humidity.Service enabled=1 pool=1
+@@SETTING BasketRisk.Humidity.Service Host Today=2026-12-11
+@@SETTING BasketRisk.Humidity.Service Host LivePollSeconds=3600
+@@SETTING BasketRisk.Humidity.Service Host SSLConfig=BasketRisk.OpenMeteo
+@@SETTING BasketRisk.Humidity.Service Host TargetConfigName=BasketRisk.Humidity.Process
+@@SETTING BasketRisk.Humidity.Service Adapter CallInterval=2
+@@SETTING BasketRisk.Humidity.Service Host ReplayUntil=2026-11-26T17:00
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=dequeuing detail=_SyncCall:7787 state=Alive
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+@@SSL 1
+```
+
+Board check, `bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --wait 900 --other 0`
+(exit 0):
+
+```
+@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=2026-12-11 until=2026-11-26T17:00
+CHECK-HUMIDITY-OK today=2026-12-11 until=2026-11-26T17:00 transitions=19 issues=3 impact=3
+```
+
+Board row of `BasketRisk.Humidity.Service`, read by bound SQL on `BasketRisk_Humidity.BoardState`
+(Complete, LastHour):
+
+```
+@@BOARDROW 1 2026-11-26T17:00
+```
+
+CallInterval after the check, from `Status()` (`@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`):
+
+```
+@@SETTING BasketRisk.Humidity.Service Adapter CallInterval=2
+```
+
+Report after the check, read at 00:20:12 UTC (`@@COMPLETE 1`, `@@OTHER 0`, no `@@DUP`; no PICKING
+issue): DOCK and RECEIVING open critical, STORAGE open alert, the same three issue lines as in
+"Restart verification". Event Log of the BasketRisk hosts since 00:14:00 UTC: 5 information entries,
+no error, warning or alert.
+
+VERIFIED-BOARD-RESTART=1
