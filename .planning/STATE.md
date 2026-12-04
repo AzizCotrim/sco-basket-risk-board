@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
-status: executing
-stopped_at: Completed 04-12-PLAN.md
-last_updated: "2026-12-04T00:26:56.097Z"
+status: verifying
+stopped_at: Completed 04-13-PLAN.md
+last_updated: "2026-12-04T00:30:32.787Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 04 execution started
-state_head: 73711f8e0b4edb00b023777bc131c76b59153c76
+state_head: fe8842b56268c973af5f9a6fdcbc42c387ef55a4
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 37
-  completed_plans: 36
+  completed_plans: 37
   percent: 50
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 Phase: 04 (Lot API) — EXECUTING
 Plan: 13 of 13
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-03 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
@@ -94,6 +94,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P10 | 4min | 2 tasks | 5 files |
 | Phase 04 P11 | 8min | 2 tasks | 1 files |
 | Phase 04 P12 | 5min | 2 tasks | 7 files |
+| Phase 04 P13 | 3min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -168,6 +169,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-10: humidity Service persists the board state in BasketRisk.Humidity.BoardState (D-38, D-41 (1) to (4)); no setting added; running hosts keep the old Service until the 04-11 restart, so the real host has no row yet
 - [Phase 04]: 04-11: the author replied 'Reiniciar, manter 2 (Recommended)': the three BasketRisk hosts were restarted once on the 04-10 code, CallInterval stays 2; state A rebuilt and the persisted board reads complete at 2026-11-26T17:00 (VERIFIED-BOARD-RESTART=1)
 - [Phase 04]: 04-12: both lot answers carry humidityBoard read per request from BasketRisk.Humidity.BoardState and the packable summary warns when it is incomplete (D-38 to D-41); an invalid board or a failed board read is a 500; the running board answers equal key cases 1 and 8
+- [Phase 04]: 04-13: check_lots.sh needs the key's state A humidity board and compares it in the service classes, REST and the persisted row; README documents the board and its rebuild window; WR-01 recorded as fixed, UAT gap G-04-2 closed by plans 04-09 to 04-13
 
 ### Pending Todos
 
@@ -181,6 +183,7 @@ None yet.
 - [Phase 3]: 13 code review findings are still open (03-REVIEW-DISPOSITION.md; WR-03 and WR-05 fixed in 04-01); the verifier flagged WR-01 as priority before the demo or Phase 4, and WR-06 (README check commands) before packaging
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
+- [Phase 4]: open point for the author (04-13, read from the code, not run): in live mode a Service start deletes the issues, yet by D-38 the board reads complete after the first answered sample while ConsecutiveHours 2 lets no zone open before a second hour; default replay is not affected
 
 ## Deferred Items
 
@@ -192,6 +195,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T00:26:55.804Z
-Stopped at: Completed 04-12-PLAN.md
+Last session: 2026-12-04T00:30:32.455Z
+Stopped at: Completed 04-13-PLAN.md
 Resume file: None
