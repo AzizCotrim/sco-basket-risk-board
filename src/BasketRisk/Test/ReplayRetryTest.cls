@@ -227,4 +227,36 @@ Method TestNothingPendingCompletes()
     do $$$AssertEquals(..Logged(logId,"BasketRisk replay complete at "_..#STOPHOUR),1,"the completion line is logged once")
 }
 
+/// The stop hour as one sample of the replay, with no reset: dew point 7 is a critical hour for TESTZONE.
+ClassMethod StopSample() As BasketRisk.Humidity.Sample
+{
+    set sample=##class(BasketRisk.Humidity.Sample).%New()
+    set sample.Hour=..#STOPHOUR
+    set sample.TempOut=7
+    set sample.DewPointOut=7
+    set sample.Reset=0
+    set sample.AsOf=..#TODAY
+    set sample.Mode="replay"
+    quit sample
+}
+
+/// UAT gap G-04-8, Process.cls line 85: a zone whose Step fails makes the Process answer Pending.
+Method TestStepErrorAnswersPending()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set logId=..LastLogId()
+    // a host needs a configuration name to be created; no production item has this one
+    set probe=##class(BasketRisk.TestSupport.StepErrorProbe).%New("BasketRisk.TestSupport.RetryProbe")
+    do $$$AssertTrue($isobject(probe),"the probe is created")
+    quit:'$isobject(probe)
+
+    set sc=probe.OnRequest(..StopSample(),.response)
+    do $$$AssertStatusOK(sc,"a failed zone does not fail the sample")
+    do $$$AssertEquals(response.Pending,1,"the answer is pending")
+    do $$$AssertEquals(probe.Sent.Count(),0,"no request reached the Operation")
+    do $$$AssertEquals(..Logged(logId,"Zone "_..#ZONE_" at "_..#STOPHOUR_": "),1,"the zone error is logged")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state and no humidity issue changed")
+}
+
 }
