@@ -32,11 +32,19 @@
     "DOCK": "critical",
     "RECEIVING": "critical",
     "STORAGE": "alert"
+   },
+   "board": {
+    "complete": true,
+    "lastHour": "2026-11-26T17:00"
    }
   },
   "B": {
    "source": "no open humidity issue",
-   "holds": {}
+   "holds": {},
+   "board": {
+    "complete": true,
+    "lastHour": "2026-11-26T17:00"
+   }
   }
  },
  "cases": [
@@ -53,6 +61,10 @@
     "name": "Candy Canes (12 ct)",
     "today": "2026-12-11",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "lot": {
      "uid": "179458b8-4e8d-4c9a-9d5d-e45fe68c8012",
      "item": "PART001",
@@ -83,6 +95,10 @@
     "name": "Gingerbread Cookies (10 ct)",
     "today": "2026-12-11",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "lot": {
      "uid": "d205327a-20e4-4eb7-a7a7-1fb601614e7a",
      "item": "PART004",
@@ -146,6 +162,10 @@
     "name": "Peppermint Bark (8 oz)",
     "today": "2026-12-11",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "lot": {
      "uid": "1c9129bd-4003-4e36-a232-46e49e7400e1",
      "item": "PART002",
@@ -198,6 +218,10 @@
     "name": "Gift Basket & Wrap Set",
     "today": "2026-12-11",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "lot": {
      "uid": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
      "item": "PART016",
@@ -250,6 +274,10 @@
     "name": "Peppermint Bark (8 oz)",
     "today": "2030-01-01",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "lot": null,
     "reason": "noGoodLot",
     "skipped": [
@@ -343,6 +371,10 @@
     "name": "Peppermint Lovers Basket",
     "today": "2026-12-11",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "packable": 0,
     "packableIncludingHeld": 35,
     "limitingComponents": [
@@ -651,6 +683,10 @@
     "name": "Peppermint Lovers Basket",
     "today": "2026-12-11",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "packable": 35,
     "packableIncludingHeld": 35,
     "limitingComponents": [
@@ -881,6 +917,10 @@
     "name": "Chocolate Deluxe Basket",
     "today": "2026-12-11",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "packable": 126,
     "packableIncludingHeld": 126,
     "limitingComponents": [
@@ -1163,6 +1203,10 @@
     "name": "Nutcracker Nut Sampler",
     "today": "2026-12-11",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "packable": 1270,
     "packableIncludingHeld": 1270,
     "limitingComponents": [
@@ -1409,6 +1453,10 @@
     "name": "Office Party Sharing Tray",
     "today": "2026-12-11",
     "expiryWindowDays": 21,
+    "humidityBoard": {
+     "complete": true,
+     "lastHour": "2026-11-26T17:00"
+    },
     "packable": 0,
     "packableIncludingHeld": 95,
     "limitingComponents": [
