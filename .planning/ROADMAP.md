@@ -196,12 +196,12 @@ Plans:
 - [x] 04-17-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the new humidity code, new jobs for the Service and the Process, state A and a complete board verified (gap wave 4, after 04-19, checkpoint)
 - [x] 04-18-PLAN.md — full suite, lot and openapi checks on the restarted production; openapi and README board rule; dispositions (gap wave 5, after 04-16 and 04-17)
 
-**Gap closure G-04-17** *(review WR-02, WR-06 and WR-07, author decision D-45: WR-07 option A and one Event Log line per live count restart; the planner readings D-46 await the author before execution)*
+**Gap closure G-04-17** *(review WR-02, WR-06 and WR-07, author decision D-45: WR-07 option A and one Event Log line per live count restart; planner readings accepted as D-46, WR-02 in the Lot API only with the humidity issue double count recorded as a known limitation)*
 - [ ] 04-20-PLAN.md — Stock.ItemLots refuses a lot with more than one zone link row; rolled-back tests for a second row in the same zone and in another zone (gap wave 1)
-- [ ] 04-21-PLAN.md — live mode polls a new clock hour at once, LivePollSeconds spaces only repeated polls of the answered hour; one Event Log warning per live count restart; live tests (gap wave 1)
-- [ ] 04-22-PLAN.md — an owed answered hour is carried into a newer not-complete board save; live and replay tests (gap wave 2, after 04-21)
-- [ ] 04-23-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the new Service code or a recorded deferral (gap wave 3, checkpoint)
-- [ ] 04-24-PLAN.md — full suite and lot checks; README live poll rule and restart warning; evidence; WR-02, WR-06, WR-07 dispositions (gap wave 4)
+- [ ] 04-21-PLAN.md — live mode polls a new clock hour at once, LivePollSeconds spaces only repeated polls of the answered hour; one Event Log warning per live count restart; live tests (gap wave 2, after 04-20: same namespace and working tree)
+- [ ] 04-22-PLAN.md — an owed answered hour is carried into a newer not-complete board save; live and replay tests (gap wave 3, after 04-21)
+- [ ] 04-23-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the new Service code or a recorded deferral (gap wave 4, checkpoint)
+- [ ] 04-24-PLAN.md — full suite and lot checks; README live poll rule, restart warning and link limitation; openapi skipped-hour wording; evidence; WR-02, WR-06, WR-07 dispositions (gap wave 5)
 **Notes**:
   - Brief decision 7: `packable` counts only good stock; discounting open sales orders is optional (OPT-05, v2).
   - Natural test case from the brief: Candy Canes have 70 units against a minimum of 700, and the Peppermint Lovers Basket uses 2 per basket (cap of 35 on total stock; `packable` counts good stock only, so it can be lower).
