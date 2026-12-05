@@ -69,6 +69,19 @@ Method TestCompleteAfter()
     do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",0,2,0),0,"live, a needed number of 0")
 }
 
+/// D-44: the hour one hour later, over a day, a month and a year end; a text that is not a valid hour
+/// has none.
+Method TestHourAfter()
+{
+    for args="2026-11-26T13:00,2026-11-26T14:00","2026-11-26T23:00,2026-11-27T00:00","2026-11-30T23:00,2026-12-01T00:00","2026-12-31T23:00,2027-01-01T00:00" {
+        set hour=$piece(args,",",1)
+        do $$$AssertEquals(##class(BasketRisk.Humidity.Service).HourAfter(hour),$piece(args,",",2),"the hour after "_hour)
+    }
+    for hour="","2026-11-26T24:00","2026-11-26 13:00" {
+        do $$$AssertEquals(##class(BasketRisk.Humidity.Service).HourAfter(hour),"","no hour after '"_hour_"'")
+    }
+}
+
 /// ReplayUntil is a Basic host setting of type String (D-25). The default hour belongs to the author
 /// (D-26), so no value is pinned: whatever is compiled must be a valid stop for Today 2026-12-11.
 Method TestReplayUntilIsASetting()

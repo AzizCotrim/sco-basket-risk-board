@@ -439,6 +439,65 @@ Method TestLiveNotEvaluatedHourRestartsTheCount()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// D-44: every weather fetch of one live hour fails. A failed fetch by itself changes nothing
+/// (D-43 (4)); the next sample sent skips that hour, so the count of answered samples restarts from
+/// zero and the board reads incomplete until ConsecutiveHours new answered samples.
+Method TestLiveFailedFetchHourRestartsTheCount()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","1","1"))
+    quit:'$isobject(service)
+    do ..TwoAnsweredHours(service)
+
+    set service.FetchFails=1
+    set logId=..LastLogId()
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, the fetch fails")
+    do $$$AssertEquals(service.Sent.Count(),2,"hour 3: nothing is sent")
+    do $$$AssertEquals(..Logged(logId,"probe: the weather fetch fails"),1,"hour 3: the failed fetch is logged once")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 3: a failed fetch keeps the count")
+    do $$$AssertEquals(service.LastSentLiveHour,..LiveAt(2),"hour 3: the last hour sent stays")
+    do ..AssertBoard(1,..LiveAt(2),"hour 3, the board keeps its last saved value")
+
+    set service.FetchFails=0
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4, the fetch works")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 4: hour 3 was skipped, the count restarted")
+    do ..AssertBoard(0,..LiveAt(4),"hour 4, one new sample of two")
+
+    do ..LiveCycle(service,..LiveAt(5),"live hour 5")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 5: two new samples are counted")
+    do ..AssertBoard(1,..LiveAt(5),"hour 5, complete again")
+
+    do $$$AssertEquals(service.Sent.Count(),4,"four sends")
+    for i=1:1:4 do $$$AssertEquals(service.Sent.GetAt(i),..LiveAt($piece("1,2,4,5",",",i)),"send "_i)
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// D-44: no poll lands in one live hour. The next sample sent skips that hour, so the count of answered
+/// samples restarts from zero and the board reads incomplete until ConsecutiveHours new answered
+/// samples.
+Method TestLiveUnpolledHourRestartsTheCount()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","1","1"))
+    quit:'$isobject(service)
+    do ..TwoAnsweredHours(service)
+
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4, no cycle in hour 3")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 4: hour 3 was skipped, the count restarted")
+    do $$$AssertEquals(service.LastSentLiveHour,..LiveAt(4),"hour 4 is the last hour sent")
+    do ..AssertBoard(0,..LiveAt(4),"hour 4, one new sample of two")
+
+    do ..LiveCycle(service,..LiveAt(5),"live hour 5")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 5: two new samples are counted")
+    do ..AssertBoard(1,..LiveAt(5),"hour 5, complete again")
+
+    do $$$AssertEquals(service.Sent.Count(),4,"four sends")
+    for i=1:1:4 do $$$AssertEquals(service.Sent.GetAt(i),..LiveAt($piece("1,2,4,5",",",i)),"send "_i)
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The open at the stop hour is refused once: the next cycle sends the same hour again, it is applied,
 /// and only the cycle after that declares the replay complete.
 Method TestLastHourFailureIsRetried()
