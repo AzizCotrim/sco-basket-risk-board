@@ -5,11 +5,15 @@
 /// BasketRisk.Test because every class there is run as a test case. A second seam, BoardFails, makes
 /// saving the board as incomplete fail (D-41). The live seams, ForcedMode and ForcedHour, let a test
 /// run a live cycle on the recorded weather (G-04-10). FetchFails makes the weather fetch fail.
+/// ProcessClass chooses the Process probe of the next sends, so a test can make a Step fail (WR-05).
 Class BasketRisk.TestSupport.RetryServiceProbe Extends BasketRisk.Humidity.Service
 {
 
 /// The outside dew point put on the copy handed to the Process.
 Property DewPoint As %Double [ InitialExpression = 7 ];
+
+/// The class of the Process probe each send creates.
+Property ProcessClass As %String [ InitialExpression = "BasketRisk.TestSupport.RetryProcessProbe" ];
 
 /// One scripted answer per send, consumed in order: "1", "0" and "none" are handed to the Process
 /// probe as the Operation's answer; "lost" answers the Service nothing, as a timed out send does.
@@ -51,7 +55,7 @@ Method SendRequestSync(pTargetDispatchName As %String, pRequest As %Library.Pers
     }
     set sample=pRequest.%ConstructClone()
     set sample.DewPointOut=..DewPoint
-    set process=##class(BasketRisk.TestSupport.RetryProcessProbe).%New("BasketRisk.TestSupport.RetryProbe")
+    set process=$classmethod(..ProcessClass,"%New","BasketRisk.TestSupport.RetryProbe")
     if answer'="" do process.Answers.Insert(answer)
     set sc=process.OnRequest(sample,.response)
     for i=1:1:process.Sent.Count() do ..ProcessSent.Insert(process.Sent.GetAt(i))

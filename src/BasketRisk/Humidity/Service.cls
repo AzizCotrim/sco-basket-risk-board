@@ -247,7 +247,9 @@ Method LogBoardError(sc As %Status) [ Private ]
 /// after an answer that says nothing is left to apply, and 1 otherwise: on any error, or when the
 /// Process answered Pending. An answer of another class than BasketRisk.Humidity.SampleResponse counts
 /// as nothing pending (D-31). needed is the HoursNeeded of a BasketRisk.Humidity.SampleResponse
-/// answer, and "" without an answer to use or after an answer of another class (D-43 (2)).
+/// answer, and "" without an answer to use or after an answer of another class (D-43 (2)). An answer
+/// that says NotEvaluated is not an answer to use: the sample counts as a failed send, with an error
+/// status, pending 1, needed "" and hour set, so the caller sends the hour again (D-43 (5)).
 Method SendSample(hourly As %DynamicObject, index As %Integer, asOf As %String, mode As %String, reset As %Boolean, Output hour As %String, Output pending As %Boolean, Output needed As %Integer) As %Status
 {
     set pending=1
@@ -266,7 +268,13 @@ Method SendSample(hourly As %DynamicObject, index As %Integer, asOf As %String, 
     set sc=..Answered(sc,$get(resp),..TargetConfigName,..#SYNCTIMEOUT)
     if $$$ISERR(sc) quit sc
     set pending=0
-    if resp.%IsA("BasketRisk.Humidity.SampleResponse") set pending=+resp.Pending,needed=resp.HoursNeeded
+    if 'resp.%IsA("BasketRisk.Humidity.SampleResponse") quit $$$OK
+    // a zone was not evaluated: the sample counts as not sent (D-43 (5))
+    if resp.NotEvaluated {
+        set pending=1
+        quit $$$ERROR($$$GeneralError,"the Process could not evaluate every zone at "_hour)
+    }
+    set pending=+resp.Pending,needed=resp.HoursNeeded
     quit $$$OK
 }
 

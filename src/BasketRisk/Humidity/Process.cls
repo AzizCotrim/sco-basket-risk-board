@@ -23,7 +23,8 @@ Include Ensemble
 /// action was not applied, and the Service resends the last hour at the end of the replay until nothing
 /// is pending (D-31). Each call to the Operation waits at most SYNCTIMEOUT seconds, and an unanswered
 /// call counts as a failed call. The answer also carries ConsecutiveHours, which the Service needs for
-/// the live board (D-42).
+/// the live board (D-42). A zone that failed makes the answer say NotEvaluated and the Service sends the
+/// hour again (D-43 (5)); Pending alone means an evaluated action is not applied yet (D-31).
 ///
 /// The zone's peak RH over critical-level hours, its hour and its count of critical episodes are kept
 /// in the ZoneState with Rule.Track and travel on the requests already sent (G-02-2).
@@ -85,6 +86,7 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Bas
         if $$$ISERR(sc) {
             $$$LOGERROR("Zone "_zone_" at "_pRequest.Hour_": "_$system.Status.GetErrorText(sc))
             set pResponse.Pending=1
+            set pResponse.NotEvaluated=1
             continue
         }
         if '$isobject(req) continue

@@ -556,6 +556,49 @@ Method TestDoneWithoutTheStopHourStaysIncomplete()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// Review WR-05, D-43 (5), the review's example: the Step of the first hot hour, the hour before the
+/// stop hour, fails once. The hour is sent again, the zone opens at the stop hour and only then the
+/// replay board turns complete.
+Method TestLostStepHourIsSentAgain()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set logId=..LastLogId()
+    set service=..Probe("")
+    quit:'$isobject(service)
+    set service.Cursor=..#STOPCURSOR-1
+    set service.ProcessClass="BasketRisk.TestSupport.StepErrorProbe"
+
+    do ..Cycle(service,"cycle 1, Step fails")
+    do $$$AssertEquals(service.Sent.Count(),1,"cycle 1: one send")
+    do $$$AssertEquals(service.Sent.GetAt(1),..#BEFORESTOP,"cycle 1 sends the hour before the stop hour")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR-1,"cycle 1: the cursor stays")
+    do $$$AssertEquals(service.LastHour,"","cycle 1: no hour is taken as sent")
+    do $$$AssertEquals(..Logged(logId,"send failed at "_..#BEFORESTOP),1,"cycle 1: the failed send is logged once")
+    do ..AssertBoard(0,"","cycle 1, a zone was not evaluated")
+
+    set service.ProcessClass="BasketRisk.TestSupport.RetryProcessProbe"
+    do ..Cycle(service,"cycle 2")
+    do $$$AssertEquals(service.Sent.GetAt(2),..#BEFORESTOP,"cycle 2 sends the same hour again")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR,"cycle 2: the cursor moves on")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.HoursCritical,1,"cycle 2: the hour is counted for the zone")
+    kill state
+    do ..AssertBoard(0,..#BEFORESTOP,"cycle 2, the replay goes on")
+
+    do ..Cycle(service,"cycle 3")
+    do $$$AssertEquals(service.Sent.GetAt(3),..#STOPHOUR,"cycle 3 sends the stop hour")
+    do $$$AssertEquals(service.ProcessSent.GetAt(1),..#OPEN,"cycle 3: the zone opens")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR+1,"cycle 3: the cursor moved past the stop hour")
+    do ..AssertBoard(0,..#STOPHOUR,"cycle 3, the replay is not declared complete")
+
+    do ..Cycle(service,"cycle 4")
+    do $$$AssertEquals(service.ReplayDone,1,"cycle 4: the replay is complete")
+    do ..AssertBoard(1,..#STOPHOUR,"cycle 4, the replay is complete")
+    do $$$AssertEquals(service.ProcessSent.Count(),1,"one request reached the Operation")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The stop hour as one sample of the replay, with no reset: dew point 7 is a critical hour for TESTZONE.
 ClassMethod StopSample() As BasketRisk.Humidity.Sample
 {
@@ -583,6 +626,7 @@ Method TestStepErrorAnswersPending()
     set sc=probe.OnRequest(..StopSample(),.response)
     do $$$AssertStatusOK(sc,"a failed zone does not fail the sample")
     do $$$AssertEquals(response.Pending,1,"the answer is pending")
+    do $$$AssertEquals(response.NotEvaluated,1,"the answer says a zone was not evaluated")
     do $$$AssertEquals(probe.Sent.Count(),0,"no request reached the Operation")
     do $$$AssertEquals(..Logged(logId,"Zone "_..#ZONE_" at "_..#STOPHOUR_": "),1,"the zone error is logged")
     do $$$AssertEquals(..Snapshot(),before,"no real zone state and no humidity issue changed")
@@ -604,6 +648,7 @@ Method TestMarkAppliedErrorAnswersPending()
     set sc=probe.OnRequest(sample,.response)
     do $$$AssertStatusOK(sc,"a failed save does not fail the sample")
     do $$$AssertEquals(response.Pending,1,"the answer is pending")
+    do $$$AssertEquals(response.NotEvaluated,0,"the zone was evaluated, only its action is not applied (D-31)")
     do $$$AssertEquals(probe.Sent.Count(),1,"one request reached the Operation")
     do $$$AssertEquals(probe.Sent.GetAt(1),..#OPEN,"the open of the stop hour")
     set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
