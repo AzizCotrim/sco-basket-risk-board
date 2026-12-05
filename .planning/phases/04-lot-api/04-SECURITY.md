@@ -101,6 +101,19 @@ created: "2026-12-03"
 | T-04-57 | Denial of Service | demo board during the rebuild | medium | mitigate | 04-NOTES.md APPROVED_REVIEW_RESTART=yes after the blocking checkpoint; VERIFIED-REVIEW-RESTART=1 with CHECK-HUMIDITY-OK and @@OTHER 0 | closed |
 | T-04-58 | Repudiation | README rule that promises more than the code does | medium | mitigate | 04-24 grep gates and VERIFIED-REVIEW-FIXES=1 in 04-NOTES.md; the human read of the README stays a phase check | closed |
 | T-04-59 | Repudiation | dispositions recorded without the work | medium | mitigate | VERIFIED-REVIEW-FIXES=1 recorded after the full suite, lot check and openapi check (04-24-SUMMARY) | closed |
+| T-04-60 | Tampering | live board complete flag after a clock set back | high | mitigate | TestLiveEarlierHourIsNotSent, TestLiveEarlierHourAfterACompleteBoard (04-25; the guard compares with the last sent hour since D-48) | closed |
+| T-04-61 | Repudiation | clock set back without a trace | medium | mitigate | Event Log warning at Service.cls guard; the WR-08 tests count the rows | closed |
+| T-04-62 | Denial of Service | Event Log volume while the clock stays behind | low | accept | accepted: AR-04-09 | closed |
+| T-04-63 | Tampering | owed board value across a Service start | medium | mitigate | TestStartDropsAnOwedBoardValue (04-25) | closed |
+| T-04-64 | Denial of Service | demo board during the rebuild | medium | mitigate | author checkpoint, VERIFIED-CLOCK-RESTART=1 in 04-NOTES.md | closed |
+| T-04-65 | Repudiation | README rule that promises more than the code does | medium | mitigate | 04-27 gates, VERIFIED-CLOCK-FIXES=1; the human read of the README stays a phase check | closed |
+| T-04-66 | Repudiation | dispositions recorded without the work | medium | mitigate | VERIFIED-CLOCK-FIXES=1 in 04-NOTES.md (04-27) | closed |
+| T-04-67 | Tampering | live board complete flag after a lost later send and a clock set back | high | mitigate | guard compares with LastSentLiveHour in Service.cls; TestLiveEarlierHourAfterALostSend (failed before the fix, passed after) | closed |
+| T-04-68 | Repudiation | clock set back after a lost send without a trace | medium | mitigate | warning "is before the last sent hour" in Service.cls; counted by the tests | closed |
+| T-04-69 | Denial of Service | Event Log volume while the clock stays behind the last hour sent | low | accept | accepted: AR-04-10 | closed |
+| T-04-70 | Denial of Service | demo board during the rebuild | medium | mitigate | author checkpoint APPROVED_WR10_RESTART=yes, CHECK-HUMIDITY-OK, VERIFIED-WR10-RESTART=1 in 04-NOTES.md | closed |
+| T-04-71 | Repudiation | README rule that names another hour than the warning, or promises more than the code does | medium | mitigate | README bullet names the last sent hour, VERIFIED-WR10-FIXES=1; the human read of the bullet stays a phase check | closed |
+| T-04-72 | Repudiation | disposition recorded without the work | medium | mitigate | VERIFIED-WR10-FIXES=1 and the WR-10 row of 04-REVIEW-DISPOSITION.md | closed |
 
 *Verification depth: ASVS level 1 (grep of the code and the recorded plan evidence); no auditor agent was needed because the register was written at plan time and no threat is open.*
 
@@ -118,6 +131,8 @@ created: "2026-12-03"
 | AR-04-06 | T-04-36 | Unchanged from AR-04-04: only the documented local dev default, overridable, never printed | plan disposition (accept) | 2026-12-03 |
 | AR-04-07 | T-04-47 | A failed weather fetch changes nothing, so the live board keeps its last saved value until the next sample sent; stated in the README and the openapi description | author decision D-44 | 2026-12-04 |
 | AR-04-08 | T-04-53 | A failed fetch or send is retried at the next adapter cycle while the clock hour differs; the source is called once per CallInterval during an outage, as before | plan disposition (accept), author D-46 (1) | 2026-12-04 |
+| AR-04-09 | T-04-62 | One warning per adapter cycle, as the review's fix writes it and like the per-cycle error of a failed fetch (Phase 2 D-20) or a failed board save (D-43 (6)); it stops once the clock passes the last answered hour or the host restarts | plan disposition (accept) | 2026-12-05 |
+| AR-04-10 | T-04-69 | One warning per adapter cycle, as D-47 already writes it; the window can be longer than under D-47 only by the hours between the last answered and the last sent hour, and it ends when the clock reaches the last hour sent or the host restarts | plan disposition (accept) | 2026-12-05 |
 
 ---
 
@@ -160,4 +175,12 @@ created: "2026-12-03"
 |---|---|
 | Threats found | 60 |
 | Closed | 60 |
+| Open | 0 |
+
+## Security Audit 2026-12-05
+
+| Metric | Count |
+|---|---|
+| Threats found | 73 |
+| Closed | 73 |
 | Open | 0 |
