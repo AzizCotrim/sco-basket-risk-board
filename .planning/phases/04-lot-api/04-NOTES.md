@@ -1057,3 +1057,94 @@ The running container is in replay mode, so the clock set back guard of D-48 (WR
 exercised on the running production; its evidence is the live cycle tests of 04-28.
 
 VERIFIED-WR10-RESTART=1
+
+## Sent hour fix verification (G-04-32)
+
+Date: 2026-12-05 (UTC). Run on the production restarted in 04-29, with the replay complete at
+2026-11-26T17:00. No host was restarted, enabled or disabled and no setting was changed. The README
+"A clock set back" bullet held the new text (committed as `eeb05c0`); `docs/openapi.json` is
+unchanged.
+
+Restart line of 04-29:
+
+```
+VERIFIED-WR10-RESTART=1
+```
+
+Full suite, `bash scripts/run_tests.sh` (exit 0, 16:34:53 to 16:35:16 UTC): 16 classes, 188 methods
+passed, no method failed.
+
+```
+    BasketRisk.Test.ImpactTest passed
+    BasketRisk.Test.IssueTest passed
+    BasketRisk.Test.LotApiTest passed
+    BasketRisk.Test.LotRuleTest passed
+    BasketRisk.Test.LotServiceTest passed
+    BasketRisk.Test.LotZoneTest passed
+    BasketRisk.Test.MissingReadingTest passed
+    BasketRisk.Test.PipelineTest passed
+    BasketRisk.Test.ProductionTest passed
+    BasketRisk.Test.ReplayRetryTest passed
+    BasketRisk.Test.RiskTest passed
+    BasketRisk.Test.RuleTest passed
+    BasketRisk.Test.ServiceTest passed
+    BasketRisk.Test.WeatherTest passed
+    BasketRisk.Test.ZoneDataTest passed
+    BasketRisk.Test.ZoneTest passed
+  BasketRisk/Test passed
+All PASSED
+```
+
+`bash scripts/check_lots.sh` (exit 0) and
+`python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` (exit 0):
+
+```
+CHECK-LOTS-OK cases=13
+OPENAPI-KEYS-OK cases=13
+```
+
+One sentence of the bullet was reworded between that run and commit `eeb05c0` (no code or test
+changed). The tracer gate ran the three commands a second time after the commit: `All PASSED` with 16
+classes and 188 methods (16:35:40 to 16:36:03 UTC), and both check lines again.
+
+Test lines of the clock set back tests, from the first full suite run above:
+
+```
+TestLiveEarlierHourAfterACompleteBoard passed
+TestLiveEarlierHourAfterALostSend passed
+TestLiveEarlierHourIsNotSent passed
+```
+
+Red lines of TestLiveEarlierHourAfterALostSend before the fix (commit `736f238`, Service unchanged),
+from 04-28-SUMMARY.md:
+
+```
+AssertEquals:the earlier hour is not polled (failed)
+AssertEquals:the earlier hour is not sent (failed)
+AssertEquals:the earlier hour is not counted (failed)
+AssertEquals:the last answered hour does not change (failed)
+AssertEquals:the last sent hour does not move back (failed)
+AssertEquals:the lost hour is not replaced by the earlier one (failed)
+AssertEquals:the clock set back: lastHour (failed)
+AssertEquals:one warning names the clock hour and the last sent hour (failed)
+AssertEquals:the lost hour is sent again (failed)
+AssertEquals:the fourth send is hour 4 (failed)
+AssertEquals:hour 4: the first new answered sample (failed)
+AssertEquals:hour 4, one new sample of two: complete (failed)
+AssertEquals:hour 5: five sends (failed)
+AssertEquals:hour 5: two new samples are counted (failed)
+AssertEquals:send 4 (failed)
+AssertEquals:send 5 (failed)
+AssertEquals:the clock warning is logged once (failed)
+TestLiveEarlierHourAfterALostSend failed
+```
+
+After the second suite run, read only: `@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`,
+`@@COMPLETE 1`, `@@OTHER 0`, no `@@DUP`, DOCK and RECEIVING critical and STORAGE alert, the board row
+complete 1 at `2026-11-26T17:00`, `CallInterval=2`, and the Process and the Service still in the jobs
+6959 and 6960 of the 04-29 restart.
+
+The running container is in replay mode, so the clock set back guard of D-48 (WR-10) was not
+exercised on the running production; its evidence is the live cycle tests of 04-28.
+
+VERIFIED-WR10-FIXES=1

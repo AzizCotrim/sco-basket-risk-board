@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-10
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The clock set back guard ignores an hour that was sent but not answered, so the board can still turn complete on samples that evaluate nothing"
   - id: IN-07
     severity: info
@@ -115,7 +115,7 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 15
+open: 14
 total: 28
 recorded: 2026-12-05T12:34:07.714Z
 ---
@@ -124,7 +124,7 @@ recorded: 2026-12-05T12:34:07.714Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-10 | warning | open | - |
+| WR-10 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 32, gap G-04-32, D-48, a change to D-47): the live clock set back guard compares with the last hour sent, answered or not; plans 04-28, 04-29, 04-30. The Event Log warning and the README bullet both name the last sent hour, as recommended with test 33 (planner reading in D-48) |
 | IN-07 | info | open | - |
 | IN-11 | info | open | - |
 | IN-14 | info | open | - |
