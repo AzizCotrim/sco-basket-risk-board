@@ -36,8 +36,8 @@ Parameter ISSUES = "BasketRisk-humidity-";
 /// The config name of the Service probe; no production item has it.
 Parameter PROBEHOST = "BasketRisk.TestSupport.Probe";
 
-/// Four consecutive recorded hours for the live cycles.
-Parameter LIVEHOURS = "2026-11-26T13:00,2026-11-26T14:00,2026-11-26T15:00,2026-11-26T16:00";
+/// Five consecutive recorded hours for the live cycles.
+Parameter LIVEHOURS = "2026-11-26T13:00,2026-11-26T14:00,2026-11-26T15:00,2026-11-26T16:00,2026-11-26T17:00";
 
 Method OnBeforeOneTest(testname As %String) As %Status
 {
@@ -354,6 +354,88 @@ Method TestLiveNotEvaluatedResetIsSentAgain()
     do ..LiveCycle(service,..LiveAt(2),"live hour 2")
     do $$$AssertEquals(service.SamplesSinceReset,2,"hour 2: two samples are counted")
     do ..AssertBoard(1,..LiveAt(2),"hour 2, complete")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// The first two cycles of a live test that passes over an hour: LiveAt(1) and LiveAt(2) are answered,
+/// which brings the count to ConsecutiveHours (2) and makes the board complete.
+Method TwoAnsweredHours(service As BasketRisk.TestSupport.RetryServiceProbe) [ Private ]
+{
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1")
+    do ..LiveCycle(service,..LiveAt(2),"live hour 2")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 2: two samples are counted")
+    do ..AssertBoard(1,..LiveAt(2),"hour 2, complete")
+}
+
+/// D-43 (9), the live hour finding of the plan check of 2026-12-04: a live hour whose send is lost is
+/// passed over when the clock moves on, so the count of answered samples restarts from zero and the
+/// board that was complete reads incomplete until ConsecutiveHours new answered samples. An answered
+/// retry of the same hour keeps its count.
+Method TestLiveLostHourRestartsTheCount()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","lost","lost","1","1"))
+    quit:'$isobject(service)
+    do ..TwoAnsweredHours(service)
+
+    set logId=..LastLogId()
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, lost")
+    do ..AssertBoard(0,..LiveAt(2),"after the lost hour 3")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 3: a lost send counts nothing")
+    do $$$AssertEquals(service.LastLiveHour,..LiveAt(2),"hour 3: a lost send keeps the last live hour")
+    do $$$AssertEquals(service.UnevaluatedLiveHour,..LiveAt(3),"hour 3 was not evaluated")
+    do $$$AssertEquals(..Logged(logId,"send failed at "_..LiveAt(3)),1,"hour 3: the failed send is logged once")
+
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4, lost")
+    do $$$AssertEquals(service.SamplesSinceReset,0,"hour 4: hour 3 is abandoned, the count restarts")
+    do ..AssertBoard(0,..LiveAt(2),"after the lost hour 4")
+    do $$$AssertEquals(service.UnevaluatedLiveHour,..LiveAt(4),"hour 4 was not evaluated")
+
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4 again")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 4: the first new answered sample")
+    do $$$AssertEquals(service.UnevaluatedLiveHour,"","hour 4: nothing is left unevaluated")
+    do ..AssertBoard(0,..LiveAt(4),"hour 4, one new sample of two")
+
+    do ..LiveCycle(service,..LiveAt(5),"live hour 5")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 5: two new samples are counted")
+    do ..AssertBoard(1,..LiveAt(5),"hour 5, complete again")
+
+    do $$$AssertEquals(service.Sent.Count(),6,"six sends")
+    for i=1:1:6 do $$$AssertEquals(service.Sent.GetAt(i),..LiveAt($piece("1,2,3,4,4,5",",",i)),"send "_i)
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// D-43 (9), the live hour finding of the plan check of 2026-12-04: a live hour answered with a zone
+/// not evaluated is passed over when the next hour is sent, so the count of answered samples restarts
+/// from zero and the board stays incomplete until ConsecutiveHours new answered samples.
+Method TestLiveNotEvaluatedHourRestartsTheCount()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","1","1","1"))
+    quit:'$isobject(service)
+    do ..TwoAnsweredHours(service)
+
+    set service.ProcessClass="BasketRisk.TestSupport.StepErrorProbe"
+    set logId=..LastLogId()
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, Step fails")
+    do ..AssertBoard(0,..LiveAt(2),"hour 3, a zone was not evaluated")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 3: the sample is not counted")
+    do $$$AssertEquals(service.UnevaluatedLiveHour,..LiveAt(3),"hour 3 was not evaluated")
+    do $$$AssertEquals(..Logged(logId,"send failed at "_..LiveAt(3)),1,"hour 3: the failed send is logged once")
+
+    set service.ProcessClass="BasketRisk.TestSupport.RetryProcessProbe"
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 4: hour 3 is abandoned, the count restarted")
+    do ..AssertBoard(0,..LiveAt(4),"hour 4, one new sample of two")
+
+    do ..LiveCycle(service,..LiveAt(5),"live hour 5")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 5: two new samples are counted")
+    do ..AssertBoard(1,..LiveAt(5),"hour 5, complete again")
+
+    do $$$AssertEquals(service.Sent.Count(),5,"five sends")
+    for i=1:1:5 do $$$AssertEquals(service.Sent.GetAt(i),..LiveAt(i),"send "_i)
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
