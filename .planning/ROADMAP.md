@@ -154,7 +154,7 @@ Plans:
   3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
   4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
   5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
-**Plans**: 30/30 plans executed (7 in 7 waves, plus 23 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23, 04-28 to 04-30 for G-04-32)
+**Plans**: 30/31 plans executed (7 in 7 waves, plus 24 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23, 04-28 to 04-30 for G-04-32, 04-31 for G-04-38)
 
 Plans:
 **Wave 1**
@@ -212,6 +212,9 @@ Plans:
 - [x] 04-28-PLAN.md — a live clock hour before the last hour sent, answered or not, is neither sent nor counted, with a warning naming the last sent hour; live test with a lost later send and a clock set back; WR-08 tests on the new term; Service header and LastSentLiveHour comment (gap wave 1)
 - [x] 04-29-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the sent hour fix or a recorded deferral (gap wave 2, checkpoint)
 - [x] 04-30-PLAN.md — full suite and lot checks; README "A clock set back" bullet on the last sent hour; evidence; WR-10 disposition (gap wave 3)
+
+**Gap closure G-04-38** *(review IN-19, author choice in UAT test 38: correct the one README sentence that compares the last sent hour with `lastHour`, with the review text; no code, setting or openapi change)*
+- [ ] 04-31-PLAN.md — README "A clock set back" bullet: the last sent hour can differ from `lastHour` (review text, one sentence); IN-19 disposition (gap wave 1)
 **Notes**:
   - Brief decision 7: `packable` counts only good stock; discounting open sales orders is optional (OPT-05, v2).
   - Natural test case from the brief: Candy Canes have 70 units against a minimum of 700, and the Peppermint Lovers Basket uses 2 per basket (cap of 35 on total stock; `packable` counts good stock only, so it can be lower).
