@@ -24,7 +24,8 @@ Include Ensemble
 ///
 /// In live mode the count of answered samples restarts from zero when a later hour is sent after an
 /// hour whose send failed or whose zone was not evaluated (D-43 (9)), and when the next sample sent
-/// skips one or more hours after the previous sample sent (D-44).
+/// skips one or more hours after the previous sample sent (D-44). Each restart writes one warning to
+/// the Event Log that names the hour about to be sent and the hour passed over (D-45, D-46 (4)).
 ///
 /// The cursor, the reset flag, Pending, the count of answered samples (SamplesSinceReset), the live
 /// hour that was not evaluated, the last live hour sent and the owed board value live in memory on
@@ -206,16 +207,24 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
     // live: an hour that is passed over restarts the count of answered samples, and the sample about
     // to be sent is the first new one
     if mode="live" {
+        set reason=""
         // a later hour abandons the one that was not evaluated (D-43 (9))
         if (..UnevaluatedLiveHour'="")&&(hour]..UnevaluatedLiveHour) {
+            set reason=..UnevaluatedLiveHour_" was not evaluated"
             set ..SamplesSinceReset=0,..UnevaluatedLiveHour=""
         }
         // one or more hours were skipped since the last sample sent (D-44)
         if (..LastSentLiveHour'="")&&(hour]..HourAfter(..LastSentLiveHour)) {
+            set reason=reason_$select(reason="":"",1:"; ")_"no sample was sent between "_..LastSentLiveHour_" and "_hour
             set ..SamplesSinceReset=0
         }
         // set before the send: a sample whose send fails is still the previous sample sent
         set ..LastSentLiveHour=hour
+        // one warning per restart, also when both rules act; written before the send, so a retry of
+        // the same hour writes none (D-45, D-46 (4))
+        if reason'="" {
+            $$$LOGWARNING("BasketRisk humidity live sample count restarts at "_hour_": "_reason)
+        }
     }
     set sc=..SendSample(hourly,index,asOf,mode,..NeedsReset,.hour,.pending,.needed)
     if $$$ISERR(sc) {
