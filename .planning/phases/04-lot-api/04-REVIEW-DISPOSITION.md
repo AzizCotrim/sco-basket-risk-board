@@ -3,10 +3,10 @@ phase: 04
 review: 04-REVIEW.md
 titles: json
 findings:
-  - id: WR-10
+  - id: WR-11
     severity: warning
-    disposition: fixed
-    title: "The clock set back guard ignores an hour that was sent but not answered, so the board can still turn complete on samples that evaluate nothing"
+    disposition: open
+    title: "Impossible-state guard: `LastSentLiveHour'=\"\"` in the clock set back guard"
   - id: IN-07
     severity: info
     disposition: open
@@ -18,15 +18,31 @@ findings:
   - id: IN-14
     severity: info
     disposition: open
-    title: "`OnProcessInput` has grown to about 120 lines with interleaved replay and live rules"
-  - id: IN-16
-    severity: info
-    disposition: open
-    title: "The OpenAPI description of `complete` does not mention a clock set back"
+    title: "`OnProcessInput` is about 125 lines with interleaved replay and live rules"
   - id: IN-17
     severity: info
     disposition: open
     title: "`LastLiveHour` and `LastHour` are documented as \"handed to the Process\" but are set only on an answered sample"
+  - id: IN-18
+    severity: info
+    disposition: open
+    title: "The Service header still states the poll rule without the new exception, and \"the last live hour\" is now ambiguous"
+  - id: IN-19
+    severity: info
+    disposition: open
+    title: "The README says the last sent hour is later than `lastHour` after a lost or not-evaluated answer, which is not always so"
+  - id: IN-20
+    severity: info
+    disposition: open
+    title: "No test sets the clock back before any answer or after a not-evaluated answer, and one test comment still describes the D-47 rule"
+  - id: WR-10
+    severity: warning
+    disposition: fixed
+    title: "The clock set back guard ignores an hour that was sent but not answered, so the board can still turn complete on samples that evaluate nothing"
+  - id: IN-16
+    severity: info
+    disposition: open
+    title: "The OpenAPI description of `complete` does not mention a clock set back"
   - id: WR-08
     severity: warning
     disposition: fixed
@@ -115,21 +131,25 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 14
-total: 28
-recorded: 2026-12-05T12:34:07.714Z
+open: 18
+total: 32
+recorded: 2026-12-05T16:41:25.294Z
 ---
 
 # Phase 04: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-10 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 32, gap G-04-32, D-48, a change to D-47): the live clock set back guard compares with the last hour sent, answered or not; plans 04-28, 04-29, 04-30. The Event Log warning and the README bullet both name the last sent hour, as recommended with test 33 (planner reading in D-48) |
+| WR-11 | warning | open | - |
 | IN-07 | info | open | - |
 | IN-11 | info | open | - |
 | IN-14 | info | open | - |
-| IN-16 | info | open | - |
 | IN-17 | info | open | - |
+| IN-18 | info | open | - |
+| IN-19 | info | open | - |
+| IN-20 | info | open | - |
+| WR-10 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 32, gap G-04-32, D-48, a change to D-47): the live clock set back guard compares with the last hour sent, answered or not; plans 04-28, 04-29, 04-30. The Event Log warning and the README bullet both name the last sent hour, as recommended with test 33 (planner reading in D-48) (not in the current review) |
+| IN-16 | info | open | - (not in the current review) |
 | WR-08 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 22, gap G-04-22, D-47): a live clock hour before the last answered one is neither sent nor counted; the Service writes a warning and saves the board incomplete; plans 04-25, 04-26, 04-27 (not in the current review) |
 | WR-09 | warning | fixed | Author decided on 2026-12-05 to remove it with the WR-08 fix (04-UAT.md test 22, gap G-04-22, D-47): the live poll gate keeps the two conditions that can differ; plan 04-25 (not in the current review) |
 | IN-01 | info | open | - (not in the current review) |
