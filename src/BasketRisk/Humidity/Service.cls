@@ -40,7 +40,8 @@ Include Ensemble
 /// the last count restart and nothing is pending (D-42). The cycle that declares the replay complete
 /// saves the board complete when the last evaluated hour is the stop hour (D-41 (1)). A value that
 /// could not be saved is saved again at the start of every cycle, and while saves keep failing the row
-/// keeps its last saved value (D-43 (6)).
+/// keeps its last saved value (D-43 (6)). A newer value that is not complete keeps an owed answered
+/// hour, so a failed send after a failed save does not lose the last evaluated hour (WR-06, D-45).
 Class BasketRisk.Humidity.Service Extends Ens.BusinessService
 {
 
@@ -293,7 +294,10 @@ Method BoardEvaluated(hour As %String, complete As %Boolean) As %Status
 /// Saves a board value of this host: hour "" saves it as not complete (BoardIncomplete), any other
 /// hour saves that hour and complete (BoardEvaluated). On an error the value is kept as owed, so that
 /// PayBoard saves it again, and a newer value replaces an older owed one; a success leaves nothing
-/// owed (D-43 (6)). Logs nothing and returns the status of the save.
+/// owed (D-43 (6)). A not-complete value (hour "") made while an evaluated hour is owed saves that
+/// owed hour with complete 0 instead, so a failed send does not discard the last answered hour
+/// (review WR-06, D-45, D-46 (6), D-41 (2), D-43 (6)). Logs nothing and returns the status of the
+/// save.
 Method SaveBoard(hour As %String, complete As %Boolean) As %Status
 {
     // an owed evaluated hour is not lost to a newer "not complete, keep the stored hour"

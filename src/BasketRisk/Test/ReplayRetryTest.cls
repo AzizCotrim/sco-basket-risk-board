@@ -1037,6 +1037,56 @@ Method TestOwedHourSurvivesALostLiveSend()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// Review WR-06, D-45, D-46 (6), under D-41 (1) and (2), the same sequence in replay: the hour before
+/// the stop hour is answered and cannot be saved, and the send of the stop hour is lost while saves
+/// still fail. The owed hour is kept and saved as not complete, and the replay still turns complete
+/// only in the cycle that declares it complete at the stop hour.
+Method TestOwedHourSurvivesALostReplaySend()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set earlier="2026-11-26T15:00"
+    set service=..Probe($listbuild("1","lost","1"))
+    quit:'$isobject(service)
+    set service.Cursor=..#STOPCURSOR-1
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#PROBEHOST,earlier,0),"an incomplete board")
+
+    set service.EvaluatedFails=1
+    do ..Cycle(service,"cycle 1, answered and the board cannot be saved")
+    do $$$AssertEquals(service.Sent.GetAt(1),..#BEFORESTOP,"cycle 1 sends the hour before the stop hour")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR,"cycle 1: the cursor moves on")
+    do $$$AssertEquals(service.BoardOwed,1,"cycle 1: the board value is owed")
+    do $$$AssertEquals(service.OwedHour,..#BEFORESTOP,"cycle 1: the answered hour is owed")
+    do $$$AssertEquals(service.OwedComplete,0,"cycle 1: the owed value is not complete")
+    do ..AssertBoard(0,earlier,"cycle 1, the row keeps its last saved value")
+
+    do ..Cycle(service,"cycle 2, lost while saves still fail")
+    do $$$AssertEquals(service.Sent.GetAt(2),..#STOPHOUR,"cycle 2 sends the stop hour")
+    do $$$AssertEquals(service.Cursor,..#STOPCURSOR,"cycle 2: the cursor stays")
+    do $$$AssertEquals(service.BoardOwed,1,"cycle 2: a board value is still owed")
+    do $$$AssertEquals(service.OwedHour,..#BEFORESTOP,"cycle 2: the owed hour is kept")
+    do $$$AssertEquals(service.OwedComplete,0,"cycle 2: the owed value stays not complete")
+    do ..AssertBoard(0,earlier,"cycle 2, the row keeps its last saved value")
+
+    set service.EvaluatedFails=0
+    set service.FetchFails=1
+    do ..Cycle(service,"cycle 3, the fetch fails")
+    do ..AssertBoard(0,..#BEFORESTOP,"cycle 3, the owed value is saved before the fetch")
+    do $$$AssertEquals(service.BoardOwed,0,"cycle 3: nothing is owed")
+    do $$$AssertEquals(service.Sent.Count(),2,"cycle 3: nothing is sent")
+
+    set service.FetchFails=0
+    do ..Cycle(service,"cycle 4")
+    do $$$AssertEquals(service.Sent.GetAt(3),..#STOPHOUR,"cycle 4 sends the stop hour again")
+    do $$$AssertEquals(service.ProcessSent.GetAt(1),..#OPEN,"cycle 4: the zone opens")
+    do ..AssertBoard(0,..#STOPHOUR,"cycle 4, the replay is not declared complete")
+
+    do ..Cycle(service,"cycle 5")
+    do $$$AssertEquals(service.ReplayDone,1,"cycle 5: the replay is complete")
+    do ..AssertBoard(1,..#STOPHOUR,"cycle 5, the replay is complete")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The stop hour as one sample of the replay, with no reset: dew point 7 is a critical hour for TESTZONE.
 ClassMethod StopSample() As BasketRisk.Humidity.Sample
 {
