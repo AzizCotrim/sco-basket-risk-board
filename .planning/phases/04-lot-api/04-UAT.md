@@ -3,7 +3,7 @@ status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T17:44:09.362Z
+updated: 2026-12-05T20:56:08.000Z
 ---
 
 ## Current Test
@@ -221,12 +221,20 @@ expected: Accept the verifier evidence, or ask for a wired enforcement check. Re
 result: pass
 note: "Presented in Portuguese (Brazil); Claude recommended accepting the verifier evidence."
 
+### 46. Decide review WR-13: the new sub-bullet 'A Service that is not running' ends with 'check lastHour to see how old it is', which does not tell a stopped Service from a running one in replay mode, the default
+expected: The author chooses: replace the sub-bullet with the review text ('A Service that is not running. A disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, complete: true included, until the next start. In live mode lastHour shows how old that value is. In replay lastHour is a replayed hour, and a finished replay shows the same value whether the Service runs or not, so check the host with BasketRisk.Setup.Production.Status() (the @@JOB and @@RUNNING lines).') or accept the current sentence; record the disposition. Recommendation: replace it. Judges run replay, the change is text only (no number, code or restart), the Service source supports each statement, and Status() was run by the verifier and prints both line types. Accepting can be defended because the first half of the current sentence is true and a finished replay board stays right with the host stopped
+result: [pending]
+
+### 47. Acknowledge the two test-tier prohibitions of plan 04-32: the README changes only by the WR-12 sub-bullet and the IN-21 sentence; no file under src, scripts, data, web or docs changes
+expected: Accept the verifier evidence, or ask for a wired enforcement check. Recommendation: accept. Run by the verifier: the exact-text gate against 5fc77ce prints README-ONLY-WR12-IN21, git diff 5fc77ce is empty for src, scripts, data, web and docs, docs/openapi.json keeps sha256 c5a3760e...847feb, data/lot-expected.json keeps sha256 fd868970...951d7b and src has no OnTearDown
+result: [pending]
+
 ## Summary
 
-total: 45
+total: 47
 passed: 34
 issues: 11
-pending: 0
+pending: 2
 skipped: 0
 blocked: 0
 
