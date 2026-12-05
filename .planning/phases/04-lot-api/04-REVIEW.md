@@ -1,68 +1,52 @@
 ---
 phase: 04-lot-api
-reviewed: 2026-12-05T20:49:22Z
+reviewed: 2026-12-05T21:27:45Z
 depth: standard
 files_reviewed: 1
 files_reviewed_list:
   - README.md
 findings:
   critical: 0
-  warning: 1
-  info: 1
-  total: 2
+  warning: 0
+  info: 3
+  total: 3
   necessity: 0
 status: issues_found
 ---
 
 # Phase 04: Code Review Report
 
-**Reviewed:** 2026-12-05T20:49:22Z
+**Reviewed:** 2026-12-05T21:27:45Z
 **Depth:** standard
 **Files Reviewed:** 1
 **Status:** issues_found
 
 ## Summary
 
-Since `a7478c0`, `README.md` changed in two places (plan 04-32): the new sub-bullet "A Service that is not running" (`README.md:172`) and the first sentences of the "Check" paragraph (`README.md:253`). The whole file was read. Both changes were compared with `Humidity.Service`, `Humidity.BoardState`, `Lot.Stock`, `Setup.Production`, `scripts/lot_oracle.py` and the git history.
+Since the previous review, `README.md` changed in one line (plan 04-33, commit `56f152c`): the sub-bullet "A Service that is not running" (`README.md:172`). The whole file was read again, and its statements about the Lot API, the humidity board, the settings and the checks were compared with `Humidity.Service`, `Humidity.BoardState`, `Lot.Stock`, `Lot.Next`, `Lot.Packable`, `API.Lots`, `Setup.WebApp`, `Setup.Production`, `Issue.Operation`, the scripts, the answer keys and the BOM CSV.
 
-**WR-12: closed.** The README now covers a pipeline that is not running. The statement that the board keeps its last saved value holds in the source: only the Service writes the board row (`Service.cls:294-303`), `src` has no `OnTearDown`, `Lot.Stock.Context` returns the saved row without looking at the host (`Stock.cls:37-40`), and the next start saves the board incomplete (`Service.cls:134`). The closing advice of the same sentence, "check `lastHour` to see how old it is", does not work in replay mode, which is the default. That is a separate new finding, WR-13.
+**WR-13: closed.** The new text matches the source:
 
-**IN-21: closed.** The history supports each part of the new text:
+- Only the Service writes the board row (`Service.cls:296`, `Service.cls:302`), so a Service that does not run leaves the last saved value.
+- In replay, a finished run returns at `Service.cls:152` in every cycle (an owed save apart, `Service.cls:149`), so `lastHour` is the same with or without a running Service.
+- `Production.Status()` prints the `@@JOB` lines, with `enabled=` and `jobs=` for each of the three hosts (`Production.cls:312-313`), and `@@RUNNING` (`Production.cls:318`). A disabled host or a stopped production is visible there.
+- In live mode `lastHour` is the UTC hour of the last evaluated sample (`Service.cls:155`, `Service.cls:268`). The text does not say that it is UTC, see IN-22.
 
-- `4f1677a` is the first commit of `data/lot-expected.json`, with 13 cases and no board field. It is an ancestor of the lot code; `ed418ac` and `4bd97de` are the commits that first add `src/BasketRisk/Lot` and `src/BasketRisk/API`.
-- `2d6ce3a` regenerated the file after both. The key at `HEAD` equals the `2d6ce3a` key, and equals the `4f1677a` key once `humidityBoard` is removed from the case bodies and `board` from the states. The expected lots and counts have not changed.
-- "The same script" is `scripts/lot_oracle.py`, which `e48ca17` had edited just before. That edit adds the board fields and the incomplete-board summary text and changes no lot or count rule.
-- `2d6ce3a` precedes `6eb2b74`. At `2d6ce3a` nothing under `src/BasketRisk/Lot` or `src/BasketRisk/API` mentions `humidityBoard`.
+The demo values in "Try it" (lot, skipped lots, packable summary, counts, board) match `data/lot-expected.json`. The peaks in "Humidity pipeline" match `data/humidity-expected.json`. "13 cases, 11 over REST" matches the key, and "PART016 is a component of all 8 baskets" matches `dataset/BOM.csv`.
 
-No blocker was found. Two findings follow: the new WR-13 and the carried IN-07. No necessity finding.
+No blocker and no warning was found. Three info items follow: the carried IN-07 and two new text items, IN-22 and IN-23. No necessity finding.
 
 Known and still present, not counted again here:
 
-- Phase 3 review WR-06, listed as deferred to "before packaging". The "Check" block (`README.md:104-109`) uses `--wait 1200` while "Start" leaves `CallInterval` at 30 s, and it clears `ReplayUntil` without restoring it, which leaves the board that "Try it" and `check_lots.sh` (`README.md:184`, `README.md:255`) do not expect.
-- Clean-clone gaps owned by Phase 6: `README.md:11` names only Docker and git although the scripts also call `python3` on the host, and the file does not say how to load the CrunchCo data.
+- Phase 3 review WR-06, listed as deferred to "before packaging". The "Check" block (`README.md:104-109`) uses `--wait 1200` while "Start" leaves `CallInterval` at 30 s, and it clears `ReplayUntil` without restoring it, which leaves a board that "Try it" and `check_lots.sh` (`README.md:184`, `README.md:255`) do not expect.
+- Clean-clone gaps owned by Phase 6: `README.md:11` names only Docker and git although the scripts also need `python3` on the host (and `scripts/compile.sh` and `scripts/setup_zones.sh` need `flock`), and the file does not say how to load the CrunchCo data. The opening that `CLAUDE.md` requires (tagline, TL;DR, "For judges: two minutes", criteria table, Bonus Table) is a Phase 6 success criterion.
 - `docs/openapi.json` does not mention a Service that is not running. The author chose no OpenAPI change for WR-12.
 
 Open ledger items about files outside this scope were not re-reviewed and stay in the ledger.
 
-Checks run: `git log`, ancestry and diff checks on the answer key, the oracle and the lot code; a read-only comparison of the three versions of the key; a search of `src` for `OnTearDown`. Nothing was run against IRIS, no test or check script was run, and no project file other than this report was changed.
+Checks run: `git diff` and `git log` from the diff base; a read-only comparison of the README values with the answer keys and the BOM CSV. Nothing was run against IRIS, no test or check script was run, and no project file other than this report was changed.
 
 ## Narrative Findings (AI reviewer)
-
-## Warnings
-
-### WR-13: In replay mode `lastHour` cannot show how old the board is, so the advice for a stopped Service does not work
-
-**File:** `README.md:172` (behaviour in `src/BasketRisk/Humidity/Service.cls:149-152`, `Service.cls:186-193`, `Service.cls:261-268`)
-
-**Issue:** The new sub-bullet applies to both modes and ends with "check `lastHour` to see how old it is". `lastHour` is the hour of the weather sample, not the time the row was saved. In replay, the default, it is a replayed hour. Once the replay is complete, `OnProcessInput` returns at `Service.cls:152` in every cycle; only an owed save can still be written (`Service.cls:149`). A healthy running Service and a Service disabled afterwards therefore both answer `complete: true` with `lastHour: "2026-11-26T17:00"`, indefinitely. That is the demo board of "Try it" (`README.md:208`, `README.md:220`).
-
-A reader who follows the advice learns nothing about whether the pipeline is running. Compared with `Today` (2026-12-11), the healthy demo board even looks two weeks old. The advice holds in live mode, where `lastHour` is the real UTC hour of the last evaluated sample. The sentence repeats the text proposed under WR-12, so the error comes from that proposal.
-
-**Fix:** The wording is the author's choice. A text-only correction that limits the advice to live mode and names an existing check for the host:
-
-```markdown
-  - **A Service that is not running.** A disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, `complete: true` included, until the next start. In live mode `lastHour` shows how old that value is. In replay `lastHour` is a replayed hour, and a finished replay shows the same value whether the Service runs or not, so check the host with `BasketRisk.Setup.Production.Status()` (the `@@JOB` and `@@RUNNING` lines).
-```
 
 ## Info
 
@@ -70,12 +54,28 @@ A reader who follows the advice learns nothing about whether the pipeline is run
 
 **File:** `README.md:164`, `src/BasketRisk/Humidity/Service.cls:8-9`, `Service.cls:209`
 
-**Issue:** Carried, still present. `README.md:164` says that today is the `Today` setting, which holds for the Lot API. In live mode the pipeline takes the business date of each sample from the real UTC hour (`Service.cls:209`), so the issues and the lot answers can use different dates. The README does not say so, and the Service comment says "Today stays the business date of every sample either way".
+**Issue:** Carried, still present. `README.md:164` says that today is the `Today` setting, which holds for the Lot API. In live mode the pipeline takes the business date of each sample from the real UTC hour (`Service.cls:209`), so the issues and the lot answers can use different dates. The README does not say so. The Service comment "Today stays the business date of every sample either way" sits in the replay paragraph, but it can be read as covering both modes.
 
-**Fix:** With the author's agreement, add to the "Today" rule: "In live mode the humidity pipeline dates each sample by the real UTC hour, so set `Today` to the current date for both to agree." Limit the Service comment sentence to replay.
+**Fix:** With the author's agreement, add to the "Today" rule: "In live mode the humidity pipeline dates each sample by the real UTC hour, so set `Today` to the current date for both to agree." Say "every replay sample" in the Service comment.
+
+### IN-22: The README does not say that `lastHour` is UTC, although it now tells the reader to judge the age of the board by it
+
+**File:** `README.md:167`, `README.md:172`
+
+**Issue:** `humidityBoard.lastHour` is printed without a zone suffix (`"2026-11-26T17:00"`, `README.md:207`), and neither its definition (`README.md:167`) nor the "A Service that is not running" sub-bullet says that it is UTC. In live mode it comes from `Weather.CurrentHourUtc()`. `docs/openapi.json` says UTC, and the README says UTC for `ReplayUntil` and for the poll hours, but not for this field. A reader who compares it with a local clock misjudges the age by the UTC offset. West of Greenwich, a stopped Service then looks more recent than it is.
+
+**Fix:** Text only, at `README.md:167`: "... and `lastHour`, the last hour the humidity pipeline evaluated (UTC, written without a zone suffix; `null` when it never ran)."
+
+### IN-23: The README suggests that `issueData` lists the affected orders of each basket, but it holds only their number
+
+**File:** `README.md:133` (behaviour in `src/BasketRisk/Issue/Operation.cls:181`, `Operation.cls:193-208`)
+
+**Issue:** The sentence says that `issueData` holds "each basket with its affected orders and each store with its order count and earliest requested date". Each basket row is `[id, orders]`, where `orders` is a number (`Pairs` pushes it with type `number`). No order id is stored in the issue. The full order list comes only from `BasketRisk.Humidity.Impact.Chain`.
+
+**Fix:** Text only: "each basket with its number of affected orders".
 
 ---
 
-_Reviewed: 2026-12-05T20:49:22Z_
+_Reviewed: 2026-12-05T21:27:45Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
