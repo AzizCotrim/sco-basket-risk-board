@@ -107,12 +107,7 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
     } else {
         if (..LastLiveCall'="")&&((..Now()-..LastLiveCall)<..LivePollSeconds) quit $$$OK
     }
-    set sc=##class(BasketRisk.Humidity.Weather).Coordinates(.lat,.lon)
-    if $$$ISERR(sc) {
-        $$$LOGERROR("BasketRisk weather: "_$system.Status.GetErrorText(sc))
-        quit $$$OK
-    }
-    set sc=##class(BasketRisk.Humidity.Weather).Fetch(##class(BasketRisk.Humidity.Weather).BaseUrl(),lat,lon,..SSLConfig,.hourly)
+    set sc=..FetchWeather(.hourly)
     if $$$ISERR(sc) {
         $$$LOGERROR("BasketRisk weather: "_$system.Status.GetErrorText(sc))
         quit $$$OK
@@ -202,6 +197,15 @@ Method WeatherMode() As %String
 Method LiveHour() As %String
 {
     quit ##class(BasketRisk.Humidity.Weather).CurrentHourUtc()
+}
+
+/// The hourly weather of the warehouse: its coordinates, then the fetch from the weather source.
+/// Returns the first error status and logs nothing. A seam for the live cycle tests (G-04-10).
+Method FetchWeather(Output hourly As %DynamicObject) As %Status
+{
+    set sc=##class(BasketRisk.Humidity.Weather).Coordinates(.lat,.lon)
+    if $$$ISERR(sc) quit sc
+    quit ##class(BasketRisk.Humidity.Weather).Fetch(##class(BasketRisk.Humidity.Weather).BaseUrl(),lat,lon,..SSLConfig,.hourly)
 }
 
 /// Saves the board of this host as not complete; the last evaluated hour is kept (D-38).

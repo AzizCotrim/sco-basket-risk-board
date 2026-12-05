@@ -210,6 +210,118 @@ Method TestLiveFirstSampleAfterStart()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// D-42, D-43 (1) and (4), G-04-10: a refused open counts but keeps the live board incomplete; a lost
+/// send marks it incomplete and changes neither the count nor the last hour.
+Method TestLivePendingAndLostSend()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","0","lost","1"))
+    quit:'$isobject(service)
+
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1")
+    do ..LiveCycle(service,..LiveAt(2),"live hour 2")
+    do $$$AssertEquals(service.Pending,1,"hour 2: the refused open is pending")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 2: the pending sample counts")
+    do ..AssertBoard(0,..LiveAt(2),"hour 2, an action is pending")
+
+    set logId=..LastLogId()
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, lost")
+    do ..AssertBoard(0,..LiveAt(2),"after the lost send")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"a lost send counts nothing")
+    do $$$AssertEquals(service.LastLiveHour,..LiveAt(2),"a lost send keeps the last live hour")
+    do $$$AssertEquals(..Logged(logId,"send failed at "_..LiveAt(3)),1,"the failed send is logged once")
+
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, again")
+    do $$$AssertEquals(service.Pending,0,"hour 3: the open is applied")
+    do $$$AssertEquals(service.SamplesSinceReset,3,"hour 3: three samples are counted")
+    do ..AssertBoard(1,..LiveAt(3),"hour 3, complete")
+
+    do $$$AssertEquals(service.Sent.Count(),4,"four sends")
+    for i=1:1:4 do $$$AssertEquals(service.Sent.GetAt(i),..LiveAt($piece("1,2,3,3",",",i)),"send "_i)
+    do $$$AssertEquals(service.ProcessSent.Count(),3,"three requests reached the Operation")
+    do $$$AssertEquals(service.ProcessSent.GetAt(1),"reset  ","the reset")
+    do $$$AssertEquals(service.ProcessSent.GetAt(2),"open "_..LiveAt(2)_" critical","the refused open")
+    do $$$AssertEquals(service.ProcessSent.GetAt(3),"open "_..LiveAt(3)_" critical","the open of the next hour")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// D-43 (1), G-04-10: a live poll that finds the same hour again sends and counts nothing.
+Method TestLiveRepeatedHourCountsOnce()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1"))
+    quit:'$isobject(service)
+
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1")
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1 again")
+    do $$$AssertEquals(service.Sent.Count(),1,"the same hour is not sent again")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"the same hour counts once")
+    do ..AssertBoard(0,..LiveAt(1),"hour 1 polled twice")
+
+    do ..LiveCycle(service,..LiveAt(2),"live hour 2")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 2: two samples are counted")
+    do ..AssertBoard(1,..LiveAt(2),"hour 2, complete")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// D-43 (4), G-04-10: a failed weather fetch sends nothing and changes neither the count nor the board.
+Method TestLiveFailedFetchChangesNothing()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","1"))
+    quit:'$isobject(service)
+
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1")
+    do ..LiveCycle(service,..LiveAt(2),"live hour 2")
+    do ..AssertBoard(1,..LiveAt(2),"hour 2, complete")
+
+    set service.FetchFails=1
+    set logId=..LastLogId()
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, the fetch fails")
+    do $$$AssertEquals(service.Sent.Count(),2,"nothing is sent")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"a failed fetch counts nothing")
+    do ..AssertBoard(1,..LiveAt(2),"after the failed fetch")
+    do $$$AssertEquals(..Logged(logId,"probe: the weather fetch fails"),1,"the failed fetch is logged once")
+
+    set service.FetchFails=0
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, the fetch works")
+    do $$$AssertEquals(service.SamplesSinceReset,3,"hour 3: three samples are counted")
+    do ..AssertBoard(1,..LiveAt(3),"hour 3, complete")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// D-42, D-43 (1), G-04-10: a restart of the Service starts the count again, and the sample carrying
+/// Reset is the first one counted.
+Method TestLiveRestartStartsTheCountAgain()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","1","1"))
+    quit:'$isobject(service)
+
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1")
+    do ..LiveCycle(service,..LiveAt(2),"live hour 2")
+    do ..AssertBoard(1,..LiveAt(2),"hour 2, complete")
+
+    do $$$AssertStatusOK(service.OnInit(),"OnInit ends normally")
+    do ..AssertBoard(0,..LiveAt(2),"after the restart")
+    do $$$AssertEquals(service.NeedsReset,1,"after the restart the reset is pending")
+    do $$$AssertEquals(service.SamplesSinceReset,0,"after the restart nothing is counted")
+
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3")
+    do $$$AssertEquals(service.SentReset.GetAt(3),1,"hour 3: the sample carries the reset")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 3: the reset sample counts as one")
+    do ..AssertBoard(0,..LiveAt(3),"hour 3, the count started again")
+
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 4: two samples are counted")
+    do ..AssertBoard(1,..LiveAt(4),"hour 4, complete")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The open at the stop hour is refused once: the next cycle sends the same hour again, it is applied,
 /// and only the cycle after that declares the replay complete.
 Method TestLastHourFailureIsRetried()

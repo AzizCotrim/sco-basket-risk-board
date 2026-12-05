@@ -4,7 +4,7 @@
 /// same process, which evaluates TESTZONE only and never calls the real Operation. It lives outside
 /// BasketRisk.Test because every class there is run as a test case. A second seam, BoardFails, makes
 /// saving the board as incomplete fail (D-41). The live seams, ForcedMode and ForcedHour, let a test
-/// run a live cycle on the recorded weather (G-04-10).
+/// run a live cycle on the recorded weather (G-04-10). FetchFails makes the weather fetch fail.
 Class BasketRisk.TestSupport.RetryServiceProbe Extends BasketRisk.Humidity.Service
 {
 
@@ -32,6 +32,9 @@ Property ForcedMode As %String;
 
 /// The hour of the next live cycle; "" keeps the real one.
 Property ForcedHour As %String;
+
+/// 1 makes the weather fetch fail.
+Property FetchFails As %Boolean [ InitialExpression = 0 ];
 
 Method SendRequestSync(pTargetDispatchName As %String, pRequest As %Library.Persistent, ByRef pResponse As %Library.Persistent, pTimeout As %Numeric = -1, pDescription As %String = "", ByRef pSendSyncHandling As %String) As %Status
 {
@@ -72,6 +75,12 @@ Method LiveHour() As %String
 {
     if ..ForcedHour'="" quit ..ForcedHour
     quit ##super()
+}
+
+Method FetchWeather(Output hourly As %DynamicObject) As %Status
+{
+    if ..FetchFails quit $$$ERROR($$$GeneralError,"probe: the weather fetch fails")
+    quit ##super(.hourly)
 }
 
 }

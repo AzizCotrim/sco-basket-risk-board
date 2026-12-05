@@ -51,14 +51,22 @@ Method TestSyncTimeoutIsFinite()
     do $$$AssertTrue(process>0,"the Process timeout is above 0, so it is a real limit")
 }
 
-/// D-38: right after an answered sample the board is complete only in live mode with nothing pending;
-/// a replay turns complete when it is declared complete.
+/// D-42: right after an answered sample the board is complete only in live mode with nothing pending
+/// and at least the needed number of answered samples since the reset; a replay never turns complete
+/// after a sample.
 Method TestCompleteAfter()
 {
-    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("replay",0),0,"replay, nothing pending")
-    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("replay",1),0,"replay, an action pending")
-    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",0),1,"live, nothing pending")
-    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",1),0,"live, an action pending")
+    // pending, evaluated and needed of each argument set; every one is 0 in replay
+    for args="0,1,2","0,2,2","0,3,2","1,2,2","0,2,","0,2,0" {
+        set done=##class(BasketRisk.Humidity.Service).CompleteAfter("replay",$piece(args,",",1),$piece(args,",",2),$piece(args,",",3))
+        do $$$AssertEquals(done,0,"replay, pending,evaluated,needed "_args)
+    }
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",0,1,2),0,"live, one sample of two (CR-01)")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",0,2,2),1,"live, two samples of two")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",0,3,2),1,"live, three samples of two")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",1,2,2),0,"live, an action pending")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",0,2,""),0,"live, an answer without a needed number")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Service).CompleteAfter("live",0,2,0),0,"live, a needed number of 0")
 }
 
 /// ReplayUntil is a Basic host setting of type String (D-25). The default hour belongs to the author
