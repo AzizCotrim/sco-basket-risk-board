@@ -95,6 +95,8 @@ bash scripts/weather_up.sh                                                      
 
 Both commands recreate the `sco` container while SCO data persists, and the Service restarts with the new source. The Service logs `mode=replay host=weather-mock` or `mode=live host=api.open-meteo.com` at start.
 
+In live mode the Service polls at its first cycle in every new UTC hour. `LivePollSeconds` only spaces repeated polls of an hour that was already evaluated. A failed weather fetch or send is retried at the next cycle.
+
 ### Check
 
 ```bash
@@ -137,6 +139,8 @@ bash scripts/setup_zones.sh   # zone data, sensor readings and lot links
 
 `setup_zones.sh` generates the sensor readings, creates the three custom objects (`BasketRiskZone`, `BasketRiskSensorReading`, `BasketRiskLotZone`) if they are missing and reloads only these BasketRisk tables, so it can be rerun. It ends with `SETUP-ZONES-OK zones=4 readings=2112 lotzones=120`.
 
+**One link row per lot.** Each lot needs exactly one zone link row. The Lot API refuses a lot with stock that has more than one: it answers 500 and writes the detail to the application error log. The humidity pipeline does not refuse it, which is a known limitation: the humidity issue of a zone counts such a soft lot once per link row, and a lot linked to two zones appears in the issues of both zones. Rerunning `setup_zones.sh` rebuilds one row per lot.
+
 **Synthetic data.** The zones, the item placement and the hourly zone sensor readings are synthetic data made for this project.
 
 ## Lot API
@@ -160,9 +164,9 @@ It prints `@@WEBAPP-OK /api/SC/basketrisk/v1` and can be rerun. The base URL is 
 - **Held.** A lot of a soft item (PART001, PART003, PART004, PART005, PART006) is held when its zone has a humidity issue that is not closed, at any level. Other items in the same zone are not held. Closing the zone's issue in the Workbench releases its lots, because the API reads the issue status on every request. The pipeline writes an issue only when the zone changes level, so after a manual close the lots stay good until the next level change, even if the zone is still humid.
 - **Humidity board.** Both answers carry `humidityBoard` with `complete` and `lastHour`, the last hour the humidity pipeline evaluated (`null` when it never ran).
   - **Replay.** The board is complete only when the replay reached its stop hour with no action pending.
-  - **Live.** The board is complete only once at least `ConsecutiveHours` samples (default 2) were evaluated since the humidity Service started and the last one left nothing pending. So after every live start it stays incomplete for about `ConsecutiveHours` - 1 live polls of `LivePollSeconds` each (one hour with the defaults 2 and 3600 s). A poll that finds the same hour again does not count.
+  - **Live.** The board is complete only once at least `ConsecutiveHours` samples (default 2) were evaluated since the humidity Service started and the last one left nothing pending. So after every live start it stays incomplete until `ConsecutiveHours` - 1 more UTC hours have begun and been polled: with the default 2, until the first poll of the next UTC hour. A poll that finds the same hour again does not count.
   - **A sample that fails.** A failed send, or a sample in which a zone could not be evaluated, keeps the board incomplete. In replay this lasts at least until that hour is evaluated again, because the replay does not move past it. In live mode, once the clock has moved on to a later hour, the count starts again, so the board is complete again only after `ConsecutiveHours` new evaluated samples.
-  - **A live hour with no sample.** An hour in which no sample was sent (every weather fetch of the hour failed, or no poll landed in it) also starts the count again at the next sample sent. While weather fetches keep failing the board keeps its last saved value, so a weather outage alone does not turn `complete` to `false`; `lastHour` shows how old that value is.
+  - **A live hour with no sample.** An hour in which no sample was sent (every weather fetch of the hour failed, or the Service ran no cycle in it) also starts the count again at the next sample sent. While weather fetches keep failing the board keeps its last saved value, so a weather outage alone does not turn `complete` to `false`; `lastHour` shows how old that value is. Each time the count starts again in live mode, after a failed or skipped hour, the Service writes one warning to the Event Log that names the hour sent and the hour passed over.
   - **Two reads.** Each answer reads the board before and after the humidity issues. It says `complete: false` when the board changed in between, so ask again.
   - **After a live start.** A zone that was humid before is held again only once it has been humid for `ConsecutiveHours` hours in a row after the start; until then its soft lots can read as good even with `complete: true`, and a zone that flickers around the threshold can stay that way for as long as it flickers.
   - **Rebuild window.** Every start of the humidity Service (a host or container restart, or a change of `Today` or `ReplayUntil`, which restarts the replay) removes the humidity issues with its first sample, and the following samples rebuild them hour by hour. Until the board is complete, a zone not evaluated again holds nothing, so its soft lots read as good and `packable` can be too high. During that window `complete` is `false` and the packable `summary` ends with `(humidity board incomplete: check again before shipping)`; right after a start, `lastHour` still shows the hour saved by the previous run, until the first sample of the new run is answered. In replay, rebuilding up to the default `ReplayUntil` took about 5.5 minutes at a `CallInterval` of 2 s (measured on two restarts) and takes about 81 minutes at the default 30 s (162 cycles of about 30 s).
