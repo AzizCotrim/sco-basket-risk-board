@@ -3,7 +3,7 @@ status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T21:13:16.183Z
+updated: 2026-12-05T21:33:06Z
 ---
 
 ## Current Test
@@ -233,12 +233,16 @@ expected: Accept the verifier evidence, or ask for a wired enforcement check. Re
 result: pass
 note: "Presented in Portuguese (Brazil) with options A (accept) and B (ask for a wired check); Claude recommended A. Author replied: A."
 
+### 48. Acknowledge the two test-tier prohibitions of plan 04-33: the README changes only by the WR-13 sub-bullet line; no file under src, scripts, data, web or docs changes and nothing is run against IRIS
+expected: Accept the verifier evidence, or ask for a wired enforcement check. Recommendation: accept. Run by the verifier: the exact-text gate against 3934396 prints README-ONLY-WR13, git diff 3934396 HEAD is empty for src, scripts, data, web and docs, docs/openapi.json keeps sha256 c5a3760e...847feb, no class was compiled after 17:07:45 UTC and the humidity Service start is still the one of 16:26:12 UTC (the plan ran at about 21:22 UTC). Timestamps cannot show that no read-only command ran during the plan
+result: [pending]
+
 ## Summary
 
-total: 47
+total: 48
 passed: 35
 issues: 12
-pending: 0
+pending: 1
 skipped: 0
 blocked: 0
 
