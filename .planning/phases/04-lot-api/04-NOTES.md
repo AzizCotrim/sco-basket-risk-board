@@ -296,3 +296,134 @@ The README commands of "Lot API" (Try it and Check) were run from the README tex
 pasted by script, and a second run printed exactly the outputs shown there.
 
 VERIFIED-HUMIDITY-BOARD=1
+
+## Author decision: restart for the board rule (G-04-9)
+
+Date: 2026-12-04 (local; 2026-12-05 UTC).
+
+Question (04-17 Task 1), asked by the orchestrator in Portuguese with an interactive question. The
+executor received it from the orchestrator as this summary, not as the verbatim text: may the three
+BasketRisk hosts be restarted now (Enable 0, then Enable 1) so that production runs the 04-14, 04-15
+and 04-19 code; only `BasketRisk-humidity-` issues are deleted and rebuilt in about 5.5 min; the
+board is partial and the lot answers say `complete: false` meanwhile; CallInterval stays 2; no
+container is recreated and no SCO host is touched. The other option was "Agora não".
+
+Reply (the selected label, verbatim):
+
+> Reiniciar agora (Recommended)
+
+In the terms of the plan this is "restart" / "approved":
+
+APPROVED_RULE_RESTART=yes
+
+Jobs of the Service and the Process before the restart, read by the job line (`Ens.Job` query
+`Enumerate`) at 2026-12-05T01:21:18Z, after the 04-19 compile (2026-12-05T01:10:46Z) and before any
+production change:
+
+PRE-RESTART-JOB BasketRisk.Humidity.Process 1055
+PRE-RESTART-JOB BasketRisk.Humidity.Service 1056
+
+## Restart verification for the board rule (G-04-9)
+
+Date: 2026-12-04 (local; the times below are UTC, 2026-12-05). Restart at 01:21:32 UTC; replay
+complete at 01:27:00 UTC (Event Log of the Service).
+
+Precondition (04-19 complete), checked read-only before the restart, as in 04-11; `compile.sh` and
+`run_tests.sh` were not run again, because a precondition check must not write to the instance:
+
+- `44e5c06`, `9c71753`, `c18eaad`, `c34e36f` and `ba618b7` are in HEAD; `src/`, `scripts/` and
+  `data/` are unchanged since `ba618b7`. 04-19-SUMMARY.md records `@@COMPILE-ERRORS=0`, finished at
+  2026-12-05T01:10:46Z, and `All PASSED` for ReplayRetryTest, ServiceTest, MissingReadingTest and
+  PipelineTest (42 methods).
+- The text of the 12 `BasketRisk.Humidity` classes held by IRIS equals `src/` apart from blank
+  lines, trailing spaces and the generated storage blocks (BoardState, Process, Sample,
+  SampleResponse, ZoneState). `%Dictionary.CompiledClass.TimeChanged` of Service, Process and
+  SampleResponse reads `67909,4246.05` (2026-12-05 01:10:46).
+
+Health gate, read at 01:21:07 UTC: container `sco-ce-setup-sco-1` healthy,
+`sco-ce-setup-weather-mock-1` running, `@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`,
+`@@COMPLETE 1`.
+
+N0 (`@@OTHER` before the restart): 0.
+
+Before the restart the board row read `1 2026-11-26T17:00` and the newest Service source line was of
+2026-12-04 23:22:41.112, earlier than the 04-19 compile.
+
+Restart: `Enable(0)`, `Enable(1)`, `Status()` in one session, once. No `@@ENABLE-ERROR`, no
+`@@APPLY-ERROR`.
+
+```
+@@APPLY-OK
+@@APPLY-OK
+@@ITEMS 10
+@@ITEM BasketRisk.Issue.Operation class=BasketRisk.Issue.Operation enabled=1 pool=1
+@@SETTING BasketRisk.Issue.Operation Host OrderWindowDays=7
+@@SETTING BasketRisk.Issue.Operation Host ExpiryWindowDays=21
+@@JOB BasketRisk.Issue.Operation enabled=1 jobs=1 status=dequeuing detail=BasketRisk.Issue.Operation state=Alive
+@@ITEM BasketRisk.Humidity.Process class=BasketRisk.Humidity.Process enabled=1 pool=1
+@@SETTING BasketRisk.Humidity.Process Host AlertThreshold=50
+@@SETTING BasketRisk.Humidity.Process Host CriticalThreshold=60
+@@SETTING BasketRisk.Humidity.Process Host ConsecutiveHours=2
+@@SETTING BasketRisk.Humidity.Process Host HoursToClose=2
+@@SETTING BasketRisk.Humidity.Process Host TargetConfigName=BasketRisk.Issue.Operation
+@@JOB BasketRisk.Humidity.Process enabled=1 jobs=1 status=running detail=_SyncCall:12344 state=Alive
+@@ITEM BasketRisk.Humidity.Service class=BasketRisk.Humidity.Service enabled=1 pool=1
+@@SETTING BasketRisk.Humidity.Service Host Today=2026-12-11
+@@SETTING BasketRisk.Humidity.Service Host LivePollSeconds=3600
+@@SETTING BasketRisk.Humidity.Service Host SSLConfig=BasketRisk.OpenMeteo
+@@SETTING BasketRisk.Humidity.Service Host TargetConfigName=BasketRisk.Humidity.Process
+@@SETTING BasketRisk.Humidity.Service Adapter CallInterval=2
+@@SETTING BasketRisk.Humidity.Service Host ReplayUntil=2026-11-26T17:00
+@@JOB BasketRisk.Humidity.Service enabled=1 jobs=1 status=dequeuing detail=_SyncCall:12345 state=Alive
+@@JOBS-MISSING 0
+@@RUNNING 1
+@@NEEDSUPDATE 0
+@@SSL 1
+```
+
+During the rebuild, read at 01:24:43 UTC, the board row was incomplete: `@@BOARDROW 0 2026-11-23T22:00`.
+
+Board check, `bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --wait 900 --other 0`
+(exit 0):
+
+```
+@@SOURCE BasketRisk weather source: mode=replay host=weather-mock today=2026-12-11 until=2026-11-26T17:00
+CHECK-HUMIDITY-OK today=2026-12-11 until=2026-11-26T17:00 transitions=19 issues=3 impact=3
+```
+
+Jobs before (read at 01:21:18 UTC) and after (read at 01:27:15 UTC) the restart. The job gate of the
+plan printed `2`: both hosts run in a job other than the one recorded before the restart.
+
+```
+PRE-RESTART-JOB BasketRisk.Humidity.Process 1055
+PRE-RESTART-JOB BasketRisk.Humidity.Service 1056
+@@HOSTJOB BasketRisk.Humidity.Process 12344
+@@HOSTJOB BasketRisk.Humidity.Service 12345
+```
+
+Board row of `BasketRisk.Humidity.Service`, read by bound SQL on `BasketRisk_Humidity.BoardState`
+(Complete, LastHour):
+
+```
+@@BOARDROW 1 2026-11-26T17:00
+```
+
+CallInterval after the check, from `Status()` (`@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`):
+
+```
+@@SETTING BasketRisk.Humidity.Service Adapter CallInterval=2
+```
+
+Newest "BasketRisk weather source:" line of `BasketRisk.Humidity.Service`, bound SQL on
+`Ens_Util.Log`: logged 2026-12-05 01:21:33.254, after the 04-19 compile (2026-12-05 01:10:46).
+
+```
+BasketRisk weather source: mode=replay host=weather-mock today=2026-12-11 until=2026-11-26T17:00
+```
+
+Report after the check (`@@COMPLETE 1`, `@@OTHER 0`, no `@@DUP`; no PICKING issue): DOCK and
+RECEIVING open critical, STORAGE open alert, the same three issue lines as in "Restart
+verification". Event Log of the BasketRisk hosts since 01:21:30 UTC: 5 information entries, no error,
+warning or alert.
+
+VERIFIED-RULE-RESTART=1
