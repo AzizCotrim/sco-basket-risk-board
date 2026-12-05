@@ -3,18 +3,14 @@ phase: 04
 review: 04-REVIEW.md
 titles: json
 findings:
-  - id: WR-02
+  - id: WR-08
     severity: warning
-    disposition: fixed
-    title: "A second zone link row for a lot silently double counts its stock"
-  - id: WR-06
+    disposition: open
+    title: "A clock set back across an hour boundary makes the live Service send and count an earlier hour"
+  - id: WR-09
     severity: warning
-    disposition: fixed
-    title: "A failed send discards an owed evaluated save, so `lastHour` loses the last answered sample"
-  - id: WR-07
-    severity: warning
-    disposition: fixed
-    title: "The live poll is timed from the end of the previous send, so with the defaults whole hours are bound to be skipped"
+    disposition: open
+    title: "Impossible-state guard: `LastLiveCall'=\"\"` in the live poll gate"
   - id: IN-01
     severity: info
     disposition: open
@@ -27,10 +23,6 @@ findings:
     severity: info
     disposition: open
     title: "No test shows that the `issueData` level takes precedence over the severity"
-  - id: IN-04
-    severity: info
-    disposition: open
-    title: "Not every error body is `{error, message}`"
   - id: IN-07
     severity: info
     disposition: open
@@ -43,14 +35,38 @@ findings:
     severity: info
     disposition: open
     title: "A live sample that skips an hour restarts the count in memory only, so the board can read complete while it is in flight"
-  - id: IN-12
-    severity: info
-    disposition: open
-    title: "The Service header still says a live hour is never sent twice and polls are at most one per interval"
   - id: IN-13
     severity: info
     disposition: open
     title: "No test fails if the REST methods stop passing the board source"
+  - id: IN-14
+    severity: info
+    disposition: open
+    title: "`OnProcessInput` has grown to about 120 lines with interleaved replay and live rules"
+  - id: IN-15
+    severity: info
+    disposition: open
+    title: "The documented causes of a skipped live hour leave out a weather answer without the current hour"
+  - id: WR-02
+    severity: warning
+    disposition: fixed
+    title: "A second zone link row for a lot silently double counts its stock"
+  - id: WR-06
+    severity: warning
+    disposition: fixed
+    title: "A failed send discards an owed evaluated save, so `lastHour` loses the last answered sample"
+  - id: WR-07
+    severity: warning
+    disposition: fixed
+    title: "The live poll is timed from the end of the previous send, so with the defaults whole hours are bound to be skipped"
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "Not every error body is `{error, message}`"
+  - id: IN-12
+    severity: info
+    disposition: open
+    title: "The Service header still says a live hour is never sent twice and polls are at most one per interval"
   - id: CR-01
     severity: critical
     disposition: fixed
@@ -87,27 +103,31 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 11
-total: 21
-recorded: 2026-12-05T01:40:51.527Z
+open: 15
+total: 25
+recorded: 2026-12-05T11:30:45.130Z
 ---
 
 # Phase 04: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-02 | warning | fixed | Author decided on 2026-12-04 to fix in the Lot API only (04-UAT.md test 17, gap G-04-17, D-45, D-46 (5)): a lot with more than one zone link row is refused with an error; the humidity pipeline is unchanged and its double count is a known limitation; plan 04-20 |
-| WR-06 | warning | fixed | Author decided on 2026-12-04 to fix as the review proposes (04-UAT.md test 17, gap G-04-17, D-45, D-46 (6)): an owed answered hour is carried into a newer not-complete save; plan 04-22 |
-| WR-07 | warning | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 17, gap G-04-17, D-45, D-46 (1) to (4)): a new live clock hour is polled at once, LivePollSeconds only spaces repeated polls of the same hour, one Event Log warning per live count restart; LivePollSeconds above 3600 not decided; plans 04-21, 04-23, 04-24 |
+| WR-08 | warning | open | - |
+| WR-09 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
-| IN-04 | info | open | - |
 | IN-07 | info | open | - |
 | IN-10 | info | open | - |
 | IN-11 | info | open | - |
-| IN-12 | info | open | - (plan 04-21 reworded the quoted header sentence for WR-07; the disposition stays the author's) |
 | IN-13 | info | open | - |
+| IN-14 | info | open | - |
+| IN-15 | info | open | - |
+| WR-02 | warning | fixed | Author decided on 2026-12-04 to fix in the Lot API only (04-UAT.md test 17, gap G-04-17, D-45, D-46 (5)): a lot with more than one zone link row is refused with an error; the humidity pipeline is unchanged and its double count is a known limitation; plan 04-20 (not in the current review) |
+| WR-06 | warning | fixed | Author decided on 2026-12-04 to fix as the review proposes (04-UAT.md test 17, gap G-04-17, D-45, D-46 (6)): an owed answered hour is carried into a newer not-complete save; plan 04-22 (not in the current review) |
+| WR-07 | warning | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 17, gap G-04-17, D-45, D-46 (1) to (4)): a new live clock hour is polled at once, LivePollSeconds only spaces repeated polls of the same hour, one Event Log warning per live count restart; LivePollSeconds above 3600 not decided; plans 04-21, 04-23, 04-24 (not in the current review) |
+| IN-04 | info | open | - (not in the current review) |
+| IN-12 | info | open | - (plan 04-21 reworded the quoted header sentence for WR-07; the disposition stays the author's) (not in the current review) |
 | CR-01 | critical | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 9, gap G-04-9, D-42, D-43, D-44): live board complete only after ConsecutiveHours answered samples since the start or since a passed-over hour; plans 04-14, 04-19, 04-17, 04-18 (not in the current review) |
 | WR-03 | warning | fixed | Author decided on 2026-12-04 to fix (gap G-04-9, D-43 (7)): board read before and after the holds; plan 04-16 (not in the current review) |
 | WR-04 | warning | fixed | Author decided on 2026-12-04 to fix (gap G-04-9, D-43 (6)): an unsaved board value is saved again each cycle; plan 04-15 (not in the current review) |
