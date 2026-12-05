@@ -98,6 +98,16 @@ Added 2026-12-04 with the gap-closure plans; re-audited after execution (see the
 | 04-17-02 | 04-17 | 4 | LOT-03, G-04-9 | approved: new jobs for the Service and the Process against the jobs recorded after the 04-19 compile, CHECK-HUMIDITY-OK, board row `1 2026-11-26T17:00`, CallInterval 2; not now: deferral recorded | e2e | `bash scripts/iris.sh` with the `Ens.Job` Enumerate job line and the bound SELECT on `BasketRisk_Humidity.BoardState`, then `Production.Status()` (04-17-PLAN.md task 2) | yes | ✅ green |
 | 04-18-01 | 04-18 | 5 | LOT-03, LOT-04, EVAL-02, G-04-9, G-04-10 | full suite, lot check and openapi check on the restarted production; openapi states D-42, D-43 (7), (9) and D-44 | unit + smoke/e2e + check | `bash scripts/run_tests.sh`, `bash scripts/check_lots.sh`, `python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` | yes | ✅ green |
 | 04-18-02 | 04-18 | 5 | LOT-03, LOT-04, G-04-9, G-04-10 | README rule with D-42, D-43 (9) and D-44 and real outputs; VERIFIED-BOARD-RULE=1; six findings fixed, open 9 | doc check | grep and python gates on README.md, 04-NOTES.md, 04-REVIEW-DISPOSITION.md (04-18-PLAN.md task 2) | yes | ✅ green |
+| 04-20-01 | 04-20 | 1 | LOT-01, LOT-02, LOT-03, G-04-17 | a second zone link row of a lot in the same zone is refused: next and packable answer 500 (WR-02, D-46 (5)) | unit (tx rollback) | `bash scripts/run_tests.sh LotServiceTest` | yes | ✅ green |
+| 04-20-02 | 04-20 | 1 | LOT-01, LOT-02, LOT-03, G-04-17 | a soft lot linked to two zones is refused; the 13 key cases are unchanged | unit + smoke/e2e | `bash scripts/run_tests.sh LotServiceTest LotApiTest`, `bash scripts/check_lots.sh` | yes | ✅ green |
+| 04-21-01 | 04-21 | 2 | LOT-03, G-04-17 | a new live clock hour is polled at once; LivePollSeconds only spaces repeated polls of the answered hour (WR-07 A) | unit (live Service cycle probes) | `bash scripts/run_tests.sh ReplayRetryTest` | yes | ✅ green |
+| 04-21-02 | 04-21 | 2 | LOT-03, G-04-17 | one Event Log warning per live count restart (D-45, D-46 (4)) | unit + compile | `bash scripts/compile.sh`, `bash scripts/run_tests.sh ReplayRetryTest ServiceTest MissingReadingTest PipelineTest` | yes | ✅ green |
+| 04-22-01 | 04-22 | 3 | LOT-03, G-04-17 | a failed live save followed by a lost send keeps the answered hour owed (WR-06) | unit (probes) | `bash scripts/run_tests.sh ReplayRetryTest` | yes | ✅ green |
+| 04-22-02 | 04-22 | 3 | LOT-03, G-04-17 | the replay path keeps the owed hour too; whole compile and humidity regression | unit + compile | `bash scripts/compile.sh`, `bash scripts/run_tests.sh ReplayRetryTest ServiceTest MissingReadingTest PipelineTest` | yes | ✅ green |
+| 04-23-01 | 04-23 | 4 | LOT-03, G-04-17 | the author decides the restart of the BasketRisk hosts on the 04-21 and 04-22 code | checkpoint | none: author reply (Manual-Only below) | n/a | ✅ green |
+| 04-23-02 | 04-23 | 4 | LOT-03, G-04-17 | approved: new jobs for the Service and the Process, board row `1 2026-11-26T17:00`, CallInterval 2 | smoke/e2e | job gate, board row gate and `Status()` gate (04-23-PLAN.md task 2) | yes | ✅ green |
+| 04-24-01 | 04-24 | 5 | LOT-01, LOT-02, LOT-03, G-04-17 | full suite, lot check and openapi check on the restarted production; README states the live poll rule | unit + smoke/e2e + check | `bash scripts/run_tests.sh`, `bash scripts/check_lots.sh`, `python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` | yes | ✅ green |
+| 04-24-02 | 04-24 | 5 | LOT-03, G-04-17 | VERIFIED-REVIEW-FIXES=1 and the three dispositions fixed | doc check | grep and python gates on 04-NOTES.md and 04-REVIEW-DISPOSITION.md (04-24-PLAN.md task 2) | yes | ✅ green |
 
 ---
 
@@ -120,6 +130,8 @@ Added 2026-12-04 with the gap-closure plans; re-audited after execution (see the
 | A failed `BoardState.Read` answers 500 (04-12, D-41 (8)) | LOT-03 | No test forces the read to fail; only the invalid-value path is tested | Read the error path in `BasketRisk.Lot.Stock` |
 | Restart of the BasketRisk hosts on the board rule code (04-17 task 1) | LOT-03 | Same rebuild window; the author chooses when | Author answers the 04-17 checkpoint; then the job gate, `check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --wait 900 --other N0` and the board row gate of 04-17 task 2 |
 | README "Humidity board" and "Lot API" read as Sam (04-18 task 2, UAT tests 11 and 12) | LOT-03, LOT-04 | Clarity is a judgment | Read the rewritten rule and the Try it outputs in replay and live terms; run the first curl command and confirm the answer names the lot, its zone and the humidity flag |
+| Restart of the BasketRisk hosts on the review fixes (04-23 task 1) | LOT-03 | Same rebuild window; the author chooses when | Author answers the 04-23 checkpoint; then the job gate, board row gate and `check_humidity.sh` of 04-23 task 2 |
+| README "Replay and live" and the live items of the Humidity board rule read as Sam (04-24) | LOT-03 | Clarity is a judgment | Confirm it says when a live board turns complete after a start and what the Event Log warning means |
 
 ---
 
@@ -132,7 +144,7 @@ Added 2026-12-04 with the gap-closure plans; re-audited after execution (see the
 - [x] Feedback latency < 180s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** validated 2026-12-03 (full IRIS suite, host tests, CHECK-LOTS-OK and CHECK-HUMIDITY-OK green after plan 04-07; quick command 4 s); re-validated after gap closure plans 04-08 to 04-13 (full suite command exit 0, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-04 after gap closure plans 04-14 to 04-19 (all %UnitTest classes, the five host test scripts, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13)
+**Approval:** validated 2026-12-03 (full IRIS suite, host tests, CHECK-LOTS-OK and CHECK-HUMIDITY-OK green after plan 04-07; quick command 4 s); re-validated after gap closure plans 04-08 to 04-13 (full suite command exit 0, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-04 after gap closure plans 04-14 to 04-19 (all %UnitTest classes, the five host test scripts, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-05 after gap closure plans 04-20 to 04-24 (full %UnitTest run All PASSED, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13)
 
 ## Validation Audit 2026-12-03
 
