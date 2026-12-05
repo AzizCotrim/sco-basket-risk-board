@@ -109,6 +109,19 @@ Added 2026-12-04 with the gap-closure plans; re-audited after execution (see the
 | 04-24-01 | 04-24 | 5 | LOT-01, LOT-02, LOT-03, G-04-17 | full suite, lot check and openapi check on the restarted production; README states the live poll rule | unit + smoke/e2e + check | `bash scripts/run_tests.sh`, `bash scripts/check_lots.sh`, `python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` | yes | ✅ green |
 | 04-24-02 | 04-24 | 5 | LOT-03, G-04-17 | VERIFIED-REVIEW-FIXES=1 and the three dispositions fixed | doc check | grep and python gates on 04-NOTES.md and 04-REVIEW-DISPOSITION.md (04-24-PLAN.md task 2) | yes | ✅ green |
 
+### Gap closure: plans 04-28 to 04-30 (UAT gap G-04-32, D-48)
+
+Added 2026-12-05 after execution. 04-29-01 is a human checkpoint (the author decides the restart). The full gate of each task is the `<verify>` block of its PLAN.md.
+
+| Task ID | Plan | Wave | Req / gap | Behavior | Test Type | Automated Command | File Exists | Status |
+|---------|------|------|-----------|----------|-----------|-------------------|-------------|--------|
+| 04-28-01 | 04-28 | 1 | LOT-03, G-04-32 | a live clock set back to an hour before a lost later send is neither polled, sent nor counted; the board stays incomplete (D-48) | unit with probes (live Service cycles) | `bash scripts/run_tests.sh ReplayRetryTest` (TestLiveEarlierHourAfterALostSend) | yes | ✅ green |
+| 04-28-02 | 04-28 | 1 | LOT-03, G-04-32 | Service header and `LastSentLiveHour` comment state the rule; whole compile; humidity regression | doc check + unit | `bash scripts/compile.sh`, `bash scripts/run_tests.sh ReplayRetryTest ServiceTest MissingReadingTest PipelineTest` | yes | ✅ green |
+| 04-29-01 | 04-29 | 2 | LOT-03, G-04-32 | the author decides the restart of the BasketRisk hosts | checkpoint | none: author reply (Manual-Only below) | n/a | ✅ green |
+| 04-29-02 | 04-29 | 2 | LOT-03, G-04-32 | approved: new jobs for the Service and the Process, CHECK-HUMIDITY-OK, board row `1 2026-11-26T17:00`, CallInterval 2 | e2e | job gate, board row gate and `Status()` gate (04-29-PLAN.md task 2) | yes | ✅ green |
+| 04-30-01 | 04-30 | 3 | LOT-03, LOT-04, EVAL-02, G-04-32 | full suite, lot check and openapi check; README "A clock set back" bullet names the last sent hour | unit + smoke/e2e + check | `bash scripts/run_tests.sh`, `bash scripts/check_lots.sh`, `python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` | yes | ✅ green |
+| 04-30-02 | 04-30 | 3 | LOT-03, G-04-32 | VERIFIED-WR10-FIXES=1 and the WR-10 disposition fixed | doc check | grep gates on 04-NOTES.md and 04-REVIEW-DISPOSITION.md (04-30-PLAN.md task 2) | yes | ✅ green |
+
 ---
 
 ## Wave 0 Requirements
@@ -132,6 +145,8 @@ Added 2026-12-04 with the gap-closure plans; re-audited after execution (see the
 | README "Humidity board" and "Lot API" read as Sam (04-18 task 2, UAT tests 11 and 12) | LOT-03, LOT-04 | Clarity is a judgment | Read the rewritten rule and the Try it outputs in replay and live terms; run the first curl command and confirm the answer names the lot, its zone and the humidity flag |
 | Restart of the BasketRisk hosts on the review fixes (04-23 task 1) | LOT-03 | Same rebuild window; the author chooses when | Author answers the 04-23 checkpoint; then the job gate, board row gate and `check_humidity.sh` of 04-23 task 2 |
 | README "Replay and live" and the live items of the Humidity board rule read as Sam (04-24) | LOT-03 | Clarity is a judgment | Confirm it says when a live board turns complete after a start and what the Event Log warning means |
+| Restart of the BasketRisk hosts on the sent hour fix (04-29 task 1) | LOT-03 | Same rebuild window; the author chooses when | Author answers the 04-29 checkpoint; then the job gate, board row gate and `check_humidity.sh` of 04-29 task 2 |
+| README "A clock set back" bullet read as Sam (04-30 task 2) | LOT-03 | Clarity is a judgment; not yet asked at this validation | Confirm it says what the last sent hour is, why it can be later than `lastHour`, what the Event Log warning names and when the board turns complete again |
 
 ---
 
@@ -144,7 +159,7 @@ Added 2026-12-04 with the gap-closure plans; re-audited after execution (see the
 - [x] Feedback latency < 180s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** validated 2026-12-03 (full IRIS suite, host tests, CHECK-LOTS-OK and CHECK-HUMIDITY-OK green after plan 04-07; quick command 4 s); re-validated after gap closure plans 04-08 to 04-13 (full suite command exit 0, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-04 after gap closure plans 04-14 to 04-19 (all %UnitTest classes, the five host test scripts, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-05 after gap closure plans 04-20 to 04-24 (full %UnitTest run All PASSED, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13)
+**Approval:** validated 2026-12-03 (full IRIS suite, host tests, CHECK-LOTS-OK and CHECK-HUMIDITY-OK green after plan 04-07; quick command 4 s); re-validated after gap closure plans 04-08 to 04-13 (full suite command exit 0, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-04 after gap closure plans 04-14 to 04-19 (all %UnitTest classes, the five host test scripts, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-05 after gap closure plans 04-20 to 04-24 (full %UnitTest run All PASSED, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated after gap closure plans 04-28 to 04-30 (2026-12-05: full IRIS suite 188 methods passed, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, as recorded by 04-30)
 
 ## Validation Audit 2026-12-03
 
