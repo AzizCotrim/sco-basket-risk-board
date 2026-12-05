@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-14-PLAN.md
-last_updated: "2026-12-05T00:57:17.176Z"
+stopped_at: Completed 04-16-PLAN.md
+last_updated: "2026-12-05T01:01:11.427Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 04 execution started
-state_head: bfaa1097e908e512433977105b526248f2254fb3
+state_head: fcc48d6710f0044ff9d53e98c090e9e62a33d66b
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 43
-  completed_plans: 38
+  completed_plans: 39
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 15 of 19
+Plan: 16 of 19
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 04 execution started
 
@@ -96,6 +96,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P12 | 5min | 2 tasks | 7 files |
 | Phase 04 P13 | 3min | 2 tasks | 4 files |
 | Phase 04 P14 | 5min | 2 tasks | 6 files |
+| Phase 04 P16 | 3min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -172,6 +173,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-12: both lot answers carry humidityBoard read per request from BasketRisk.Humidity.BoardState and the packable summary warns when it is incomplete (D-38 to D-41); an invalid board or a failed board read is a 500; the running board answers equal key cases 1 and 8
 - [Phase 04]: 04-13: check_lots.sh needs the key's state A humidity board and compares it in the service classes, REST and the persisted row; README documents the board and its rebuild window; WR-01 recorded as fixed, UAT gap G-04-2 closed by plans 04-09 to 04-13
 - [Phase 04]: 04-14: live humidity board complete only after ConsecutiveHours answered samples since the last start with nothing pending (D-42, D-43 (1), (2), (4)); live Service cycle tests through WeatherMode, LiveHour and FetchWeather seams; running hosts not restarted (04-17)
+- [Phase 04]: 04-16: WR-03 fixed as D-43 (7) says: both lot routes read the humidity board again after the holds (Stock.HoldsAndBoard, optional boardSource); callers with their own board keep it; check_lots.sh 13 cases hold
+- [Phase 04]: 04-16: no host restarted and no setting changed; the REST API already runs the new Lot and API classes, the host restart stays the author's decision in 04-17
 
 ### Pending Todos
 
@@ -197,6 +200,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T00:57:16.855Z
-Stopped at: Completed 04-14-PLAN.md
+Last session: 2026-12-05T01:01:11.069Z
+Stopped at: Completed 04-16-PLAN.md
 Resume file: None
