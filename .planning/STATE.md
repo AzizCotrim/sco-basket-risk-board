@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-22-PLAN.md
-last_updated: "2026-12-05T11:10:12.006Z"
+stopped_at: Completed 04-23-PLAN.md
+last_updated: "2026-12-05T11:22:42.842Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 08ab0ea499b393acce3bb528e5dec14b0fdaeb99
+state_head: 777f18a9bf70a6eb70a74fcd3c533690c42c8236
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 48
-  completed_plans: 46
+  completed_plans: 47
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 23 of 24
+Plan: 24 of 24
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -104,6 +104,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P20 | 5min | 2 tasks | 2 files |
 | Phase 04 P21 | 3min | 2 tasks | 3 files |
 | Phase 04 P22 | 3min | 2 tasks | 2 files |
+| Phase 04 P23 | 8min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -191,6 +192,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-20: WR-02 fixed in the Lot API only (D-45, D-46 (5)): Stock.ItemLots refuses a lot with more than one zone link row, so both lot endpoints answer 500; the humidity pipeline is unchanged; no host restarted
 - [Phase 04]: 04-21: WR-07 option A (D-45, D-46 (1) to (3)): live mode polls at the first cycle of a new clock hour and LivePollSeconds only spaces repeated polls of the answered hour; each live count restart writes one Event Log warning (D-46 (4)); no setting added or changed; no host restarted (04-23)
 - [Phase 04]: 04-22: WR-06 fixed (D-45, D-46 (6)): SaveBoard carries an owed evaluated hour into a newer not-complete board value with complete 0; no setting added or changed; no host restarted (04-23); last 04-22 compile 2026-12-05T11:09:21Z
+- [Phase 04]: 04-23: the author selected 'Reiniciar agora (Recommended)' (approved): the three BasketRisk hosts were restarted once on the 04-21 and 04-22 code, CallInterval stays 2; state A rebuilt, new jobs for Service and Process, persisted board complete at 2026-11-26T17:00 (VERIFIED-REVIEW-RESTART=1)
 
 ### Pending Todos
 
@@ -215,6 +217,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T11:10:11.624Z
-Stopped at: Completed 04-22-PLAN.md
+Last session: 2026-12-05T11:22:42.295Z
+Stopped at: Completed 04-23-PLAN.md
 Resume file: None
