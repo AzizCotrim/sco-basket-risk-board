@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
-status: verifying
-stopped_at: Completed 04-18-PLAN.md
-last_updated: "2026-12-05T01:33:34.668Z"
-last_activity: 2026-12-04
+status: executing
+stopped_at: Completed 04-20-PLAN.md
+last_updated: "2026-12-05T11:02:27.756Z"
+last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 8453133496c9b7338017fbd5c5f08ef93897b275
+state_head: 72fe783f714eb83422e9978a7a8500dd9d2840cf
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 43
-  completed_plans: 43
+  total_plans: 48
+  completed_plans: 44
   percent: 50
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 19 of 19
-Status: Phase complete — ready for verification
-Last activity: 2026-12-04 — Phase 04 execution started
+Plan: 21 of 24
+Status: Ready to execute
+Last activity: 2026-12-05 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
 
@@ -101,6 +101,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P19 | 3min | 3 tasks | 3 files |
 | Phase 04 P17 | 8min | 2 tasks | 1 files |
 | Phase 04 P18 | 4min | 2 tasks | 4 files |
+| Phase 04 P20 | 5min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -185,6 +186,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-19: no host restarted and no setting changed; the running hosts get the 04-14, 04-15 and 04-19 code at the restart the author decides in 04-17
 - [Phase 04]: 04-17: the author replied 'Reiniciar agora (Recommended)': the three BasketRisk hosts were restarted once on the 04-14, 04-15 and 04-19 code, CallInterval stays 2; state A rebuilt, new jobs for Service and Process, persisted board complete at 2026-11-26T17:00 (VERIFIED-RULE-RESTART=1)
 - [Phase 04]: 04-18: openapi and README state the humidity board rule of D-41 (1), D-42, D-43 and D-44; full suite (176 methods), check_lots.sh and check_openapi.py pass on the restarted production (VERIFIED-BOARD-RULE=1); CR-01, WR-03, WR-04, WR-05, IN-08, IN-09 fixed
+- [Phase 04]: 04-20: WR-02 fixed in the Lot API only (D-45, D-46 (5)): Stock.ItemLots refuses a lot with more than one zone link row, so both lot endpoints answer 500; the humidity pipeline is unchanged; no host restarted
 
 ### Pending Todos
 
@@ -209,6 +211,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:33:29.085Z
-Stopped at: Completed 04-18-PLAN.md
+Last session: 2026-12-05T11:02:27.333Z
+Stopped at: Completed 04-20-PLAN.md
 Resume file: None
