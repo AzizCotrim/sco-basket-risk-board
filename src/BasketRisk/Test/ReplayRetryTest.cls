@@ -741,6 +741,58 @@ Method TestLiveEarlierHourAfterACompleteBoard()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// Review WR-10, D-48, which changes D-47, under D-43 (4), D-44 and D-42, the review's sequence: two
+/// hours are answered, the send of a later hour is lost, the clock is set back to the hour between and
+/// then moves forward again. The hour between is neither polled, sent nor counted and writes one
+/// warning. Back at the lost hour it is sent again and counted as the first new sample, so the board
+/// stays not complete, and it is complete only after the next new answered hour.
+Method TestLiveEarlierHourAfterALostSend()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","lost","1","1"))
+    quit:'$isobject(service)
+    do ..TwoAnsweredHours(service)
+    do $$$AssertEquals(service.Fetches,2,"hours 1 and 2: two polls")
+
+    set logId=..LastLogId()
+    set warning="BasketRisk humidity live clock hour "_..LiveAt(3)_" is before the last sent hour "_..LiveAt(4)
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4, lost")
+    do $$$AssertEquals(service.Sent.Count(),3,"hour 4: three sends")
+    do $$$AssertEquals(service.SamplesSinceReset,0,"hour 4: hour 3 was skipped, the count restarted")
+    do $$$AssertEquals(service.LastLiveHour,..LiveAt(2),"hour 4: a lost send keeps the last live hour")
+    do $$$AssertEquals(service.LastSentLiveHour,..LiveAt(4),"hour 4 is the last hour sent")
+    do $$$AssertEquals(service.UnevaluatedLiveHour,..LiveAt(4),"hour 4 was not evaluated")
+    do ..AssertBoard(0,..LiveAt(2),"after the lost hour 4")
+
+    do ..LiveCycle(service,..LiveAt(3),"the clock set back to hour 3")
+    do $$$AssertEquals(service.Fetches,3,"the earlier hour is not polled")
+    do $$$AssertEquals(service.Sent.Count(),3,"the earlier hour is not sent")
+    do $$$AssertEquals(service.SamplesSinceReset,0,"the earlier hour is not counted")
+    do $$$AssertEquals(service.LastLiveHour,..LiveAt(2),"the last answered hour does not change")
+    do $$$AssertEquals(service.LastSentLiveHour,..LiveAt(4),"the last sent hour does not move back")
+    do $$$AssertEquals(service.UnevaluatedLiveHour,..LiveAt(4),"the lost hour is not replaced by the earlier one")
+    do ..AssertBoard(0,..LiveAt(2),"the clock set back")
+    do $$$AssertEquals(..Logged(logId,warning),1,"one warning names the clock hour and the last sent hour")
+
+    do ..LiveCycle(service,..LiveAt(4),"the clock back at hour 4")
+    do $$$AssertEquals(service.Sent.Count(),4,"the lost hour is sent again")
+    do $$$AssertEquals(service.Sent.GetAt(4),..LiveAt(4),"the fourth send is hour 4")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 4: the first new answered sample")
+    do $$$AssertEquals(service.UnevaluatedLiveHour,"","hour 4: nothing is left unevaluated")
+    do ..AssertBoard(0,..LiveAt(4),"hour 4, one new sample of two")
+
+    do ..LiveCycle(service,..LiveAt(5),"live hour 5")
+    do $$$AssertEquals(service.Sent.Count(),5,"hour 5: five sends")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 5: two new samples are counted")
+    do ..AssertBoard(1,..LiveAt(5),"hour 5, complete again")
+
+    for i=1:1:5 do $$$AssertEquals(service.Sent.GetAt(i),..LiveAt($piece("1,2,4,4,5",",",i)),"send "_i)
+    do $$$AssertEquals(..Logged(logId,warning),1,"the clock warning is logged once")
+    do $$$AssertEquals(..Logged(logId,"live sample count restarts"),1,"only the skipped hour restarts the count")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The open at the stop hour is refused once: the next cycle sends the same hour again, it is applied,
 /// and only the cycle after that declares the replay complete.
 Method TestLastHourFailureIsRetried()
