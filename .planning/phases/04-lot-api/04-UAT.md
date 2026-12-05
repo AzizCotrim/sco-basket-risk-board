@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T17:11:48Z
+updated: 2026-12-05T17:44:09.362Z
 ---
 
 ## Current Test
@@ -199,26 +199,34 @@ result: pass
 
 ### 42. 04-30 human-check, on the corrected bullet: Read the changed 'A clock set back' bullet of the Humidity board rule as Sam on a December Monday: confirm you understand what the last sent hour is, why it can be later than lastHour, what the Event Log warning tells you, and when the board turns complete again. Ask it in Portuguese (Brazil) with a recommendation and its reason.
 expected: The bullet is clear enough to act on. UAT test 38 answered this read with 'corrigir a frase', so there is no pass yet on the corrected text. Recommendation: pass. The only change since that read is the exact sentence the author chose, the README equals the 866c7cc README with only that sentence replaced, and the sentence agrees with Service.cls
-result: [pending]
+result: pass
+note: "Asked in Portuguese (Brazil); Claude recommended pass."
 
 ### 43. Decide review WR-12: a disabled or stopped humidity Service saves nothing, so a complete live board keeps answering complete true while no weather is read
 expected: The author chooses: add one README sentence under 'Humidity board' (review text: 'A Service that is not running. A disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, complete: true included, until the next start; check lastHour to see how old it is.'), change the code (save the board incomplete when the host stops), or accept as is; record the disposition. Recommendation: add the sentence. It is true to the code (no OnTearDown, Stock.Context only reads the saved row), needs no restart, number or new rule, and judges read this section. The code option changes when a board turns incomplete, needs a decision, a test and a restart, and still does not cover a killed job. Accepting as is can be defended for the default replay board, whose finished value stays right with the host stopped, but not as clearly for live mode
-result: [pending]
+result: issue
+reported: "A"
+severity: minor
+note: "Presented in Portuguese (Brazil) with options A (README sentence), B (save the board incomplete on stop) and C (accept); Claude recommended A."
 
 ### 44. Decide review IN-21: README line 252 says the lot answer key was written before the lot code existed, but the committed file was regenerated after the two endpoints were committed
 expected: The author chooses: correct the sentence (review text: '... written by scripts/lot_oracle.py from a raw table dump. The expected lots and counts were first committed before the lot code existed; the humidityBoard fields were added later by regenerating the file with the same script, before the answers carried them.') or accept as is; record the disposition. Recommendation: correct it. The verifier confirmed the history (4f1677a before ed418ac and 4bd97de; 2d6ce3a after them and before 6eb2b74) and that the two key versions are equal once the board fields are removed, so the corrected sentence loses nothing and a judge who reads git log finds no overclaim
-result: [pending]
+result: issue
+reported: "A"
+severity: minor
+note: "Presented in Portuguese (Brazil) with options A (correct the sentence) and B (accept); Claude recommended A."
 
 ### 45. Acknowledge the two test-tier prohibitions of plan 04-31: the README changes only in the IN-19 sentence; no file under src, scripts, data, web or docs changes
 expected: Accept the verifier evidence, or ask for a wired enforcement check. Recommendation: accept. Run today: the exact-text gate prints README-ONLY-IN19, git diff 866c7cc..HEAD is empty for src, scripts, data, web and docs, and docs/openapi.json keeps sha256 c5a3760e...847feb
-result: [pending]
+result: pass
+note: "Presented in Portuguese (Brazil); Claude recommended accepting the verifier evidence."
 
 ## Summary
 
 total: 45
-passed: 32
-issues: 9
-pending: 4
+passed: 34
+issues: 11
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -406,7 +414,9 @@ blocked: 0
 
 - gap_id: G-04-38
   truth: "The README 'A clock set back' bullet compares the last sent hour with lastHour only in a way that is always true (04-REVIEW IN-19)"
-  status: failed
+  status: resolved
+  resolved_by: 04-31-PLAN.md
+  resolved_at: 2026-12-05
   reason: "User reported: corrigir a frase"
   severity: minor
   test: 38
@@ -417,4 +427,34 @@ blocked: 0
   missing:
     - "Replace it with the review text: 'The last sent hour can differ from `lastHour`, for example it is later when an answered run goes on and the next answer is lost or says a zone could not be evaluated.'"
     - "Record the IN-19 disposition in 04-REVIEW-DISPOSITION.md"
+  debug_session: ""
+
+- gap_id: G-04-43
+  truth: "The README 'Humidity board' rule says that a disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, complete true included, until the next start (04-REVIEW WR-12)"
+  status: failed
+  reason: "User reported: A (author's choice: add the one README sentence; no code change)"
+  severity: minor
+  test: 43
+  root_cause: "The Service has no OnTearDown and Stock.Context returns the saved row; the README rules say nothing about a pipeline that is not running"
+  artifacts:
+    - path: "README.md"
+      issue: "Humidity board rule does not cover a disabled or stopped Service"
+  missing:
+    - "Add the sub-bullet under 'Humidity board': '**A Service that is not running.** A disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, `complete: true` included, until the next start; check `lastHour` to see how old it is.'"
+    - "Record the WR-12 disposition in 04-REVIEW-DISPOSITION.md"
+  debug_session: ""
+
+- gap_id: G-04-44
+  truth: "The README sentence about data/lot-expected.json claims no more than the git history shows: the expected lots and counts were first committed before the lot code existed, and the humidityBoard fields were added later (04-REVIEW IN-21)"
+  status: failed
+  reason: "User reported: A (author's choice: correct the sentence with the review text)"
+  severity: minor
+  test: 44
+  root_cause: "The sentence says the committed key was written before the lot code existed, but the file was regenerated in 2d6ce3a, after the two endpoints were committed"
+  artifacts:
+    - path: "README.md"
+      issue: "line 252, 'before the lot code existed' overclaims"
+  missing:
+    - "Replace the first sentence with: 'The 13 lot queries and their expected answers are in `data/lot-expected.json`, written by `scripts/lot_oracle.py` from a raw table dump. The expected lots and counts were first committed before the lot code existed; the `humidityBoard` fields were added later by regenerating the file with the same script, before the answers carried them.'"
+    - "Record the IN-21 disposition in 04-REVIEW-DISPOSITION.md"
   debug_session: ""
