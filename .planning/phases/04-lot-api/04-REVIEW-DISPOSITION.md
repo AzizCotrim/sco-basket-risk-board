@@ -5,11 +5,11 @@ titles: json
 findings:
   - id: WR-08
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A clock set back across an hour boundary makes the live Service send and count an earlier hour"
   - id: WR-09
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Impossible-state guard: `LastLiveCall'=\"\"` in the live poll gate"
   - id: IN-01
     severity: info
@@ -45,7 +45,7 @@ findings:
     title: "`OnProcessInput` has grown to about 120 lines with interleaved replay and live rules"
   - id: IN-15
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The documented causes of a skipped live hour leave out a weather answer without the current hour"
   - id: WR-02
     severity: warning
@@ -103,7 +103,7 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 15
+open: 12
 total: 25
 recorded: 2026-12-05T11:30:45.130Z
 ---
@@ -112,8 +112,8 @@ recorded: 2026-12-05T11:30:45.130Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-08 | warning | open | - |
-| WR-09 | warning | open | - |
+| WR-08 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 22, gap G-04-22, D-47): a live clock hour before the last answered one is neither sent nor counted; the Service writes a warning and saves the board incomplete; plans 04-25, 04-26, 04-27 |
+| WR-09 | warning | fixed | Author decided on 2026-12-05 to remove it with the WR-08 fix (04-UAT.md test 22, gap G-04-22, D-47): the live poll gate keeps the two conditions that can differ; plan 04-25 |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
@@ -122,7 +122,7 @@ recorded: 2026-12-05T11:30:45.130Z
 | IN-11 | info | open | - |
 | IN-13 | info | open | - |
 | IN-14 | info | open | - |
-| IN-15 | info | open | - |
+| IN-15 | info | fixed | Author decided on 2026-12-05 to fix the text (04-UAT.md test 24, gap G-04-22, D-47): README.md and docs/openapi.json name a weather answer without the hour as a cause of a skipped live hour; plan 04-27 |
 | WR-02 | warning | fixed | Author decided on 2026-12-04 to fix in the Lot API only (04-UAT.md test 17, gap G-04-17, D-45, D-46 (5)): a lot with more than one zone link row is refused with an error; the humidity pipeline is unchanged and its double count is a known limitation; plan 04-20 (not in the current review) |
 | WR-06 | warning | fixed | Author decided on 2026-12-04 to fix as the review proposes (04-UAT.md test 17, gap G-04-17, D-45, D-46 (6)): an owed answered hour is carried into a newer not-complete save; plan 04-22 (not in the current review) |
 | WR-07 | warning | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 17, gap G-04-17, D-45, D-46 (1) to (4)): a new live clock hour is polled at once, LivePollSeconds only spaces repeated polls of the same hour, one Event Log warning per live count restart; LivePollSeconds above 3600 not decided; plans 04-21, 04-23, 04-24 (not in the current review) |

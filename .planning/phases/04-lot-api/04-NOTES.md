@@ -846,3 +846,85 @@ the running production and the reduced poll gate (WR-09) acts only in live mode;
 the ReplayRetryTest methods of 04-25.
 
 VERIFIED-CLOCK-RESTART=1
+
+## Clock fix verification (G-04-22, G-04-23)
+
+Date: 2026-12-05 (UTC). Run on the production restarted in 04-26, with the replay complete at
+2026-11-26T17:00. No host was restarted, enabled or disabled and no setting was changed. The README
+and `docs/openapi.json` held the new text (committed as `8dea26c`).
+
+Restart line of 04-26:
+
+```
+VERIFIED-CLOCK-RESTART=1
+```
+
+Full suite, `bash scripts/run_tests.sh` (exit 0, 12:27:42 to 12:28:05 UTC): 16 classes, 187 methods
+passed, no method failed.
+
+```
+    BasketRisk.Test.ImpactTest passed
+    BasketRisk.Test.IssueTest passed
+    BasketRisk.Test.LotApiTest passed
+    BasketRisk.Test.LotRuleTest passed
+    BasketRisk.Test.LotServiceTest passed
+    BasketRisk.Test.LotZoneTest passed
+    BasketRisk.Test.MissingReadingTest passed
+    BasketRisk.Test.PipelineTest passed
+    BasketRisk.Test.ProductionTest passed
+    BasketRisk.Test.ReplayRetryTest passed
+    BasketRisk.Test.RiskTest passed
+    BasketRisk.Test.RuleTest passed
+    BasketRisk.Test.ServiceTest passed
+    BasketRisk.Test.WeatherTest passed
+    BasketRisk.Test.ZoneDataTest passed
+    BasketRisk.Test.ZoneTest passed
+  BasketRisk/Test passed
+All PASSED
+```
+
+`bash scripts/check_lots.sh` (exit 0) and
+`python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` (exit 0):
+
+```
+CHECK-LOTS-OK cases=13
+OPENAPI-KEYS-OK cases=13
+```
+
+The tracer gate ran the three commands a second time after commit `8dea26c`: `All PASSED` with 16
+classes and 187 methods, and both check lines again (suite ended 12:28:53 UTC).
+
+Test lines of the methods added by 04-25, from the first full suite run above:
+
+```
+TestLiveEarlierHourIsNotSent passed
+TestLiveEarlierHourAfterACompleteBoard passed
+TestStartDropsAnOwedBoardValue passed
+```
+
+Red line of TestLiveEarlierHourIsNotSent before the fix (commit `6592fe9`, Service unchanged), from
+04-25-SUMMARY.md:
+
+```
+TestLiveEarlierHourIsNotSent failed
+```
+
+G-04-23 mutation run (not committed: the `OnInit` line that clears `BoardOwed`, `OwedHour` and
+`OwedComplete` deleted), failing lines from 04-25-SUMMARY.md:
+
+```
+after the start no hour is owed (failed)
+after the start no complete flag is owed (failed)
+after the start, the stored lastHour stays: lastHour (failed)
+the old owed hour is not written: lastHour (failed)
+TestStartDropsAnOwedBoardValue failed
+```
+
+After the second suite run, read only: `@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`,
+`@@COMPLETE 1`, `@@OTHER 0`, the three humidity issues open (DOCK and RECEIVING critical, STORAGE
+alert), the board row complete 1 at `2026-11-26T17:00` and `CallInterval=2`.
+
+The running container is in replay mode, so the clock rule of D-47 (WR-08) was not exercised on the
+running production; its evidence is the live cycle tests of 04-25.
+
+VERIFIED-CLOCK-FIXES=1
