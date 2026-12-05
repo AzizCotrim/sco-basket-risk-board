@@ -3,7 +3,7 @@ status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T02:10:37.197Z
+updated: 2026-12-05T11:38:36Z
 ---
 
 ## Current Test
@@ -106,12 +106,52 @@ result: pass
 expected: Accept the verifier evidence per item, or ask for a wired enforcement check
 result: pass
 
+### 22. Decide WR-08. In live mode, answer hour H right after a start, set the clock back to H-1, then forward to H again
+expected: The author states the rule for a live hour earlier than the last answered one. Today: board complete 1 after H-1 although the zones evaluated one hour only, and H is counted a second time. Verifier recommendation: fix with a test before feature freeze (12-14), for example by neither sending nor counting an earlier hour (the review's proposal, no new number), because the error is on the unsafe side (soft lots can read as good with complete true). WR-09 sits on the same line
+result: [pending]
+
+### 23. 04-22: a Service start drops any owed board value (present, behavior not exercised by a repository test)
+expected: Add one test, or accept by override. Verifier recommendation: add the test (the author chose a test over an override in UAT tests 8 and 10); a rolled-back probe run today showed owed 0, board 0, lastHour kept
+result: [pending]
+
+### 24. 04-24 human-check: Read the new live poll paragraph in "Replay and live" and the Live and "A live hour with no sample" bullets of the Humidity board rule as Sam on a December Monday: confirm you understand when a live board turns complete after a start and what the Event Log warning tells you.
+expected: The new text is clear enough to act on. Note while reading: the two named causes of a skipped hour leave out a weather answer without the current hour (review IN-15)
+result: [pending]
+
+### 25. 04-13 and 04-18 human-check (UAT test 11): read the "Humidity board" rule and the Try it outputs as Sam on a December Monday and confirm you would understand from humidityBoard and the summary when the numbers are complete and when to check again before shipping, in replay and in live mode
+expected: Passed in UAT test 11 on 2026-12-04. Two bullets changed since (04-24), so it can be confirmed together with the 04-24 read
+result: [pending]
+
+### 26. 04-07 and 04-18 human-check (UAT test 12): read the README "Lot API" section as Sam, run the first curl command and confirm the answer names the lot to use, its zone and the humidity flag in a way you would act on; confirm the packable example and its summary sentence read clearly
+expected: Passed in UAT test 12 on 2026-12-04. The Try it outputs are unchanged and 5 of 5 command blocks reproduce today
+result: [pending]
+
+### 27. Judgment prohibition 04-20: 'No row of SC_Data.BasketRiskLotZone stays changed: the second link row lives only inside a rolled-back transaction'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (120 rows, 120 distinct lots, 0 rows with a BasketRisk-test uid, before and after the verifier's own run of LotServiceTest)
+result: [pending]
+
+### 28. Judgment prohibition, stated in 04-20, 04-21 and 04-22: 'The running production is not restarted by this plan; a restart is the author's decision in 04-23'
+expected: Resolve as held or violated, per plan. Non-authoritative verifier verdict: held (Service start lines in the Event Log at 10:54:49 UTC, the container start before 04-20 began at 10:57:09, and at 11:15:30, the approved restart of 04-23; none in between)
+result: [pending]
+
+### 29. Judgment prohibition 04-24: 'No README Try it output block is edited and no value is typed or adjusted by hand'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the diff since 25c290e touches no Try it block; 5 of 5 command blocks reproduce the printed output today)
+result: [pending]
+
+### 30. Judgment prohibition 04-24: 'No new threshold, duration, poll interval or KPI figure appears in the README; nothing about LivePollSeconds above 3600 is added (not decided)'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the new sentences use only ConsecutiveHours, its default 2 and LivePollSeconds by name)
+result: [pending]
+
+### 31. Acknowledge the 4 test-tier prohibitions of plans 04-20, 04-21, 04-22 and 04-23 listed in the report section 'Prohibitions'
+expected: Accept the verifier evidence per item, or ask for a wired enforcement check
+result: [pending]
+
 ## Summary
 
-total: 21
+total: 31
 passed: 16
 issues: 5
-pending: 0
+pending: 10
 skipped: 0
 blocked: 0
 
