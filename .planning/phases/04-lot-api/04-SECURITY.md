@@ -116,6 +116,9 @@ created: "2026-12-03"
 | T-04-72 | Repudiation | disposition recorded without the work | medium | mitigate | VERIFIED-WR10-FIXES=1 and the WR-10 row of 04-REVIEW-DISPOSITION.md | closed |
 | T-04-73 | Repudiation | README sentence that claims more than the code holds, or an edit beyond the one sentence the author approved | low | mitigate | README equals 866c7cc with only the IN-19 sentence replaced (README-ONLY-IN19, rerun by the orchestrator); openapi sha256 and src, scripts, data, web, docs unchanged | closed |
 | T-04-74 | Repudiation | disposition recorded without the change, or other findings rewritten | low | mitigate | IN-19 row fixed citing G-04-38, open 17, total 32, 32 rows in 04-REVIEW-DISPOSITION.md | closed |
+| T-04-75 | Repudiation | README Humidity board rule that lets `complete: true` read as "humidity is being watched" while the Service is stopped, or an edit beyond the approved line | low | mitigate | README equals 5fc77ce with only the WR-12 sub-bullet and the IN-21 sentence changed (README-ONLY-WR12-IN21, rerun by the orchestrator); openapi sha256 and src, scripts, data, web, docs unchanged | closed |
+| T-04-76 | Repudiation | README Check paragraph that claims more or less history than `git log` shows | low | mitigate | IN-21 review text word for word; HISTORY-OK and KEY-SAME-WITHOUT-BOARD gates and the key sha256, rerun by the orchestrator | closed |
+| T-04-77 | Repudiation | disposition recorded without the change, or other findings rewritten | low | mitigate | WR-12 and IN-21 rows fixed citing G-04-43 and G-04-44, open 17, total 34, 34 rows in 04-REVIEW-DISPOSITION.md | closed |
 
 *Verification depth: ASVS level 1 (grep of the code and the recorded plan evidence); no auditor agent was needed because the register was written at plan time and no threat is open.*
 
@@ -193,4 +196,12 @@ created: "2026-12-03"
 |---|---|
 | Threats found | 75 |
 | Closed | 75 |
+| Open | 0 |
+
+## Security Audit 2026-12-05
+
+| Metric | Count |
+|---|---|
+| Threats found | 78 |
+| Closed | 78 |
 | Open | 0 |
