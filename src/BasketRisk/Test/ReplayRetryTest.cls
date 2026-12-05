@@ -9,7 +9,8 @@
 /// one such hour before the stop hour makes the stop hour open the issue.
 ///
 /// The board state tests (D-38) run the same Service cycles; the probe writes only the BoardState row
-/// of its own config name, PROBEHOST.
+/// of its own config name, PROBEHOST. The live cycle tests (D-42, G-04-10) force the probe into live
+/// mode and choose the live hour; the weather is still the recorded one.
 Class BasketRisk.Test.ReplayRetryTest Extends %UnitTest.TestCase
 {
 
@@ -34,6 +35,9 @@ Parameter ISSUES = "BasketRisk-humidity-";
 
 /// The config name of the Service probe; no production item has it.
 Parameter PROBEHOST = "BasketRisk.TestSupport.Probe";
+
+/// Four consecutive recorded hours for the live cycles.
+Parameter LIVEHOURS = "2026-11-26T13:00,2026-11-26T14:00,2026-11-26T15:00,2026-11-26T16:00";
 
 Method OnBeforeOneTest(testname As %String) As %Status
 {
@@ -141,6 +145,69 @@ Method Cycle(service As BasketRisk.TestSupport.RetryServiceProbe, tag As %String
 {
     set sc=service.OnProcessInput("",.output,.hint)
     do $$$AssertStatusOK(sc,tag_" ends normally")
+}
+
+/// The n-th hour of LIVEHOURS.
+ClassMethod LiveAt(n As %Integer) As %String
+{
+    quit $piece(..#LIVEHOURS,",",n)
+}
+
+/// A freshly started Service forced into live mode, with the scripted answers; the next sample carries
+/// Reset. The container must be in replay mode, so the live cycles read the recorded weather from
+/// weather-mock. LivePollSeconds 0 is set on this object only. "" when it cannot be created.
+Method LiveProbe(answers As %List) As BasketRisk.TestSupport.RetryServiceProbe
+{
+    set mode=##class(BasketRisk.Humidity.Weather).Mode()
+    do $$$AssertEquals(mode,"replay","the container is in replay mode")
+    quit:mode'="replay" ""
+    set service=##class(BasketRisk.TestSupport.RetryServiceProbe).%New(..#PROBEHOST)
+    do $$$AssertTrue($isobject(service),"the probe is created")
+    quit:'$isobject(service) ""
+    set service.ForcedMode="live"
+    set service.LivePollSeconds=0
+    set service.Today=..#TODAY
+    set service.DewPoint=7
+    do $$$AssertEquals(service.NeedsReset,1,"a fresh start: the reset is pending")
+    for i=1:1:$listlength(answers) do service.Answers.Insert($list(answers,i))
+    quit service
+}
+
+/// One live Service cycle at the given hour.
+Method LiveCycle(service As BasketRisk.TestSupport.RetryServiceProbe, hour As %String, tag As %String)
+{
+    set service.ForcedHour=hour
+    do ..Cycle(service,tag)
+}
+
+/// Review CR-01, D-42: the first sample after a start leaves the live board incomplete although
+/// nothing is pending; the second answered sample (ConsecutiveHours 2) makes it complete.
+Method TestLiveFirstSampleAfterStart()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#PROBEHOST,"2026-11-26T12:00",1),"a finished board of an earlier run")
+    set service=..LiveProbe($listbuild("1","1"))
+    quit:'$isobject(service)
+
+    do $$$AssertStatusOK(service.OnInit(),"OnInit ends normally")
+    do ..AssertBoard(0,"2026-11-26T12:00","after the start")
+    do $$$AssertEquals(service.SamplesSinceReset,0,"after the start nothing is counted")
+
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1")
+    do $$$AssertEquals(service.Sent.Count(),1,"hour 1: one send")
+    do $$$AssertEquals(service.SentReset.GetAt(1),1,"hour 1: the sample carries the reset")
+    do $$$AssertEquals(service.ProcessSent.GetAt(1),"reset  ","hour 1: only the reset reaches the Operation")
+    do $$$AssertEquals(service.Pending,0,"hour 1: nothing is pending")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 1: the reset sample counts as one")
+    do ..AssertBoard(0,..LiveAt(1),"hour 1, fewer samples than ConsecutiveHours")
+
+    do ..LiveCycle(service,..LiveAt(2),"live hour 2")
+    do $$$AssertEquals(service.SentReset.GetAt(2),0,"hour 2: no reset")
+    do $$$AssertEquals(service.ProcessSent.GetAt(2),"open "_..LiveAt(2)_" critical","hour 2: the zone opens")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 2: two samples are counted")
+    do ..AssertBoard(1,..LiveAt(2),"hour 2, complete")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
 /// The open at the stop hour is refused once: the next cycle sends the same hour again, it is applied,

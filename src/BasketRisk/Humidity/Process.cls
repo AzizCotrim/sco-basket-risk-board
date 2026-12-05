@@ -22,7 +22,8 @@ Include Ensemble
 /// answer to the Service (BasketRisk.Humidity.SampleResponse) says Pending when a zone failed or an
 /// action was not applied, and the Service resends the last hour at the end of the replay until nothing
 /// is pending (D-31). Each call to the Operation waits at most SYNCTIMEOUT seconds, and an unanswered
-/// call counts as a failed call.
+/// call counts as a failed call. The answer also carries ConsecutiveHours, which the Service needs for
+/// the live board (D-42).
 ///
 /// The zone's peak RH over critical-level hours, its hour and its count of critical episodes are kept
 /// in the ZoneState with Rule.Track and travel on the requests already sent (G-02-2).
@@ -59,6 +60,7 @@ Property TargetConfigName As Ens.DataType.ConfigName [ InitialExpression = "Bask
 Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As BasketRisk.Humidity.SampleResponse) As %Status
 {
     set pResponse=##class(BasketRisk.Humidity.SampleResponse).%New()
+    set pResponse.HoursNeeded=..ConsecutiveHours
     set sc=..ZoneInputs(pRequest.Hour,pRequest.Mode,.inputs)
     if $$$ISERR(sc) {
         $$$LOGERROR("Zone inputs for "_pRequest.Hour_": "_$system.Status.GetErrorText(sc))

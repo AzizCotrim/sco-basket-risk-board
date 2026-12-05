@@ -3,7 +3,8 @@
 /// copy of it, with a chosen outside dew point, to a BasketRisk.TestSupport.RetryProcessProbe in the
 /// same process, which evaluates TESTZONE only and never calls the real Operation. It lives outside
 /// BasketRisk.Test because every class there is run as a test case. A second seam, BoardFails, makes
-/// saving the board as incomplete fail (D-41).
+/// saving the board as incomplete fail (D-41). The live seams, ForcedMode and ForcedHour, let a test
+/// run a live cycle on the recorded weather (G-04-10).
 Class BasketRisk.TestSupport.RetryServiceProbe Extends BasketRisk.Humidity.Service
 {
 
@@ -25,6 +26,12 @@ Property ProcessSent As list Of %String;
 
 /// 1 makes saving the board as incomplete fail.
 Property BoardFails As %Boolean [ InitialExpression = 0 ];
+
+/// The weather mode the probe reports; "" keeps the real one.
+Property ForcedMode As %String;
+
+/// The hour of the next live cycle; "" keeps the real one.
+Property ForcedHour As %String;
 
 Method SendRequestSync(pTargetDispatchName As %String, pRequest As %Library.Persistent, ByRef pResponse As %Library.Persistent, pTimeout As %Numeric = -1, pDescription As %String = "", ByRef pSendSyncHandling As %String) As %Status
 {
@@ -52,6 +59,18 @@ Method SendRequestSync(pTargetDispatchName As %String, pRequest As %Library.Pers
 Method BoardIncomplete() As %Status
 {
     if ..BoardFails quit $$$ERROR($$$GeneralError,"probe: the board state cannot be saved")
+    quit ##super()
+}
+
+Method WeatherMode() As %String
+{
+    if ..ForcedMode'="" quit ..ForcedMode
+    quit ##super()
+}
+
+Method LiveHour() As %String
+{
+    if ..ForcedHour'="" quit ..ForcedHour
     quit ##super()
 }
 
