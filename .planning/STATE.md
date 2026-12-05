@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-19-PLAN.md
-last_updated: "2026-12-05T01:11:53.850Z"
+stopped_at: Completed 04-17-PLAN.md
+last_updated: "2026-12-05T01:28:34.286Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 04 execution started
-state_head: ba618b75468a4ced687b561c8c12654e1208cfc8
+state_head: 773810f88024c16e50848108f0c0245dc117b937
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 43
-  completed_plans: 41
+  completed_plans: 42
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 18 of 19
+Plan: 19 of 19
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 04 execution started
 
@@ -99,6 +99,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P16 | 3min | 2 tasks | 5 files |
 | Phase 04 P15 | 4min | 3 tasks | 5 files |
 | Phase 04 P19 | 3min | 3 tasks | 3 files |
+| Phase 04 P17 | 8min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -181,6 +182,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-15: no host restarted and no setting changed; the running hosts get the humidity changes at the restart the author decides in 04-17
 - [Phase 04]: 04-19: a passed-over live hour restarts the answered-sample count: a lost or not-evaluated hour before a later one (D-43 (9)) and a skipped hour (D-44); Service header states the board rules once (IN-08)
 - [Phase 04]: 04-19: no host restarted and no setting changed; the running hosts get the 04-14, 04-15 and 04-19 code at the restart the author decides in 04-17
+- [Phase 04]: 04-17: the author replied 'Reiniciar agora (Recommended)': the three BasketRisk hosts were restarted once on the 04-14, 04-15 and 04-19 code, CallInterval stays 2; state A rebuilt, new jobs for Service and Process, persisted board complete at 2026-11-26T17:00 (VERIFIED-RULE-RESTART=1)
 
 ### Pending Todos
 
@@ -206,6 +208,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:11:53.502Z
-Stopped at: Completed 04-19-PLAN.md
+Last session: 2026-12-05T01:28:33.938Z
+Stopped at: Completed 04-17-PLAN.md
 Resume file: None
