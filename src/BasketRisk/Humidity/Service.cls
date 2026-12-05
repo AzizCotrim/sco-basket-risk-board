@@ -148,6 +148,12 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
     } else {
         // the clock hour is read once: it gates the poll and is the hour of the sample (D-46 (3))
         set clockHour=..LiveHour()
+        // the clock was set back: the earlier hour is not a new sample (WR-08, D-47)
+        if (..LastLiveHour'="")&&(..LastLiveHour]clockHour) {
+            $$$LOGWARNING("BasketRisk humidity live clock hour "_clockHour_" is before the last answered hour "_..LastLiveHour)
+            do ..LogBoardError(..SaveBoard("",0))
+            quit $$$OK
+        }
         // a new clock hour is polled at once; LivePollSeconds only spaces repeated polls of the hour
         // already answered (D-45, D-46 (1) and (2))
         if (clockHour=..LastLiveHour)&&(..LastLiveCall'="")&&((..Now()-..LastLiveCall)<..LivePollSeconds) quit $$$OK
