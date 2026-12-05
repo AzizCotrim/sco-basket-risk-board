@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
-status: executing
-stopped_at: Completed 04-29-PLAN.md
-last_updated: "2026-12-05T16:33:21.988Z"
+status: verifying
+stopped_at: Completed 04-30-PLAN.md
+last_updated: "2026-12-05T16:37:23.333Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: d99dca21caebb328684d231010755c1aa6d75cad
+state_head: 13eedba89b76206c96d42ed497e920c9fc91b9cc
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 54
-  completed_plans: 53
+  completed_plans: 54
   percent: 50
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 Phase: 04 (Lot API) — EXECUTING
 Plan: 30 of 30
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-05 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
@@ -111,6 +111,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P27 | 3min | 2 tasks | 4 files |
 | Phase 04 P28 | 2min | 2 tasks | 2 files |
 | Phase 04 P29 | 7min | 2 tasks | 1 files |
+| Phase 04 P30 | 3min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -205,6 +206,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-27: gaps G-04-22 and G-04-23 documented and verified on the running production (187 methods, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, VERIFIED-CLOCK-FIXES=1); WR-08, WR-09 and IN-15 fixed, 12 findings open
 - [Phase 04]: 04-28: WR-10 option A (D-48): the live clock set back guard compares with the last hour sent, answered or not, and its warning names the last sent hour; no setting added or changed; no host restarted (04-29); last 04-28 compile 2026-12-05T16:19:58Z
 - [Phase 04]: 04-29: the author selected 'Reiniciar agora (Recomendado)' (APPROVED_WR10_RESTART=yes): the three BasketRisk hosts were restarted once on the 04-28 code, CallInterval stays 2; state A rebuilt, new jobs for Service and Process, persisted board complete at 2026-11-26T17:00 (VERIFIED-WR10-RESTART=1)
+- [Phase 04]: 04-30: gap G-04-32 documented and verified on the running production (188 methods, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, VERIFIED-WR10-FIXES=1); the README clock set back rule names the last sent hour; WR-10 fixed, 14 findings open; the human check of the bullet is still to be asked
 
 ### Pending Todos
 
@@ -229,6 +231,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T16:33:21.580Z
-Stopped at: Completed 04-29-PLAN.md
+Last session: 2026-12-05T16:37:22.924Z
+Stopped at: Completed 04-30-PLAN.md
 Resume file: None
