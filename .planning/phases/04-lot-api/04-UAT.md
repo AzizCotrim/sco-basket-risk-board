@@ -1,5 +1,5 @@
 ---
-status: complete
+status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
@@ -160,6 +160,7 @@ severity: major
 ### 33. 04-27 human-check: read the new 'A clock set back' bullet and the 'A live hour with no sample' parenthesis of the Humidity board rule as Sam on a December Monday
 expected: You understand what a clock set back does to the live board, what the Event Log warning tells you and when the board turns complete again. Note while reading: the README says 'last evaluated hour', the Event Log message says 'last answered hour'. Verifier recommendation: pass, the bullet matches the code for D-47; if WR-10 is fixed, this bullet changes with it
 result: pass
+note: "Presented with test 33: Claude recommended that README and warning use the same term (last sent hour) after the WR-10 fix, and offered to include review IN-16 in the same fix (example reply: pass, incluir IN-16). Author replied: pass. IN-16 was not requested; the same term was not separately asked for by the author."
 
 ### 34. Judgment prohibition 04-25: 'The running production is not restarted by this plan; a restart is the author's decision in 04-26'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (Service start lines in the Event Log at 11:15:30 and 12:19:37 UTC only; 04-25 ran from 12:11 to 12:15). Recommendation: held
