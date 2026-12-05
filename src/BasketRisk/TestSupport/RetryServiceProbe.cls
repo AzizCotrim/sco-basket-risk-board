@@ -6,6 +6,7 @@
 /// saving the board as incomplete fail (D-41). The live seams, ForcedMode and ForcedHour, let a test
 /// run a live cycle on the recorded weather (G-04-10). FetchFails makes the weather fetch fail.
 /// ProcessClass chooses the Process probe of the next sends, so a test can make a Step fail (WR-05).
+/// EvaluatedFails makes saving an evaluated board fail (WR-04).
 Class BasketRisk.TestSupport.RetryServiceProbe Extends BasketRisk.Humidity.Service
 {
 
@@ -30,6 +31,9 @@ Property ProcessSent As list Of %String;
 
 /// 1 makes saving the board as incomplete fail.
 Property BoardFails As %Boolean [ InitialExpression = 0 ];
+
+/// 1 makes saving an evaluated board fail.
+Property EvaluatedFails As %Boolean [ InitialExpression = 0 ];
 
 /// The weather mode the probe reports; "" keeps the real one.
 Property ForcedMode As %String;
@@ -67,6 +71,12 @@ Method BoardIncomplete() As %Status
 {
     if ..BoardFails quit $$$ERROR($$$GeneralError,"probe: the board state cannot be saved")
     quit ##super()
+}
+
+Method BoardEvaluated(hour As %String, complete As %Boolean) As %Status
+{
+    if ..EvaluatedFails quit $$$ERROR($$$GeneralError,"probe: the board state cannot be saved")
+    quit ##super(hour,complete)
 }
 
 Method WeatherMode() As %String

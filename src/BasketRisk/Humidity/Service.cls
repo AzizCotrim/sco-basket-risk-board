@@ -82,11 +82,21 @@ Property LastLiveCall As %Integer;
 /// like the cursor: a start of this host starts the count again (D-43 (1)).
 Property SamplesSinceReset As %Integer [ InitialExpression = 0 ];
 
+/// 1 while the latest board value that could not be saved is still owed. It is kept in memory and
+/// saved again at the start of every cycle until a save succeeds (D-43 (6)).
+Property BoardOwed As %Boolean [ InitialExpression = 0 ];
+
+/// The hour of the owed board value; "" is the not-complete save that keeps the stored hour.
+Property OwedHour As %String;
+
+/// The complete flag of the owed board value.
+Property OwedComplete As %Boolean [ InitialExpression = 0 ];
+
 Method OnInit() As %Status
 {
     set ..Cursor=0,..NeedsReset=1,..ReplayDone=0,..Pending=0,..LastHour="",..LastLiveHour="",..LastLiveCall=""
-    set ..SamplesSinceReset=0
-    do ..LogBoardError(..BoardIncomplete())
+    set ..SamplesSinceReset=0,..BoardOwed=0,..OwedHour="",..OwedComplete=0
+    do ..LogBoardError(..SaveBoard("",0))
     $$$LOGINFO("BasketRisk weather source: "_##class(BasketRisk.Humidity.Weather).Describe()_" today="_..Today_" until="_$select(..ReplayUntil="":"-",1:..ReplayUntil))
     if '##class(BasketRisk.Humidity.Weather).ValidToday(..Today) {
         $$$LOGERROR("BasketRisk setting Today is not a valid date (yyyy-mm-dd): "_..Today)
@@ -101,6 +111,7 @@ Method OnInit() As %Status
 Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %RegisteredObject, ByRef pHint As %String) As %Status
 {
     set pOutput=""
+    do ..PayBoard()
     set mode=..WeatherMode()
     if mode="replay" {
         if ..ReplayDone quit $$$OK
@@ -121,7 +132,7 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
                 set sc=..SendSample(hourly,..Cursor-1,..Today,mode,0,.hour,.pending,.needed)
                 if $$$ISERR(sc) {
                     $$$LOGERROR("BasketRisk humidity resend failed at "_..LastHour_", the next cycle retries: "_$system.Status.GetErrorText(sc))
-                    do ..LogBoardError(..BoardIncomplete())
+                    do ..LogBoardError(..SaveBoard("",0))
                     quit $$$OK
                 }
                 set ..Pending=pending
@@ -132,7 +143,7 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
             // sent nothing or ran out of recorded hours stays incomplete (D-38, D-41)
             set sc=##class(BasketRisk.Humidity.Weather).ReplayStop(..Today,..ReplayUntil,.stop)
             if $$$ISOK(sc)&&(..LastHour'="")&&(..LastHour=stop) {
-                do ..LogBoardError(..BoardEvaluated(..LastHour,1))
+                do ..LogBoardError(..SaveBoard(..LastHour,1))
             }
             $$$LOGINFO("BasketRisk replay complete at "_..LastHour)
             quit $$$OK
@@ -154,7 +165,7 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
     }
     // the Reset sample deletes the humidity issues: it waits until the board is saved incomplete (D-41)
     if ..NeedsReset {
-        set sc=..BoardIncomplete()
+        set sc=..SaveBoard("",0)
         if $$$ISERR(sc) {
             $$$LOGERROR("BasketRisk humidity board state could not be saved, the reset waits: "_$system.Status.GetErrorText(sc))
             quit $$$OK
@@ -168,7 +179,7 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         } else {
             $$$LOGERROR("BasketRisk humidity send failed at "_hour_", the next cycle retries: "_$system.Status.GetErrorText(sc))
             // the latest sample was not evaluated (D-41)
-            do ..LogBoardError(..BoardIncomplete())
+            do ..LogBoardError(..SaveBoard("",0))
         }
         quit $$$OK
     }
@@ -183,7 +194,7 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         set ..LastLiveHour=hour
         set ..LastLiveCall=..Now()
     }
-    do ..LogBoardError(..BoardEvaluated(hour,..CompleteAfter(mode,pending,..SamplesSinceReset,needed)))
+    do ..LogBoardError(..SaveBoard(hour,..CompleteAfter(mode,pending,..SamplesSinceReset,needed)))
     quit $$$OK
 }
 
@@ -218,6 +229,34 @@ Method BoardIncomplete() As %Status
 Method BoardEvaluated(hour As %String, complete As %Boolean) As %Status
 {
     quit ##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..%ConfigName,hour,complete)
+}
+
+/// Saves a board value of this host: hour "" saves it as not complete (BoardIncomplete), any other
+/// hour saves that hour and complete (BoardEvaluated). On an error the value is kept as owed, so that
+/// PayBoard saves it again, and a newer value replaces an older owed one; a success leaves nothing
+/// owed (D-43 (6)). Logs nothing and returns the status of the save.
+Method SaveBoard(hour As %String, complete As %Boolean) As %Status
+{
+    if hour="" {
+        set sc=..BoardIncomplete()
+    } else {
+        set sc=..BoardEvaluated(hour,complete)
+    }
+    if $$$ISERR(sc) {
+        set ..BoardOwed=1,..OwedHour=hour,..OwedComplete=complete
+    } else {
+        set ..BoardOwed=0
+    }
+    quit sc
+}
+
+/// Saves the owed board value again, when there is one; each failed attempt logs one error. Runs at
+/// the start of every cycle, before any early return (D-43 (6)).
+Method PayBoard()
+{
+    if ..BoardOwed {
+        do ..LogBoardError(..SaveBoard(..OwedHour,..OwedComplete))
+    }
 }
 
 /// 1 when the board is complete right after an answered sample: only in live mode, with nothing
