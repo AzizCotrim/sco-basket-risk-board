@@ -154,7 +154,7 @@ Plans:
   3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
   4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
   5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
-**Plans**: 27/27 plans executed (7 in 7 waves, plus 20 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23)
+**Plans**: 27/30 plans executed (7 in 7 waves, plus 23 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23, 04-28 to 04-30 for G-04-32)
 
 Plans:
 **Wave 1**
@@ -207,6 +207,11 @@ Plans:
 - [x] 04-25-PLAN.md — a live clock hour before the last answered one is neither sent nor counted, with a warning and the board saved incomplete (WR-08); poll gate without the redundant condition (WR-09); start test with an owed board value and a mutation run (G-04-23) (gap wave 1)
 - [x] 04-26-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the clock fix or a recorded deferral (gap wave 2, checkpoint)
 - [x] 04-27-PLAN.md — full suite and lot checks; README clock set back rule; IN-15 wording in README and openapi; evidence; WR-08, WR-09, IN-15 dispositions (gap wave 3)
+
+**Gap closure G-04-32** *(review WR-10 option A: the live clock set back guard compares with the last hour sent, answered or not; author decision D-48, which changes D-47)*
+- [ ] 04-28-PLAN.md — a live clock hour before the last hour sent, answered or not, is neither sent nor counted, with a warning naming the last sent hour; live test with a lost later send and a clock set back; WR-08 tests on the new term; Service header and LastSentLiveHour comment (gap wave 1)
+- [ ] 04-29-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the sent hour fix or a recorded deferral (gap wave 2, checkpoint)
+- [ ] 04-30-PLAN.md — full suite and lot checks; README "A clock set back" bullet on the last sent hour; evidence; WR-10 disposition (gap wave 3)
 **Notes**:
   - Brief decision 7: `packable` counts only good stock; discounting open sales orders is optional (OPT-05, v2).
   - Natural test case from the brief: Candy Canes have 70 units against a minimum of 700, and the Peppermint Lovers Basket uses 2 per basket (cap of 35 on total stock; `packable` counts good stock only, so it can be lower).
