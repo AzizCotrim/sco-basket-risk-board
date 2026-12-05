@@ -154,7 +154,7 @@ Plans:
   3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
   4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
   5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
-**Plans**: 20/24 plans executed (7 in 7 waves, plus 17 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17)
+**Plans**: 21/24 plans executed (7 in 7 waves, plus 17 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17)
 
 Plans:
 **Wave 1**
@@ -198,7 +198,7 @@ Plans:
 
 **Gap closure G-04-17** *(review WR-02, WR-06 and WR-07, author decision D-45: WR-07 option A and one Event Log line per live count restart; planner readings accepted as D-46, WR-02 in the Lot API only with the humidity issue double count recorded as a known limitation)*
 - [x] 04-20-PLAN.md — Stock.ItemLots refuses a lot with more than one zone link row; rolled-back tests for a second row in the same zone and in another zone (gap wave 1)
-- [ ] 04-21-PLAN.md — live mode polls a new clock hour at once, LivePollSeconds spaces only repeated polls of the answered hour; one Event Log warning per live count restart; live tests (gap wave 2, after 04-20: same namespace and working tree)
+- [x] 04-21-PLAN.md — live mode polls a new clock hour at once, LivePollSeconds spaces only repeated polls of the answered hour; one Event Log warning per live count restart; live tests (gap wave 2, after 04-20: same namespace and working tree)
 - [ ] 04-22-PLAN.md — an owed answered hour is carried into a newer not-complete board save; live and replay tests (gap wave 3, after 04-21)
 - [ ] 04-23-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the new Service code or a recorded deferral (gap wave 4, checkpoint)
 - [ ] 04-24-PLAN.md — full suite and lot checks; README live poll rule, restart warning and link limitation; openapi skipped-hour wording; evidence; WR-02, WR-06, WR-07 dispositions (gap wave 5)
@@ -273,6 +273,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
-| 4. Lot API | 20/24 | In Progress | - |
+| 4. Lot API | 21/24 | In Progress | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |
