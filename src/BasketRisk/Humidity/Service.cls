@@ -11,21 +11,33 @@ Include Ensemble
 /// the real UTC hour, polls at most once per LivePollSeconds and never sends the same hour twice
 /// (D-19, D-21).
 ///
-/// A failed fetch or a failed send is logged and changes nothing: the cursor stays and the next cycle
-/// retries (D-20). A send without an answer within SYNCTIMEOUT seconds counts as a failed send; the
-/// Process does not count the late duplicate hour again (RESEARCH Pitfall 6) and Ensemble discards the
-/// late reply. When the replay reaches its stop while the last answer still had an action pending, the
-/// last hour is resent once per cycle until it is applied, and only then is the replay complete (D-31).
-/// The cursor, the reset flag and Pending live in memory on purpose: a restart of this host
-/// restarts the replay, and the first sample after the start carries Reset (D-21).
+/// Failures are logged and the next cycle tries again (D-20). A failed fetch changes nothing, so while
+/// fetches keep failing the board keeps its last saved value (D-43 (4), D-44). A failed send, and an
+/// answer saying a zone was not evaluated, move no cursor and count nothing; the next cycle sends
+/// again, the same hour in replay and the current hour in live mode (D-41 (3), D-43 (4), D-43 (5)). A
+/// send without an answer within SYNCTIMEOUT seconds counts as a failed send; the Process does not
+/// count the late duplicate hour again (RESEARCH Pitfall 6) and Ensemble discards the late reply. When
+/// the replay reaches its stop while the last answer still had an action pending, the last hour is
+/// resent once per cycle until it is applied, and only then is the replay complete (D-31).
+///
+/// In live mode the count of answered samples restarts from zero when a later hour is sent after an
+/// hour whose send failed or whose zone was not evaluated (D-43 (9)), and when the next sample sent
+/// skips one or more hours after the previous sample sent (D-44).
+///
+/// The cursor, the reset flag, Pending, the count of answered samples (SamplesSinceReset), the live
+/// hour that was not evaluated, the last live hour sent and the owed board value live in memory on
+/// purpose: a restart of this host restarts the replay and the count, and the first sample after the
+/// start carries Reset (D-21).
 ///
 /// What the board shows is persisted for the Lot API in BasketRisk.Humidity.BoardState (D-38). It is
-/// saved incomplete at every start, before a sample carrying Reset (that sample is sent only after the
-/// save succeeded, because it deletes the humidity issues) and after a failed send. Every answered
-/// sample saves its hour. A live board is complete only once at least ConsecutiveHours samples were
-/// answered since the start, as the Process answers that number, with nothing pending (D-42). The
-/// cycle that declares the replay complete saves it complete when the last evaluated hour is the stop
-/// hour (D-41).
+/// saved incomplete at every start, after a failed send or a not-evaluated answer, and before a sample
+/// carrying Reset, which is sent only after that save succeeded, because it deletes the humidity issues
+/// (D-41 (4)). Every answered new sample saves its hour, complete only in live mode once at least
+/// ConsecutiveHours samples, as the Process answers that number, were answered since the start or since
+/// the last count restart and nothing is pending (D-42). The cycle that declares the replay complete
+/// saves the board complete when the last evaluated hour is the stop hour (D-41 (1)). A value that
+/// could not be saved is saved again at the start of every cycle, and while saves keep failing the row
+/// keeps its last saved value (D-43 (6)).
 Class BasketRisk.Humidity.Service Extends Ens.BusinessService
 {
 
