@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-13
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "In replay mode `lastHour` cannot show how old the board is, so the advice for a stopped Service does not work"
   - id: IN-07
     severity: info
@@ -143,7 +143,7 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 18
+open: 17
 total: 35
 recorded: 2026-12-05T20:50:00.510Z
 ---
@@ -152,7 +152,7 @@ recorded: 2026-12-05T20:50:00.510Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-13 | warning | open | - |
+| WR-13 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 46, gap G-04-46): the README "A Service that is not running" sub-bullet now has the review's text, which keeps the first sentence and says that in live mode `lastHour` shows how old the saved board is, while in replay `lastHour` is a replayed hour and a finished replay shows the same value whether the Service runs or not, so the host is checked with `BasketRisk.Setup.Production.Status()` (the `@@JOB` and `@@RUNNING` lines); text only, no code, setting, restart or openapi change; the WR-12 row keeps the plan 04-32 record; plan 04-33 |
 | IN-07 | info | open | - |
 | WR-12 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 43, gap G-04-43): the README "Humidity board" rule has the review's sub-bullet "A Service that is not running", which says that a disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, `complete: true` included, until the next start, and that `lastHour` shows how old it is; by the author's choice the code is unchanged (no OnTearDown) and no setting, restart or openapi change was made; plan 04-32 (not in the current review) |
 | IN-21 | info | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 44, gap G-04-44): the README "Check" paragraph now says, in the review's words, that the expected lots and counts were first committed before the lot code existed (4f1677a) and that the `humidityBoard` fields were added later by regenerating the file with the same script (2d6ce3a), before the answers carried them (6eb2b74); data/lot-expected.json and the scripts are unchanged; plan 04-32 (not in the current review) |
