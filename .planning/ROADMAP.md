@@ -154,7 +154,7 @@ Plans:
   3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
   4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
   5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
-**Plans**: 32/32 plans executed (7 in 7 waves, plus 25 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23, 04-28 to 04-30 for G-04-32, 04-31 for G-04-38, 04-32 for G-04-43 and G-04-44)
+**Plans**: 32/33 plans executed (7 in 7 waves, plus 26 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23, 04-28 to 04-30 for G-04-32, 04-31 for G-04-38, 04-32 for G-04-43 and G-04-44, 04-33 for G-04-46)
 
 Plans:
 **Wave 1**
@@ -218,6 +218,9 @@ Plans:
 
 **Gap closure G-04-43 and G-04-44** *(review WR-12 and IN-21, author choice A in UAT tests 43 and 44: one README sub-bullet for a humidity Service that is not running and one corrected answer key sentence, both in the review's words; no code, setting, restart or openapi change)*
 - [x] 04-32-PLAN.md — README Humidity board sub-bullet "A Service that is not running" (WR-12); README Check paragraph dates the answer key as the git history shows (IN-21); WR-12 and IN-21 dispositions (gap wave 1)
+
+**Gap closure G-04-46** *(review WR-13, author choice A in UAT test 46: replace the README sub-bullet "A Service that is not running" with the review text, so a stopped humidity Service can be told in replay as well; no code, setting, restart or openapi change)*
+- [ ] 04-33-PLAN.md — README sub-bullet "A Service that is not running": `lastHour` in live mode, `BasketRisk.Setup.Production.Status()` in replay (review text, one line); WR-13 disposition (gap wave 1)
 **Notes**:
   - Brief decision 7: `packable` counts only good stock; discounting open sales orders is optional (OPT-05, v2).
   - Natural test case from the brief: Candy Canes have 70 units against a minimum of 700, and the Peppermint Lovers Basket uses 2 per basket (cap of 35 on total stock; `packable` counts good stock only, so it can be lower).
