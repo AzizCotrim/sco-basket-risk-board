@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-15-PLAN.md
-last_updated: "2026-12-05T01:06:33.512Z"
+stopped_at: Completed 04-19-PLAN.md
+last_updated: "2026-12-05T01:11:53.850Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 04 execution started
-state_head: 70f65c27b5a62ed9583e5f3357e4de9e6b3098f7
+state_head: ba618b75468a4ced687b561c8c12654e1208cfc8
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 43
-  completed_plans: 40
+  completed_plans: 41
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 17 of 19
+Plan: 18 of 19
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 04 execution started
 
@@ -98,6 +98,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P14 | 5min | 2 tasks | 6 files |
 | Phase 04 P16 | 3min | 2 tasks | 5 files |
 | Phase 04 P15 | 4min | 3 tasks | 5 files |
+| Phase 04 P19 | 3min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -178,6 +179,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-16: no host restarted and no setting changed; the REST API already runs the new Lot and API classes, the host restart stays the author's decision in 04-17
 - [Phase 04]: 04-15: a sample with a zone not evaluated is handled as a failed send (SampleResponse.NotEvaluated, D-43 (5), WR-05) and an unsaved board value is saved again at the start of every cycle (SaveBoard, PayBoard, D-43 (6), WR-04)
 - [Phase 04]: 04-15: no host restarted and no setting changed; the running hosts get the humidity changes at the restart the author decides in 04-17
+- [Phase 04]: 04-19: a passed-over live hour restarts the answered-sample count: a lost or not-evaluated hour before a later one (D-43 (9)) and a skipped hour (D-44); Service header states the board rules once (IN-08)
+- [Phase 04]: 04-19: no host restarted and no setting changed; the running hosts get the 04-14, 04-15 and 04-19 code at the restart the author decides in 04-17
 
 ### Pending Todos
 
@@ -203,6 +206,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:06:33.179Z
-Stopped at: Completed 04-15-PLAN.md
+Last session: 2026-12-05T01:11:53.502Z
+Stopped at: Completed 04-19-PLAN.md
 Resume file: None
