@@ -114,6 +114,8 @@ created: "2026-12-03"
 | T-04-70 | Denial of Service | demo board during the rebuild | medium | mitigate | author checkpoint APPROVED_WR10_RESTART=yes, CHECK-HUMIDITY-OK, VERIFIED-WR10-RESTART=1 in 04-NOTES.md | closed |
 | T-04-71 | Repudiation | README rule that names another hour than the warning, or promises more than the code does | medium | mitigate | README bullet names the last sent hour, VERIFIED-WR10-FIXES=1; the human read of the bullet stays a phase check | closed |
 | T-04-72 | Repudiation | disposition recorded without the work | medium | mitigate | VERIFIED-WR10-FIXES=1 and the WR-10 row of 04-REVIEW-DISPOSITION.md | closed |
+| T-04-73 | Repudiation | README sentence that claims more than the code holds, or an edit beyond the one sentence the author approved | low | mitigate | README equals 866c7cc with only the IN-19 sentence replaced (README-ONLY-IN19, rerun by the orchestrator); openapi sha256 and src, scripts, data, web, docs unchanged | closed |
+| T-04-74 | Repudiation | disposition recorded without the change, or other findings rewritten | low | mitigate | IN-19 row fixed citing G-04-38, open 17, total 32, 32 rows in 04-REVIEW-DISPOSITION.md | closed |
 
 *Verification depth: ASVS level 1 (grep of the code and the recorded plan evidence); no auditor agent was needed because the register was written at plan time and no threat is open.*
 
@@ -183,4 +185,12 @@ created: "2026-12-03"
 |---|---|
 | Threats found | 73 |
 | Closed | 73 |
+| Open | 0 |
+
+## Security Audit 2026-12-05
+
+| Metric | Count |
+|---|---|
+| Threats found | 75 |
+| Closed | 75 |
 | Open | 0 |
