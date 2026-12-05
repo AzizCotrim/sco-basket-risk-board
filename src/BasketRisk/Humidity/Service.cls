@@ -8,10 +8,13 @@ Include Ensemble
 /// hour of Today (HUM-05, D-25), then logs "replay complete" once and sends nothing more. Today stays
 /// the business date of every sample either way. A ReplayUntil that Weather.ReplayStop refuses is
 /// logged at start and the replay sends nothing. Live (the variable names a real Open-Meteo): it uses
-/// the real UTC hour and polls at the first cycle whose clock hour differs from the last live hour
+/// the real UTC hour and polls at the first cycle whose clock hour is later than the last live hour
 /// answered; LivePollSeconds only spaces repeated polls of that hour, and an answered hour is not sent
-/// again. A failed fetch or send leaves the last live hour as it is, so the next cycle polls again
-/// (Phase 2 D-19, D-20, D-21; D-45, D-46 (1) to (3)).
+/// again. A clock hour earlier than it (the clock was set back) is not fetched, sent or counted: each
+/// such cycle writes a warning to the Event Log and saves the board not complete, which stays so until
+/// a later hour is answered or the host restarts (review WR-08, D-47). A failed fetch or send leaves
+/// the last live hour as it is, so the next cycle polls again (Phase 2 D-19, D-20, D-21; D-45, D-46 (1)
+/// to (3)).
 ///
 /// Failures are logged and the next cycle tries again (D-20). A failed fetch changes nothing, so while
 /// fetches keep failing the board keeps its last saved value (D-43 (4), D-44). A failed send, and an
@@ -156,7 +159,7 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         }
         // a new clock hour is polled at once; LivePollSeconds only spaces repeated polls of the hour
         // already answered (D-45, D-46 (1) and (2))
-        if (clockHour=..LastLiveHour)&&(..LastLiveCall'="")&&((..Now()-..LastLiveCall)<..LivePollSeconds) quit $$$OK
+        if (clockHour=..LastLiveHour)&&((..Now()-..LastLiveCall)<..LivePollSeconds) quit $$$OK
     }
     set sc=..FetchWeather(.hourly)
     if $$$ISERR(sc) {
