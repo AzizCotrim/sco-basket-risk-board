@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
-status: executing
-stopped_at: Completed 04-17-PLAN.md
-last_updated: "2026-12-05T01:28:34.286Z"
+status: verifying
+stopped_at: Completed 04-18-PLAN.md
+last_updated: "2026-12-05T01:33:34.668Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 04 execution started
-state_head: 773810f88024c16e50848108f0c0245dc117b937
+state_head: 8453133496c9b7338017fbd5c5f08ef93897b275
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 43
-  completed_plans: 42
+  completed_plans: 43
   percent: 50
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 Phase: 04 (Lot API) — EXECUTING
 Plan: 19 of 19
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-04 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
@@ -100,6 +100,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P15 | 4min | 3 tasks | 5 files |
 | Phase 04 P19 | 3min | 3 tasks | 3 files |
 | Phase 04 P17 | 8min | 2 tasks | 1 files |
+| Phase 04 P18 | 4min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -183,6 +184,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-19: a passed-over live hour restarts the answered-sample count: a lost or not-evaluated hour before a later one (D-43 (9)) and a skipped hour (D-44); Service header states the board rules once (IN-08)
 - [Phase 04]: 04-19: no host restarted and no setting changed; the running hosts get the 04-14, 04-15 and 04-19 code at the restart the author decides in 04-17
 - [Phase 04]: 04-17: the author replied 'Reiniciar agora (Recommended)': the three BasketRisk hosts were restarted once on the 04-14, 04-15 and 04-19 code, CallInterval stays 2; state A rebuilt, new jobs for Service and Process, persisted board complete at 2026-11-26T17:00 (VERIFIED-RULE-RESTART=1)
+- [Phase 04]: 04-18: openapi and README state the humidity board rule of D-41 (1), D-42, D-43 and D-44; full suite (176 methods), check_lots.sh and check_openapi.py pass on the restarted production (VERIFIED-BOARD-RULE=1); CR-01, WR-03, WR-04, WR-05, IN-08, IN-09 fixed
 
 ### Pending Todos
 
@@ -196,7 +198,6 @@ None yet.
 - [Phase 3]: 13 code review findings are still open (03-REVIEW-DISPOSITION.md; WR-03 and WR-05 fixed in 04-01); the verifier flagged WR-01 as priority before the demo or Phase 4, and WR-06 (README check commands) before packaging
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
-- [Phase 4]: open point for the author (04-13, read from the code, not run): in live mode a Service start deletes the issues, yet by D-38 the board reads complete after the first answered sample while ConsecutiveHours 2 lets no zone open before a second hour; default replay is not affected
 
 ## Deferred Items
 
@@ -208,6 +209,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:28:33.938Z
-Stopped at: Completed 04-17-PLAN.md
+Last session: 2026-12-05T01:33:29.085Z
+Stopped at: Completed 04-18-PLAN.md
 Resume file: None
