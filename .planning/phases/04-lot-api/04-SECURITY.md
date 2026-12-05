@@ -78,6 +78,18 @@ created: "2026-12-03"
 | T-04-35 | Tampering | board values into ObjectScript lines | medium | mitigate | scripts/check_lots.sh passes them through quoted(); bound SQL value | closed |
 | T-04-36 | Information Disclosure | credentials in README and script | low | accept | accepted (AR-04-06) | closed |
 | T-04-SC | Tampering | package installs | high | mitigate | no package installed in any plan; new Python scripts import only the standard library and repo scripts | closed |
+| T-04-37 | Tampering | live board write after an answered sample | high | mitigate | TestLiveFirstSampleAfterStart and TestCompleteAfter in the full run of 2026-12-04 (All PASSED); HoursNeeded read in Humidity/Service.cls | closed |
+| T-04-38 | Tampering | test probes and the real board row | medium | mitigate | live tests of ReplayRetryTest compare Snapshot before and after; full run All PASSED; real board row verified afterwards by check_lots.sh | closed |
+| T-04-39 | Tampering | replay and live board after a failed Step | high | mitigate | TestLostStepHourIsSentAgain and TestLiveNotEvaluatedResetIsSentAgain (04-15-SUMMARY, full run All PASSED) | closed |
+| T-04-40 | Repudiation | a board save that fails silently | high | mitigate | SaveBoard and PayBoard in Humidity/Service.cls; TestFailedCompletionSaveIsRetried and TestFailedLiveSaveIsRetried pass; residual risk of D-43 (6) as stated by the author | closed |
+| T-04-41 | Tampering | humidityBoard of an answer built across a restart | high | mitigate | Stock.HoldsAndBoard called by Lot/Next.cls and Lot/Packable.cls; TestBoardReadTwiceNext and TestBoardReadTwicePackable pass | closed |
+| T-04-42 | Information Disclosure | an invalid or failed second read | medium | mitigate | TestBadSecondBoard passes (fixed 500 body) | closed |
+| T-04-43 | Denial of Service | demo board during the rebuild | medium | mitigate | author checkpoint answered; 04-NOTES.md APPROVED_RULE_RESTART=yes and VERIFIED-RULE-RESTART=1 (04-17-SUMMARY) | closed |
+| T-04-44 | Repudiation | README rule that promises more than the code does | high | mitigate | README rule and openapi updated (04-18-SUMMARY); the human read as Sam stays as UAT tests 11 and 12 | closed |
+| T-04-45 | Repudiation | dispositions recorded without the work | medium | mitigate | 04-NOTES.md VERIFIED-BOARD-RULE=1; 04-REVIEW-DISPOSITION.md (04-18-SUMMARY) | closed |
+| T-04-46 | Tampering | live board after a passed-over hour | high | mitigate | TestLiveLostHourRestartsTheCount, TestLiveNotEvaluatedHourRestartsTheCount, TestLiveFailedFetchHourRestartsTheCount and TestLiveUnpolledHourRestartsTheCount pass | closed |
+| T-04-47 | Tampering | live board during a weather fetch outage | medium | accept | accepted: author decision D-44 (AR-04-07) | closed |
+| T-04-48 | Repudiation | Service header that misstates the rules | low | mitigate | Service header rewritten, header gates of 04-19 task 3 (04-19-SUMMARY) | closed |
 
 *Verification depth: ASVS level 1 (grep of the code and the recorded plan evidence); no auditor agent was needed because the register was written at plan time and no threat is open.*
 
@@ -93,6 +105,7 @@ created: "2026-12-03"
 | AR-04-04 | T-04-24 | Only the documented local dev default superuser and SYS (CLAUDE.md); env variables override it; the password is never printed; Phase 6 adds the read-only demo user | plan disposition (accept) | 2026-12-03 |
 | AR-04-05 | T-04-32 | The last evaluated simulated hour is not sensitive; the API stays password protected and read only (D-21, D-22) | plan disposition (accept) | 2026-12-03 |
 | AR-04-06 | T-04-36 | Unchanged from AR-04-04: only the documented local dev default, overridable, never printed | plan disposition (accept) | 2026-12-03 |
+| AR-04-07 | T-04-47 | A failed weather fetch changes nothing, so the live board keeps its last saved value until the next sample sent; stated in the README and the openapi description | author decision D-44 | 2026-12-04 |
 
 ---
 
@@ -119,4 +132,12 @@ created: "2026-12-03"
 |---|---|
 | Threats found | 37 |
 | Closed | 37 |
+| Open | 0 |
+
+## Security Audit 2026-12-05
+
+| Metric | Count |
+|---|---|
+| Threats found | 49 |
+| Closed | 49 |
 | Open | 0 |
