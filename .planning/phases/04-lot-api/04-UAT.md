@@ -3,7 +3,7 @@ status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T11:50:00Z
+updated: 2026-12-05T12:40:36Z
 ---
 
 ## Current Test
@@ -151,12 +151,36 @@ result: pass
 expected: Accept the verifier evidence per item, or ask for a wired enforcement check
 result: pass
 
+### 32. Decide WR-10. Live mode: hour 14 answered and complete; nothing sent at 15; the send at 16 gets no answer but the Process evaluates it; the clock is set back to 15 and then reaches 16 again
+expected: The author states whether the clock rule must compare with the last hour sent (review proposal, no new number), or accepts the residual path. Today: board complete 1 at 16 after the zones evaluated one hour since the gap; on a forward clock the same weather leaves it incomplete and opens the zone one hour later. Verifier recommendation: fix with a test before feature freeze (12-14), because the error is on the unsafe side and it is the failure the author already chose to fix in WR-08; accepting it with one README sentence is defensible given the three coinciding conditions
+result: [pending]
+
+### 33. 04-27 human-check: read the new 'A clock set back' bullet and the 'A live hour with no sample' parenthesis of the Humidity board rule as Sam on a December Monday
+expected: You understand what a clock set back does to the live board, what the Event Log warning tells you and when the board turns complete again. Note while reading: the README says 'last evaluated hour', the Event Log message says 'last answered hour'. Verifier recommendation: pass, the bullet matches the code for D-47; if WR-10 is fixed, this bullet changes with it
+result: [pending]
+
+### 34. Judgment prohibition 04-25: 'The running production is not restarted by this plan; a restart is the author's decision in 04-26'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (Service start lines in the Event Log at 11:15:30 and 12:19:37 UTC only; 04-25 ran from 12:11 to 12:15). Recommendation: held
+result: [pending]
+
+### 35. Judgment prohibition 04-27: 'No README Try it output block is edited and no value is typed or adjusted by hand'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the diff since 977b34b touches no Try it block). Recommendation: held
+result: [pending]
+
+### 36. Judgment prohibition 04-27: 'No new threshold, duration, poll interval or KPI figure appears in the README or openapi text'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the added sentences carry no number). Recommendation: held
+result: [pending]
+
+### 37. Acknowledge the test-tier prohibitions of plans 04-25 (no setting added or changed) and 04-26 (only the three BasketRisk hosts restarted; no container, SCO host, setting or foreign issue changed)
+expected: Accept the verifier evidence per item, or ask for a wired enforcement check. Recommendation: accept; the 'no SCO host touched' part rests on the 04-NOTES record
+result: [pending]
+
 ## Summary
 
-total: 31
+total: 37
 passed: 24
 issues: 7
-pending: 0
+pending: 6
 skipped: 0
 blocked: 0
 
