@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T21:33:06Z
+updated: 2026-12-05T21:35:36.651Z
 ---
 
 ## Current Test
@@ -235,14 +235,15 @@ note: "Presented in Portuguese (Brazil) with options A (accept) and B (ask for a
 
 ### 48. Acknowledge the two test-tier prohibitions of plan 04-33: the README changes only by the WR-13 sub-bullet line; no file under src, scripts, data, web or docs changes and nothing is run against IRIS
 expected: Accept the verifier evidence, or ask for a wired enforcement check. Recommendation: accept. Run by the verifier: the exact-text gate against 3934396 prints README-ONLY-WR13, git diff 3934396 HEAD is empty for src, scripts, data, web and docs, docs/openapi.json keeps sha256 c5a3760e...847feb, no class was compiled after 17:07:45 UTC and the humidity Service start is still the one of 16:26:12 UTC (the plan ran at about 21:22 UTC). Timestamps cannot show that no read-only command ran during the plan
-result: [pending]
+result: pass
+note: "Presented in Portuguese (Brazil) with options A (accept) and B (ask for a wired check); Claude recommended A. Author replied: A."
 
 ## Summary
 
 total: 48
-passed: 35
+passed: 36
 issues: 12
-pending: 1
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -481,7 +482,9 @@ blocked: 0
 
 - gap_id: G-04-46
   truth: "The README 'A Service that is not running' sub-bullet tells the reader how to detect a stopped humidity Service in both modes: lastHour shows the age of the board in live mode, and in replay the host is checked with BasketRisk.Setup.Production.Status() (04-REVIEW WR-13)"
-  status: failed
+  status: resolved
+  resolved_by: 04-33-PLAN.md
+  resolved_at: 2026-12-05
   reason: "User reported: A (author's choice: replace the sub-bullet with the review text; text only)"
   severity: minor
   test: 46
