@@ -1,5 +1,5 @@
 ---
-status: complete
+status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
@@ -228,5 +228,6 @@ blocked: 0
     - "Refuse the duplicate zone link, with a rolled back test"
     - "Carry the owed hour into a newer not complete board value, with a test (reading of D-43 (6) against D-41 (2) as proposed in the review)"
     - "Record the new live poll rule in 04-CONTEXT.md, implement it with a test, update README and the Service comment"
+    - "Log one Event Log line each time the live answered sample count restarts, with a test (author, UAT 2026-12-04)"
     - "Record the dispositions in 04-REVIEW-DISPOSITION.md"
   debug_session: ""
