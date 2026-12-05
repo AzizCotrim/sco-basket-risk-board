@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T01:47:11Z
+updated: 2026-12-05T02:10:37.197Z
 ---
 
 ## Current Test
@@ -62,15 +62,11 @@ severity: minor
 
 ### 11. 04-13-PLAN human-check: Read the new \"Humidity board\" rule and the Try it outputs as Sam on a December Monday: confirm you would understand from humidityBoard and the summary when the numbers are complete and when to check again before shipping.
 expected: The rule and outputs are clear enough to act on
-result: blocked
-blocked_by: other
-reason: '"bloqueado": read after gap closure G-04-9 rewrites the README board rule'
+result: pass
 
 ### 12. 04-07-PLAN human-check: Read the README \"Lot API\" section as Sam on a December Monday: run the first curl command and confirm the answer names the lot to use, its zone and the humidity flag in a way you would act on; confirm the packable example and its summary sentence read clearly.
 expected: Passed in UAT test 1 on 2026-12-03; the section changed since (board rule and outputs), so one confirmation closes both reads
-result: blocked
-blocked_by: other
-reason: '"bloqueado" (answer to test 11, which offered to block test 12 for the same reason): read after gap closure G-04-9 rewrites the README board rule'
+result: pass
 
 ### 13. Judgment prohibition 04-10: 'The running production is not restarted by this plan; the restart is the author's decision in 04-11'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (Event Log at 00:09:30 UTC still reports the Service running the previous code; the restart is recorded at 00:14:30 UTC after the author's reply)
@@ -90,32 +86,34 @@ result: pass
 
 ### 17. Triage the open review warnings WR-06, WR-07 and WR-02 and record a disposition for each in 04-REVIEW-DISPOSITION.md
 expected: Fix, defer or accept per finding. WR-07 needs an author decision on the live poll rule (D-19, D-21); WR-06 needs a reading of D-43 (6) against D-41 (2)
-result: [pending]
+result: issue
+reported: "corrigir os três, opção A no WR-07"
+severity: major
 
 ### 18. Judgment prohibition, stated in 04-14, 04-15 and 04-19: 'The running production is not restarted by this plan; the restart is the author's decision in 04-17'
 expected: Resolve as held or violated, per plan. Non-authoritative verifier verdict: held (the Event Log of the Service shows start lines at 2026-12-04 23:22:41 and 2026-12-05 01:21:33 UTC only; the second is the approved restart of 04-17)
-result: [pending]
+result: pass
 
 ### 19. Judgment prohibition 04-18: 'README outputs are copied from a run in this plan; no value is typed or adjusted by hand'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (5 of 5 README command blocks in Try it reproduce the printed output today)
-result: [pending]
+result: pass
 
 ### 20. Judgment prohibition 04-18: 'No new threshold, duration, poll interval or KPI figure appears in the README or openapi text: only the settings and decisions already recorded and measured times'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the figures are ConsecutiveHours 2, LivePollSeconds 3600, CallInterval 2 and 30, and measured or derived rebuild times; the 81 minute sentence predates this round)
-result: [pending]
+result: pass
 
 ### 21. Acknowledge the 6 test-tier prohibitions of plans 04-14, 04-15, 04-16 (two), 04-17 and 04-19 listed in the report section 'Prohibitions'
 expected: Accept the verifier evidence per item, or ask for a wired enforcement check
-result: [pending]
+result: pass
 
 ## Summary
 
 total: 21
-passed: 10
-issues: 4
-pending: 5
+passed: 16
+issues: 5
+pending: 0
 skipped: 0
-blocked: 2
+blocked: 0
 
 ## Gaps
 
@@ -168,7 +166,9 @@ blocked: 2
 
 - gap_id: G-04-9
   truth: "The Lot API never answers humidityBoard complete true while the humidity holds may be missing: a live board is complete only after at least ConsecutiveHours answered samples since the last reset, with nothing pending (04-REVIEW CR-01), and a board read around a reset, a failed board save or a failed Step does not leave it reading complete (WR-03, WR-04, WR-05)"
-  status: failed
+  status: resolved
+  resolved_by: 04-18-PLAN.md
+  resolved_at: 2026-12-04
   reason: "User reported: A, corrigir WR-03, WR-04 e WR-05 (author's choice: change D-41 (3) as in CR-01 option A, reusing ConsecutiveHours with no new number, and fix the three warnings)"
   severity: major
   test: 9
@@ -192,7 +192,9 @@ blocked: 2
 
 - gap_id: G-04-10
   truth: "Tests run a live mode Service cycle and show the board state after an answered sample with nothing pending, after one with an action pending and after a failed send, under the completeness rule decided in G-04-9"
-  status: failed
+  status: resolved
+  resolved_by: 04-18-PLAN.md
+  resolved_at: 2026-12-04
   reason: "User reported: teste (author's choice: add the live cycle test instead of accepting by override)"
   severity: minor
   test: 10
@@ -206,4 +208,25 @@ blocked: 2
       issue: "no live mode case"
   missing:
     - "A Mode() seam and live cycle tests: first sample after a start, nothing pending, action pending, failed send"
+  debug_session: ""
+
+- gap_id: G-04-17
+  truth: "The open review warnings are fixed: a lot with a second zone link row is refused with an error instead of double counted (WR-02); a failed send does not discard an owed evaluated lastHour (WR-06); in live mode a poll happens as soon as the clock hour differs from the last live hour, with LivePollSeconds only spacing repeated polls of the same hour (WR-07 option A)"
+  status: failed
+  reason: "User reported: corrigir os três, opção A no WR-07 (author's triage of WR-02, WR-06 and WR-07; option A changes the live poll rule of D-19 and D-21)"
+  severity: major
+  test: 17
+  root_cause: "ItemLots joins ProductInventory to BasketRiskLotZone and pushes one lot per joined row (WR-02); SaveBoard replaces the owed value even when the newer call carries no hour (WR-06); the live gate is timed from the end of the previous send (WR-07)"
+  artifacts:
+    - path: "src/BasketRisk/Lot/Stock.cls"
+      issue: "ItemLots does not refuse a lot with more than one zone link"
+    - path: "src/BasketRisk/Humidity/Service.cls"
+      issue: "SaveBoard drops an owed hour; the live poll gate uses elapsed seconds since the previous send"
+    - path: "README.md"
+      issue: "live poll rule and skipped hour text follow the old gate"
+  missing:
+    - "Refuse the duplicate zone link, with a rolled back test"
+    - "Carry the owed hour into a newer not complete board value, with a test (reading of D-43 (6) against D-41 (2) as proposed in the review)"
+    - "Record the new live poll rule in 04-CONTEXT.md, implement it with a test, update README and the Service comment"
+    - "Record the dispositions in 04-REVIEW-DISPOSITION.md"
   debug_session: ""
