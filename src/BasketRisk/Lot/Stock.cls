@@ -205,8 +205,8 @@ ClassMethod Level(data As %String, severity As %String) As %String [ Private ]
 /// D-03). Each element is {uid, quantity, expirationDate, daysToExpiry, zone, reason} and, for a soft
 /// lot in a zone of holds, level. zone is null when the lot has no zone link. reason is the first that
 /// applies of "expired", "expiringSoon" and "humidityIssue" (a soft lot in a holding zone, D-06,
-/// D-09), else "". An error for a failed read, a lot without a readable expirationDate or a soft lot
-/// without a zone (D-10); lots is then "".
+/// D-09), else "". An error for a failed read, a lot with more than one zone link row (review WR-02,
+/// D-45), a lot without a readable expirationDate or a soft lot without a zone (D-10); lots is then "".
 ClassMethod ItemLots(item As %String, today As %String, windowDays As %Integer, ByRef holds, Output lots As %DynamicArray) As %Status
 {
     set lots=""
@@ -217,6 +217,8 @@ ClassMethod ItemLots(item As %String, today As %String, windowDays As %Integer, 
     set soft=..Soft(item),found=[]
     while rs.%Next() {
         set uid=rs.%Get("uid"),expires=rs.%Get("expirationDate"),zone=rs.%Get("zoneId")
+        if $data(seen(uid)) return $$$ERROR($$$GeneralError,"lot "_uid_" has more than one zone link: run scripts/setup_zones.sh")
+        set seen(uid)=""
         if '##class(BasketRisk.Humidity.Weather).ValidToday($extract(expires,1,10)) return $$$ERROR($$$GeneralError,"lot "_uid_" has no readable expirationDate: "_expires)
         if soft&&(zone="") return $$$ERROR($$$GeneralError,"soft lot "_uid_" has no zone link: run scripts/setup_zones.sh")
         set reason=..Reason(expires,today,windowDays,.days)
