@@ -154,7 +154,7 @@ Plans:
   3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
   4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
   5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
-**Plans**: 30/31 plans executed (7 in 7 waves, plus 24 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23, 04-28 to 04-30 for G-04-32, 04-31 for G-04-38)
+**Plans**: 31/31 plans executed (7 in 7 waves, plus 24 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23, 04-28 to 04-30 for G-04-32, 04-31 for G-04-38)
 
 Plans:
 **Wave 1**
@@ -214,7 +214,7 @@ Plans:
 - [x] 04-30-PLAN.md — full suite and lot checks; README "A clock set back" bullet on the last sent hour; evidence; WR-10 disposition (gap wave 3)
 
 **Gap closure G-04-38** *(review IN-19, author choice in UAT test 38: correct the one README sentence that compares the last sent hour with `lastHour`, with the review text; no code, setting or openapi change)*
-- [ ] 04-31-PLAN.md — README "A clock set back" bullet: the last sent hour can differ from `lastHour` (review text, one sentence); IN-19 disposition (gap wave 1)
+- [x] 04-31-PLAN.md — README "A clock set back" bullet: the last sent hour can differ from `lastHour` (review text, one sentence); IN-19 disposition (gap wave 1)
 **Notes**:
   - Brief decision 7: `packable` counts only good stock; discounting open sales orders is optional (OPT-05, v2).
   - Natural test case from the brief: Candy Canes have 70 units against a minimum of 700, and the Peppermint Lovers Basket uses 2 per basket (cap of 35 on total stock; `packable` counts good stock only, so it can be lower).
@@ -286,6 +286,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
-| 4. Lot API | 30/30 | In Progress | - |
+| 4. Lot API | 31/31 | In Progress | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |
