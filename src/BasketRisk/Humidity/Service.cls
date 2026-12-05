@@ -80,8 +80,13 @@ Property LastLiveCall As %Integer;
 
 /// Answered samples since the last reset, the sample carrying Reset included. In memory on purpose,
 /// like the cursor: a start of this host starts the count again (D-43 (1)). In live mode it also
-/// restarts from zero when an hour is passed over (D-43 (9)).
+/// restarts from zero when an hour is passed over (D-43 (9), D-44).
 Property SamplesSinceReset As %Integer [ InitialExpression = 0 ];
+
+/// The hour of the last live sample sent, answered or not, "" before the first one. In memory like the
+/// count and cleared at every start. A later sample that skips one or more hours after it restarts the
+/// count of answered samples from zero (D-44).
+Property LastSentLiveHour As %String;
 
 /// The latest live hour whose send failed or whose answer said a zone was not evaluated, "" when there
 /// is none. Kept in memory like the count and cleared at every start. When a later hour is sent, that
@@ -101,7 +106,8 @@ Property OwedComplete As %Boolean [ InitialExpression = 0 ];
 Method OnInit() As %Status
 {
     set ..Cursor=0,..NeedsReset=1,..ReplayDone=0,..Pending=0,..LastHour="",..LastLiveHour="",..LastLiveCall=""
-    set ..SamplesSinceReset=0,..UnevaluatedLiveHour="",..BoardOwed=0,..OwedHour="",..OwedComplete=0
+    set ..SamplesSinceReset=0,..UnevaluatedLiveHour="",..LastSentLiveHour=""
+    set ..BoardOwed=0,..OwedHour="",..OwedComplete=0
     do ..LogBoardError(..SaveBoard("",0))
     $$$LOGINFO("BasketRisk weather source: "_##class(BasketRisk.Humidity.Weather).Describe()_" today="_..Today_" until="_$select(..ReplayUntil="":"-",1:..ReplayUntil))
     if '##class(BasketRisk.Humidity.Weather).ValidToday(..Today) {
@@ -177,10 +183,19 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
             quit $$$OK
         }
     }
-    // a live hour that was not evaluated is abandoned once a later hour is sent: the count of answered
-    // samples restarts, and the sample about to be sent is the first new one (D-43 (9))
-    if (mode="live")&&(..UnevaluatedLiveHour'="")&&(hour]..UnevaluatedLiveHour) {
-        set ..SamplesSinceReset=0,..UnevaluatedLiveHour=""
+    // live: an hour that is passed over restarts the count of answered samples, and the sample about
+    // to be sent is the first new one
+    if mode="live" {
+        // a later hour abandons the one that was not evaluated (D-43 (9))
+        if (..UnevaluatedLiveHour'="")&&(hour]..UnevaluatedLiveHour) {
+            set ..SamplesSinceReset=0,..UnevaluatedLiveHour=""
+        }
+        // one or more hours were skipped since the last sample sent (D-44)
+        if (..LastSentLiveHour'="")&&(hour]..HourAfter(..LastSentLiveHour)) {
+            set ..SamplesSinceReset=0
+        }
+        // set before the send: a sample whose send fails is still the previous sample sent
+        set ..LastSentLiveHour=hour
     }
     set sc=..SendSample(hourly,index,asOf,mode,..NeedsReset,.hour,.pending,.needed)
     if $$$ISERR(sc) {
@@ -286,6 +301,17 @@ ClassMethod CompleteAfter(mode As %String, pending As %Boolean, evaluated As %In
     set hours=$get(needed)
     if (hours'?1.N)||(hours'>0) quit 0
     quit (+$get(evaluated))'<hours
+}
+
+/// The hour one hour after hour, as YYYY-MM-DDTHH:00; "" when hour is not a valid hour
+/// (Weather.ValidHour). Plain calendar arithmetic, used to see that a live sample skips an hour
+/// (D-44). Pure.
+ClassMethod HourAfter(hour As %String) As %String
+{
+    if '##class(BasketRisk.Humidity.Weather).ValidHour($get(hour)) quit ""
+    set day=$piece(hour,"T",1),clock=+$extract(hour,12,13)
+    if clock<23 quit day_"T"_$translate($justify(clock+1,2)," ",0)_":00"
+    quit $zdate($zdateh(day,3)+1,3)_"T00:00"
 }
 
 /// Logs a board state that could not be saved; an OK status logs nothing.
