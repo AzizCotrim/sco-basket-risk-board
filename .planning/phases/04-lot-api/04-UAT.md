@@ -3,7 +3,7 @@ status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T15:49:48.512Z
+updated: 2026-12-05T16:48:07.000Z
 ---
 
 ## Current Test
@@ -178,12 +178,28 @@ result: pass
 expected: Accept the verifier evidence per item, or ask for a wired enforcement check. Recommendation: accept; the 'no SCO host touched' part rests on the 04-NOTES record
 result: pass
 
+### 38. 04-30 human-check: read the changed 'A clock set back' bullet of the README Humidity board rule as Sam on a December Monday
+expected: You understand what the last sent hour is, why it can differ from lastHour, what the Event Log warning tells you and when the board turns complete again. Note while reading (review IN-19, reproduced by the verifier): the sentence 'The last sent hour is later than `lastHour` when its answer was lost or said a zone could not be evaluated' is not always true. After a Service restart in the same UTC hour with the first sample lost the two are equal; after a restart with the clock behind the stored hour the last sent hour is earlier. Verifier recommendation: correct that one sentence (the review proposes: 'The last sent hour can differ from `lastHour`, for example it is later when an answered run goes on and the next answer is lost or says a zone could not be evaluated.') and pass the rest, which matches the code; it is a text change with no new number and no restart, and judges read this README. Passing it as it is can be defended: the rule on what is sent and on complete is stated correctly, only the comparison with lastHour is too strong
+result: [pending]
+
+### 39. Judgment prohibition 04-28: 'The running production is not restarted by this plan; a restart is the author's decision in 04-29'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (Service start lines in the Event Log at 15:15:15 and 16:26:12 UTC; 04-28 ran from 16:18:39 to 16:20:39, and at 16:19:24 the running job logged that it continued with the previous code). Recommendation: held
+result: [pending]
+
+### 40. Judgment prohibition 04-30: 'No README Try it output block is edited and no value is typed or adjusted by hand'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the README diff since de7848a is the single 'A clock set back' line). Recommendation: held
+result: [pending]
+
+### 41. Acknowledge the test-tier prohibitions of plans 04-28 (no setting added or changed; review IN-16 and IN-17 not applied), 04-29 (only the three BasketRisk hosts disabled and enabled; no container, SCO host, setting or foreign issue changed) and 04-30 (no new figure in the README; openapi.json unchanged)
+expected: Accept the verifier evidence per item, or ask for a wired enforcement check. Recommendation: accept; the 'only the three hosts' and 'no SCO host touched' parts of 04-29 rest on the 04-NOTES record
+result: [pending]
+
 ## Summary
 
-total: 37
+total: 41
 passed: 29
 issues: 8
-pending: 0
+pending: 4
 skipped: 0
 blocked: 0
 
