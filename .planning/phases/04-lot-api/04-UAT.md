@@ -3,7 +3,7 @@ status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-04T22:12:59.717Z
+updated: 2026-12-05T01:47:11Z
 ---
 
 ## Current Test
@@ -88,12 +88,32 @@ result: pass
 expected: Accept the verifier evidence per item, or ask for a wired enforcement check
 result: pass
 
+### 17. Triage the open review warnings WR-06, WR-07 and WR-02 and record a disposition for each in 04-REVIEW-DISPOSITION.md
+expected: Fix, defer or accept per finding. WR-07 needs an author decision on the live poll rule (D-19, D-21); WR-06 needs a reading of D-43 (6) against D-41 (2)
+result: [pending]
+
+### 18. Judgment prohibition, stated in 04-14, 04-15 and 04-19: 'The running production is not restarted by this plan; the restart is the author's decision in 04-17'
+expected: Resolve as held or violated, per plan. Non-authoritative verifier verdict: held (the Event Log of the Service shows start lines at 2026-12-04 23:22:41 and 2026-12-05 01:21:33 UTC only; the second is the approved restart of 04-17)
+result: [pending]
+
+### 19. Judgment prohibition 04-18: 'README outputs are copied from a run in this plan; no value is typed or adjusted by hand'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (5 of 5 README command blocks in Try it reproduce the printed output today)
+result: [pending]
+
+### 20. Judgment prohibition 04-18: 'No new threshold, duration, poll interval or KPI figure appears in the README or openapi text: only the settings and decisions already recorded and measured times'
+expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the figures are ConsecutiveHours 2, LivePollSeconds 3600, CallInterval 2 and 30, and measured or derived rebuild times; the 81 minute sentence predates this round)
+result: [pending]
+
+### 21. Acknowledge the 6 test-tier prohibitions of plans 04-14, 04-15, 04-16 (two), 04-17 and 04-19 listed in the report section 'Prohibitions'
+expected: Accept the verifier evidence per item, or ask for a wired enforcement check
+result: [pending]
+
 ## Summary
 
-total: 16
+total: 21
 passed: 10
 issues: 4
-pending: 0
+pending: 5
 skipped: 0
 blocked: 2
 
