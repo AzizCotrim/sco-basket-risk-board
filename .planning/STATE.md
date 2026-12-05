@@ -1,43 +1,43 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 04
-current_phase_name: Lot API
-status: verifying
-stopped_at: Completed 04-33-PLAN.md
-last_updated: "2026-12-05T21:23:45.305Z"
+current_phase: 5
+current_phase_name: Monday Briefing
+status: planning
+stopped_at: Phase 4 complete, ready to plan Phase 5
+last_updated: "2026-12-05T21:36:40.628Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 04 execution started
-state_head: 134bdaa793def28adc5e92787956844b7b3085ea
+last_activity_desc: Phase 4 complete, transitioned to Phase 5
+state_head: 522dcb52c4abfab0b6b7a3620e8db9ba815f7562
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 57
   completed_plans: 57
-  percent: 50
+  percent: 67
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-03)
+See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why (humidity, expiring lots, late supply).
-**Current focus:** Phase 04 — Lot API
+**Current focus:** Phase 5 — Monday Briefing
 
 ## Current Position
 
-Phase: 04 (Lot API) — EXECUTING
-Plan: 33 of 33
-Status: Phase complete — ready for verification
-Last activity: 2026-12-05 — Phase 04 execution started
+Phase: 5 — Monday Briefing
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-05 — Phase 4 complete, transitioned to Phase 5
 
-Progress: [█████░░░░░] 50%
+Progress: [███████░░░] 67%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 24
+- Total plans completed: 57
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -48,6 +48,7 @@ Progress: [█████░░░░░] 50%
 | 01 | 5 | - | - |
 | 02 | 11 | - | - |
 | 3 | 8 | - | - |
+| 4 | 33 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -227,6 +228,7 @@ None yet.
 - [Phase 3]: 13 code review findings are still open (03-REVIEW-DISPOSITION.md; WR-03 and WR-05 fixed in 04-01); the verifier flagged WR-01 as priority before the demo or Phase 4, and WR-06 (README check commands) before packaging
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
+- [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
 
 ## Deferred Items
 
@@ -239,5 +241,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-05T21:23:44.869Z
-Stopped at: Completed 04-33-PLAN.md
+Stopped at: Phase 4 complete, ready to plan Phase 5
 Resume file: None

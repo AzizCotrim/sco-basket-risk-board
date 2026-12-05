@@ -27,10 +27,10 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 - ✓ Zone relative-humidity index computed in Embedded Python (`BasketRisk.Humidity.Risk`); alert ≥ 50% RH, critical ≥ 60% RH; an event is 2 consecutive hours above the limit (adjustable) — Phase 2
 - ✓ One SCO issue per zone; severity rises in the same issue (alert → critical); the issue lists exposed soft-product lots → baskets (via BOM) → open sales orders — Phases 2 and 3
 - ✓ Own synthetic dataset: 3-4 warehouse zones with a draft factor, synthetic sensor readings, lot → zone link (`data/zones.csv`, `data/sensor-readings.csv`, generator in `scripts/`), stored as a custom object in the data model — Phase 3
+- ✓ Lot API `BasketRisk.API.Lots`: `GET /lots/next?item=` (earliest-expiring lot that is not expired or expiring within 21 days; a lot held by humidity is returned and flagged) and `GET /baskets/{id}/packable` (lots used per component and how many baskets can be assembled today from good stock); both answers expose the humidity board state, with a 13-query answer key — Phase 4
 
 ### Active
 
-- [ ] Lot API `BasketRisk.API.Lots`: `GET /lots/next?item=` (earliest-expiring lot, skipping expired lots and lots expiring within 21 days) and `GET /baskets/{id}/packable` (lot per component and how many baskets can be assembled today)
 - [ ] Monday briefing `web/index.html` served by IRIS with 4 KPIs (on-time delivery per supplier via cube + SCO KPI, % of stock expiring, late orders, open issues), each pointing to the affected baskets
 - [ ] "Today" fixed at 2026-12-11, configurable
 - [ ] Evaluation with answer key: about 10 humidity scenarios and 10 lot queries, expected results recorded before running and checked by independent SQL; results in the README
@@ -74,7 +74,7 @@ Claimed only in the README Bonus Table (model in the comments of the post). Code
 
 ## Context
 
-- Brownfield: the repo has no `src/` yet. It holds the environment bootstrap (`setup.sh`), the dataset remap script, the dataset, the contest docs and the codebase map in `.planning/codebase/`. Coding starts 2026-12-07
+- Brownfield: the repo started with the environment bootstrap (`setup.sh`), the dataset remap script, the dataset, the contest docs and the codebase map in `.planning/codebase/`; the app classes are in `src/` since Phases 2 to 4
 - Scenario: 6 suppliers, all late on 33%-44% of deliveries (worst: North Pole Confections, 135 of 304); 120 lots, all in `LOC-WARE-001`, of which 8 are already expired and 51 expire within 21 days on 12-11; `BOM.csv` links 8 baskets to 16 components with no substitutes; 3,620 sales orders (400 open); no humidity or warehouse zone data exists
 - Demo finding: Candy Canes have 70 units in stock against a minimum of 700 in `inventoryThresholds.csv`; the Peppermint Lovers Basket uses 2 per basket, so it is capped at 35 baskets
 - InterSystems answers (12-01, 12-02, 12-04): an own dataset may be created or extend CrunchCo's; the weather source must be external to IRIS and a container that simulates it is accepted; the Workbench may be used; 12-11 is "today"; LLM/AI Hub is allowed (still out of scope); judges run from a clean clone on a new container; the README can be edited at any time during the contest; the dataset may be downloaded from the template's GitHub at a pinned commit; the bonus post is out
@@ -103,9 +103,11 @@ Claimed only in the README Bonus Table (model in the comments of the post). Code
 | One issue per zone, severity rises in the same issue, closes on normalisation (time below limit: to be defined); fields per the Phase 1 spike | Avoids issue spam; Sam sees one thing per zone | — Pending |
 | Weather source external to IRIS: `weather-mock` container serving recorded Open-Meteo history (11-20 to 12-11) in the API's format, as default; real Open-Meteo by switching the URL with an env var | Confirmed by InterSystems on 12-01; reproducible demo, no key | — Pending |
 | "Today" configurable, default 2026-12-11 | Dataset is a Friday snapshot | — Pending |
-| `packable` counts only good stock (not expired, not expiring within 21 days, not in a zone with an open issue); discounting open orders is optional | Matches the Monday-morning question | — Pending |
+| `packable` counts only good stock (not expired, not expiring within 21 days, not in a zone with an open issue); discounting open orders is optional | Matches the Monday-morning question | ✓ Built in Phase 4 |
 | KPIs: "promised late" (committed after requested) and "overdue" (committed date passed without delivery); expiring = quantity within 21 days; supplier on time = against committed date | Two distinct late notions | — Pending |
 | Online demo is mandatory, not optional: built locally first, deployed later to a VPS (own domain) or to InterSystems Developer Cloud (free alternative, decide by 12-05), sized with `docker stats` locally | Apps without a demo are not approved by the experts; demo is allowed on the CE image | — Pending |
+| Both lot answers carry `humidityBoard` (`complete`, `lastHour`); a live board is complete only after `ConsecutiveHours` evaluated samples with nothing pending | An incomplete board must not be read silently as free stock | ✓ Phase 4 |
+| New review or verification findings: a code error that can show a lot as good is fixed now; README wording goes to Phase 6; other warnings and infos are accepted or deferred in the review disposition (2026-12-05) | Stops repeated text-only gap rounds; accepted cost: some wording may reach the judges imperfect | — Active |
 
 ## Evolution
 
@@ -125,4 +127,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-04 with the brief of 12-04 (official bonuses)*
+*Last updated: 2026-12-05 after Phase 4*
