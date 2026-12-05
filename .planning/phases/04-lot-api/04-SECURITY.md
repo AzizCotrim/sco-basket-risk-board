@@ -119,6 +119,8 @@ created: "2026-12-03"
 | T-04-75 | Repudiation | README Humidity board rule that lets `complete: true` read as "humidity is being watched" while the Service is stopped, or an edit beyond the approved line | low | mitigate | README equals 5fc77ce with only the WR-12 sub-bullet and the IN-21 sentence changed (README-ONLY-WR12-IN21, rerun by the orchestrator); openapi sha256 and src, scripts, data, web, docs unchanged | closed |
 | T-04-76 | Repudiation | README Check paragraph that claims more or less history than `git log` shows | low | mitigate | IN-21 review text word for word; HISTORY-OK and KEY-SAME-WITHOUT-BOARD gates and the key sha256, rerun by the orchestrator | closed |
 | T-04-77 | Repudiation | disposition recorded without the change, or other findings rewritten | low | mitigate | WR-12 and IN-21 rows fixed citing G-04-43 and G-04-44, open 17, total 34, 34 rows in 04-REVIEW-DISPOSITION.md | closed |
+| T-04-78 | Repudiation | README sub-bullet whose advice cannot tell a stopped Service in replay, or an edit beyond the one line the author approved | low | mitigate | README equals 3934396 with only the WR-13 sub-bullet replaced (README-ONLY-WR13, rerun by the orchestrator); old lastHour advice gone; openapi sha256 and src, scripts, data, web, docs unchanged | closed |
+| T-04-79 | Repudiation | disposition recorded without the change, or other findings rewritten | low | mitigate | WR-13 row fixed citing G-04-46 and plan 04-33, open 17, total 35; IN-07 still open | closed |
 
 *Verification depth: ASVS level 1 (grep of the code and the recorded plan evidence); no auditor agent was needed because the register was written at plan time and no threat is open.*
 
@@ -204,4 +206,12 @@ created: "2026-12-03"
 |---|---|
 | Threats found | 78 |
 | Closed | 78 |
+| Open | 0 |
+
+## Security Audit 2026-12-05
+
+| Metric | Count |
+|---|---|
+| Threats found | 80 |
+| Closed | 80 |
 | Open | 0 |
