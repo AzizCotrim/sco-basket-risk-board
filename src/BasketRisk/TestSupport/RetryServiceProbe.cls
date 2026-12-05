@@ -6,7 +6,8 @@
 /// saving the board as incomplete fail (D-41). The live seams, ForcedMode and ForcedHour, let a test
 /// run a live cycle on the recorded weather (G-04-10). FetchFails makes the weather fetch fail.
 /// ProcessClass chooses the Process probe of the next sends, so a test can make a Step fail (WR-05).
-/// EvaluatedFails makes saving an evaluated board fail (WR-04).
+/// EvaluatedFails makes saving an evaluated board fail (WR-04). Fetches counts the weather fetches, so
+/// a test can see whether a live cycle polled (WR-07).
 Class BasketRisk.TestSupport.RetryServiceProbe Extends BasketRisk.Humidity.Service
 {
 
@@ -43,6 +44,9 @@ Property ForcedHour As %String;
 
 /// 1 makes the weather fetch fail.
 Property FetchFails As %Boolean [ InitialExpression = 0 ];
+
+/// The weather fetches the Service asked for, failed or not.
+Property Fetches As %Integer [ InitialExpression = 0 ];
 
 Method SendRequestSync(pTargetDispatchName As %String, pRequest As %Library.Persistent, ByRef pResponse As %Library.Persistent, pTimeout As %Numeric = -1, pDescription As %String = "", ByRef pSendSyncHandling As %String) As %Status
 {
@@ -93,6 +97,7 @@ Method LiveHour() As %String
 
 Method FetchWeather(Output hourly As %DynamicObject) As %Status
 {
+    set ..Fetches=..Fetches+1
     if ..FetchFails quit $$$ERROR($$$GeneralError,"probe: the weather fetch fails")
     quit ##super(.hourly)
 }

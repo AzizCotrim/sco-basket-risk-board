@@ -498,6 +498,87 @@ Method TestLiveUnpolledHourRestartsTheCount()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// Review WR-07, D-45 option A: with LivePollSeconds 3600 a new clock hour is polled at its first
+/// cycle, although that many seconds have not passed, and the hour already answered is not polled again
+/// within them. A repeated poll of the answered hour, once allowed, sends and counts nothing.
+Method TestLiveNewHourIsPolledAtOnce()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","1"))
+    quit:'$isobject(service)
+    set service.LivePollSeconds=3600
+
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1")
+    do $$$AssertEquals(service.Fetches,1,"hour 1: one poll")
+    do $$$AssertEquals(service.Sent.Count(),1,"hour 1: one send")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 1: one sample is counted")
+    do ..AssertBoard(0,..LiveAt(1),"hour 1")
+
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1 again")
+    do $$$AssertEquals(service.Fetches,1,"the answered hour is not polled again within LivePollSeconds")
+    do $$$AssertEquals(service.Sent.Count(),1,"hour 1: still one send")
+
+    do ..LiveCycle(service,..LiveAt(2),"live hour 2")
+    do $$$AssertEquals(service.Fetches,2,"hour 2: a new clock hour is polled at once")
+    do $$$AssertEquals(service.Sent.Count(),2,"hour 2: two sends")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 2: two samples are counted")
+    do ..AssertBoard(1,..LiveAt(2),"hour 2, complete")
+
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3")
+    do $$$AssertEquals(service.Fetches,3,"hour 3: a new clock hour is polled at once")
+    do $$$AssertEquals(service.Sent.Count(),3,"hour 3: three sends")
+    do ..AssertBoard(1,..LiveAt(3),"hour 3, complete")
+
+    set service.LivePollSeconds=0
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3 again")
+    do $$$AssertEquals(service.Fetches,4,"hour 3: a repeated poll of the answered hour fetches")
+    do $$$AssertEquals(service.Sent.Count(),3,"hour 3: the repeated poll sends nothing")
+    do $$$AssertEquals(service.SamplesSinceReset,3,"hour 3: the repeated poll counts nothing")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// Review WR-07, D-45, D-46 (1), Phase 2 D-20 and D-43 (4): LivePollSeconds never delays a retry. A
+/// failed fetch and a lost send leave the last live hour answered as it was, so the next cycle polls
+/// again although LivePollSeconds is 3600.
+Method TestLiveFailureIsRetriedAtTheNextCycle()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","lost","1"))
+    quit:'$isobject(service)
+    set service.LivePollSeconds=3600
+    do ..TwoAnsweredHours(service)
+    do $$$AssertEquals(service.Fetches,2,"hours 1 and 2: two polls")
+
+    set service.FetchFails=1
+    set logId=..LastLogId()
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, the fetch fails")
+    do $$$AssertEquals(service.Fetches,3,"hour 3: polled at once")
+    do $$$AssertEquals(service.Sent.Count(),2,"hour 3: nothing is sent")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 3: a failed fetch counts nothing")
+    do ..AssertBoard(1,..LiveAt(2),"hour 3, the board keeps its last saved value")
+    do $$$AssertEquals(..Logged(logId,"probe: the weather fetch fails"),1,"the failed fetch is logged once")
+
+    set service.FetchFails=0
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, lost")
+    do $$$AssertEquals(service.Fetches,4,"the failed fetch is retried at the next cycle")
+    do $$$AssertEquals(service.Sent.Count(),3,"hour 3: one send")
+    do ..AssertBoard(0,..LiveAt(2),"after the lost send")
+    do $$$AssertEquals(service.LastLiveHour,..LiveAt(2),"a lost send keeps the last live hour")
+    do $$$AssertEquals(..Logged(logId,"send failed at "_..LiveAt(3)),1,"the failed send is logged once")
+
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, again")
+    do $$$AssertEquals(service.Fetches,5,"the lost send is retried at the next cycle")
+    do $$$AssertEquals(service.Sent.Count(),4,"hour 3 is sent and answered")
+    do $$$AssertEquals(service.SamplesSinceReset,3,"hour 3: three samples are counted")
+    do $$$AssertEquals(service.LastLiveHour,..LiveAt(3),"hour 3 is the last live hour answered")
+    do ..AssertBoard(1,..LiveAt(3),"hour 3, complete")
+
+    for i=1:1:4 do $$$AssertEquals(service.Sent.GetAt(i),..LiveAt($piece("1,2,3,3",",",i)),"send "_i)
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The open at the stop hour is refused once: the next cycle sends the same hour again, it is applied,
 /// and only the cycle after that declares the replay complete.
 Method TestLastHourFailureIsRetried()
