@@ -3,7 +3,7 @@ status: diagnosed
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T11:38:36Z
+updated: 2026-12-05T11:50:00Z
 ---
 
 ## Current Test
@@ -108,50 +108,55 @@ result: pass
 
 ### 22. Decide WR-08. In live mode, answer hour H right after a start, set the clock back to H-1, then forward to H again
 expected: The author states the rule for a live hour earlier than the last answered one. Today: board complete 1 after H-1 although the zones evaluated one hour only, and H is counted a second time. Verifier recommendation: fix with a test before feature freeze (12-14), for example by neither sending nor counting an earlier hour (the review's proposal, no new number), because the error is on the unsafe side (soft lots can read as good with complete true). WR-09 sits on the same line
-result: [pending]
+result: issue
+reported: "A"
+severity: major
 
 ### 23. 04-22: a Service start drops any owed board value (present, behavior not exercised by a repository test)
 expected: Add one test, or accept by override. Verifier recommendation: add the test (the author chose a test over an override in UAT tests 8 and 10); a rolled-back probe run today showed owed 0, board 0, lastHour kept
-result: [pending]
+result: issue
+reported: "teste"
+severity: minor
 
 ### 24. 04-24 human-check: Read the new live poll paragraph in "Replay and live" and the Live and "A live hour with no sample" bullets of the Humidity board rule as Sam on a December Monday: confirm you understand when a live board turns complete after a start and what the Event Log warning tells you.
 expected: The new text is clear enough to act on. Note while reading: the two named causes of a skipped hour leave out a weather answer without the current hour (review IN-15)
-result: [pending]
+result: pass
+note: "Author: pass, incluindo a correção do IN-15 (added to the fix round of G-04-22)"
 
 ### 25. 04-13 and 04-18 human-check (UAT test 11): read the "Humidity board" rule and the Try it outputs as Sam on a December Monday and confirm you would understand from humidityBoard and the summary when the numbers are complete and when to check again before shipping, in replay and in live mode
 expected: Passed in UAT test 11 on 2026-12-04. Two bullets changed since (04-24), so it can be confirmed together with the 04-24 read
-result: [pending]
+result: pass
 
 ### 26. 04-07 and 04-18 human-check (UAT test 12): read the README "Lot API" section as Sam, run the first curl command and confirm the answer names the lot to use, its zone and the humidity flag in a way you would act on; confirm the packable example and its summary sentence read clearly
 expected: Passed in UAT test 12 on 2026-12-04. The Try it outputs are unchanged and 5 of 5 command blocks reproduce today
-result: [pending]
+result: pass
 
 ### 27. Judgment prohibition 04-20: 'No row of SC_Data.BasketRiskLotZone stays changed: the second link row lives only inside a rolled-back transaction'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (120 rows, 120 distinct lots, 0 rows with a BasketRisk-test uid, before and after the verifier's own run of LotServiceTest)
-result: [pending]
+result: pass
 
 ### 28. Judgment prohibition, stated in 04-20, 04-21 and 04-22: 'The running production is not restarted by this plan; a restart is the author's decision in 04-23'
 expected: Resolve as held or violated, per plan. Non-authoritative verifier verdict: held (Service start lines in the Event Log at 10:54:49 UTC, the container start before 04-20 began at 10:57:09, and at 11:15:30, the approved restart of 04-23; none in between)
-result: [pending]
+result: pass
 
 ### 29. Judgment prohibition 04-24: 'No README Try it output block is edited and no value is typed or adjusted by hand'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the diff since 25c290e touches no Try it block; 5 of 5 command blocks reproduce the printed output today)
-result: [pending]
+result: pass
 
 ### 30. Judgment prohibition 04-24: 'No new threshold, duration, poll interval or KPI figure appears in the README; nothing about LivePollSeconds above 3600 is added (not decided)'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the new sentences use only ConsecutiveHours, its default 2 and LivePollSeconds by name)
-result: [pending]
+result: pass
 
 ### 31. Acknowledge the 4 test-tier prohibitions of plans 04-20, 04-21, 04-22 and 04-23 listed in the report section 'Prohibitions'
 expected: Accept the verifier evidence per item, or ask for a wired enforcement check
-result: [pending]
+result: pass
 
 ## Summary
 
 total: 31
-passed: 16
-issues: 5
-pending: 10
+passed: 24
+issues: 7
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -252,7 +257,9 @@ blocked: 0
 
 - gap_id: G-04-17
   truth: "The open review warnings are fixed: a lot with a second zone link row is refused with an error instead of double counted (WR-02); a failed send does not discard an owed evaluated lastHour (WR-06); in live mode a poll happens as soon as the clock hour differs from the last live hour, with LivePollSeconds only spacing repeated polls of the same hour (WR-07 option A)"
-  status: failed
+  status: resolved
+  resolved_by: 04-24-PLAN.md
+  resolved_at: 2026-12-05
   reason: "User reported: corrigir os três, opção A no WR-07 (author's triage of WR-02, WR-06 and WR-07; option A changes the live poll rule of D-19 and D-21)"
   severity: major
   test: 17
@@ -270,4 +277,41 @@ blocked: 0
     - "Record the new live poll rule in 04-CONTEXT.md, implement it with a test, update README and the Service comment"
     - "Log one Event Log line each time the live answered sample count restarts, with a test (author, UAT 2026-12-04)"
     - "Record the dispositions in 04-REVIEW-DISPOSITION.md"
+  debug_session: ""
+
+- gap_id: G-04-22
+  truth: "In live mode an hour earlier than the last answered one is neither sent nor counted: the Service writes a warning and saves the board incomplete, so a clock set back never turns the board complete or counts an hour twice (04-REVIEW WR-08)"
+  status: failed
+  reason: "User reported: A (author's choice: fix with a test; recommended together with it: remove the redundant LastLiveCall condition of WR-09 on the same line)"
+  severity: major
+  test: 22
+  root_cause: "The live poll gate and the repeated hour check test only equality with LastLiveHour, so an earlier clock hour passes, is sent and is counted"
+  artifacts:
+    - path: "src/BasketRisk/Humidity/Service.cls"
+      issue: "no rule for a clock hour before LastLiveHour (WR-08); LastLiveCall'=\"\" in the gate cannot differ (WR-09)"
+    - path: "src/BasketRisk/Test/ReplayRetryTest.cls"
+      issue: "no live case with a clock that moves back"
+    - path: "README.md"
+      issue: "Humidity board rule says nothing about a clock set back"
+  missing:
+    - "Record the rule in 04-CONTEXT.md and implement it with a live test (LiveAt(2) then LiveAt(1): one send, SamplesSinceReset 1, board not complete with lastHour LiveAt(2))"
+    - "Remove the redundant gate condition (WR-09)"
+    - "Update README and the Service comment; record WR-08 and WR-09 dispositions in 04-REVIEW-DISPOSITION.md"
+    - "IN-15 (author, UAT test 24): add 'or the weather answer did not contain it' to the causes of a skipped live hour in README.md and docs/openapi.json"
+  debug_session: ""
+
+- gap_id: G-04-23
+  truth: "A test shows that a Service start drops any owed board value: after OnInit nothing is owed, the board is incomplete with its stored lastHour unchanged and the old owed hour is never written"
+  status: failed
+  reason: "User reported: teste (author's choice: add the test instead of accepting by override)"
+  severity: minor
+  test: 23
+  root_cause: "No test sets an owed board value before OnInit; only the assignment in OnInit exists"
+  artifacts:
+    - path: "src/BasketRisk/Test/ReplayRetryTest.cls"
+      issue: "no case for OnInit with an owed board value"
+    - path: "src/BasketRisk/Humidity/Service.cls"
+      issue: "OnInit cleanup of BoardOwed, OwedHour and OwedComplete is untested"
+  missing:
+    - "A test: owed value on a Service probe, call OnInit, assert BoardOwed 0 and the board row complete 0 with lastHour unchanged"
   debug_session: ""
