@@ -73,9 +73,18 @@ Not in this phase: the read-only demo user, the clean-clone bootstrap, IPM and t
 - **D-37:** Cut order if the window gets tight: **Power BI first**, then the "This week" block, then row expansion, then the per-item expiring table. Never cut: the 4 KPIs, cube + SCO KPI, the basket board, the answer key.
 - **D-38:** A new gap round opens **only for a code error on the unsafe side** (something shown as good that is not). Text and polish go to Phase 6.
 
+### Decisions from the UI design contract (author, 2026-12-05, `/gsd-ui-phase 5`)
+- **D-39:** When the humidity board state **cannot be read** (not the same as incomplete), packable, the held figures, the open issues card and its view, and the packable and issues sentences of "This week" show **Unavailable**. The banner stays.
+- **D-40:** "Units held" in D-19 is the Phase 4 `heldStock` (lots held only by humidity). Accepted consequence: a zone whose soft lots are all expired or expiring shows "no baskets affected" although its issue text lists baskets.
+- **D-41:** The late POs view (D-17) orders baskets by **late units**, then more late POs, then basket code. A unit both overdue and promised late counts once, in the order and in the figure shown per basket (Power BI too). The two numbers of the card (D-03, D-04) do not change.
+- **D-42:** The "lot to use" of D-25 is the packable `usedLots` (empty when packable is 0).
+- **D-43:** Ties: sentences and cards name all that are tied; tables and basket views use the code (supplier, item or basket) as the last key. A basket with no supplier percentage sorts last in the on-time view.
+- **D-44:** The Power BI "next date" (D-33) is the earliest committed arrival day, today or later, of an in-transit shipment carrying a component of that basket from the selected supplier; `none` if there is none.
+- **D-45:** Power BI % on time uses the same 8-hour tolerance as the cube (D-05) and the D-07 colours.
+- **D-46:** (a) The expiring card shows the first 3 items and the full per-item table opens when the card is selected; (b) if packable or store orders is unavailable, the board is ordered by basket code and says so; (c) the packable sentence of "This week" also names the zones to clear; (d) the detail panels and the supplier table have their own zero sentences.
+
 ### Claude's Discretion
 - Class, route and JSON names; one or several briefing endpoints; how IRIS serves the static file (web application setup must be idempotent ObjectScript, as Phase 4 D-23); visual style; how the KPI definition is created by script; names of the SQL views; adding the new routes to `docs/openapi.json`.
-- Planner reading to show the author at plan review: in D-17, a unit that is both overdue and promised late counts once when ordering baskets.
 
 </decisions>
 
