@@ -5,15 +5,15 @@ titles: json
 findings:
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A second zone link row for a lot silently double counts its stock"
   - id: WR-06
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A failed send discards an owed evaluated save, so `lastHour` loses the last answered sample"
   - id: WR-07
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The live poll is timed from the end of the previous send, so with the defaults whole hours are bound to be skipped"
   - id: IN-01
     severity: info
@@ -87,7 +87,7 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 14
+open: 11
 total: 21
 recorded: 2026-12-05T01:40:51.527Z
 ---
@@ -96,9 +96,9 @@ recorded: 2026-12-05T01:40:51.527Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-02 | warning | open | - |
-| WR-06 | warning | open | - |
-| WR-07 | warning | open | - |
+| WR-02 | warning | fixed | Author decided on 2026-12-04 to fix in the Lot API only (04-UAT.md test 17, gap G-04-17, D-45, D-46 (5)): a lot with more than one zone link row is refused with an error; the humidity pipeline is unchanged and its double count is a known limitation; plan 04-20 |
+| WR-06 | warning | fixed | Author decided on 2026-12-04 to fix as the review proposes (04-UAT.md test 17, gap G-04-17, D-45, D-46 (6)): an owed answered hour is carried into a newer not-complete save; plan 04-22 |
+| WR-07 | warning | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 17, gap G-04-17, D-45, D-46 (1) to (4)): a new live clock hour is polled at once, LivePollSeconds only spaces repeated polls of the same hour, one Event Log warning per live count restart; LivePollSeconds above 3600 not decided; plans 04-21, 04-23, 04-24 |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
@@ -106,7 +106,7 @@ recorded: 2026-12-05T01:40:51.527Z
 | IN-07 | info | open | - |
 | IN-10 | info | open | - |
 | IN-11 | info | open | - |
-| IN-12 | info | open | - |
+| IN-12 | info | open | - (plan 04-21 reworded the quoted header sentence for WR-07; the disposition stays the author's) |
 | IN-13 | info | open | - |
 | CR-01 | critical | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 9, gap G-04-9, D-42, D-43, D-44): live board complete only after ConsecutiveHours answered samples since the start or since a passed-over hour; plans 04-14, 04-19, 04-17, 04-18 (not in the current review) |
 | WR-03 | warning | fixed | Author decided on 2026-12-04 to fix (gap G-04-9, D-43 (7)): board read before and after the holds; plan 04-16 (not in the current review) |

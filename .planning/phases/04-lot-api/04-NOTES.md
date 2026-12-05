@@ -644,3 +644,75 @@ The running container is in replay mode, so the live poll rule and the live coun
 on the running production; their evidence is the ReplayRetryTest methods of 04-21 and 04-22.
 
 VERIFIED-REVIEW-RESTART=1
+
+## Review fixes verification (G-04-17)
+
+Date: 2026-12-05 (UTC). Run on the production restarted in 04-23, with the replay complete at
+2026-11-26T17:00. No host was restarted, enabled or disabled and no setting was changed. The README
+and `docs/openapi.json` held the new text (commit `5817a98` for the second run).
+
+Restart line of 04-23:
+
+```
+VERIFIED-REVIEW-RESTART=1
+```
+
+Full suite, `bash scripts/run_tests.sh` (exit 0, 11:23:54 to 11:24:18 UTC): 16 classes, 184 methods
+passed, no method failed.
+
+```
+    BasketRisk.Test.ImpactTest passed
+    BasketRisk.Test.IssueTest passed
+    BasketRisk.Test.LotApiTest passed
+    BasketRisk.Test.LotRuleTest passed
+    BasketRisk.Test.LotServiceTest passed
+    BasketRisk.Test.LotZoneTest passed
+    BasketRisk.Test.MissingReadingTest passed
+    BasketRisk.Test.PipelineTest passed
+    BasketRisk.Test.ProductionTest passed
+    BasketRisk.Test.ReplayRetryTest passed
+    BasketRisk.Test.RiskTest passed
+    BasketRisk.Test.RuleTest passed
+    BasketRisk.Test.ServiceTest passed
+    BasketRisk.Test.WeatherTest passed
+    BasketRisk.Test.ZoneDataTest passed
+    BasketRisk.Test.ZoneTest passed
+  BasketRisk/Test passed
+All PASSED
+```
+
+`bash scripts/check_lots.sh` (exit 0) and
+`python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` (exit 0):
+
+```
+CHECK-LOTS-OK cases=13
+OPENAPI-KEYS-OK cases=13
+```
+
+The tracer gate ran the three commands a second time after commit `5817a98`: `All PASSED` with 16
+classes and 184 methods, and both check lines again (suite ended 11:25:01 UTC).
+
+Test lines of the methods added by 04-20, 04-21 and 04-22, as in their summaries and seen again in
+the first full suite run above:
+
+```
+04-20 TestDuplicateZoneLink passed
+04-20 TestSecondZoneLink passed
+04-21 TestLiveNewHourIsPolledAtOnce passed
+04-21 TestLiveFailureIsRetriedAtTheNextCycle passed
+04-21 TestLiveCountRestartIsLogged passed
+04-21 TestLiveTwoRestartReasonsLogOneLine passed
+04-22 TestOwedHourSurvivesALostLiveSend passed
+04-22 TestOwedHourSurvivesALostReplaySend passed
+```
+
+After the second suite run, read only: `@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`,
+`@@COMPLETE 1`, `@@OTHER 0`, the three humidity issues open (DOCK and RECEIVING critical, STORAGE
+alert) and `CallInterval=2`.
+
+KNOWN LIMITATION (D-46 (5)): the humidity pipeline is not changed, so a duplicate zone link row of a soft lot still inflates its zone's humidity issue, and a lot linked to two zones appears in both issues, while the Lot API answers 500 for that lot.
+
+The running container is in replay mode, so the live poll rule and the live count restart warning
+were not exercised on the running production; their evidence is the ReplayRetryTest methods above.
+
+VERIFIED-REVIEW-FIXES=1
