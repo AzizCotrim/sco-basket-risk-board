@@ -217,6 +217,55 @@ Method TestLinkIncomplete()
     do $$$AssertEquals(status,"200 OK","after the rollback it answers again")
 }
 
+/// A second zone link row of a lot, naming the same zone, makes next of its item and packable of a
+/// basket that uses it fail with an internal error instead of counting its stock twice (review WR-02,
+/// D-45, D-46 (5)). PART016 is not soft and PROD002 uses it. The row is inserted inside a transaction
+/// that is rolled back.
+Method TestDuplicateZoneLink()
+{
+    set lot=..FirstLotOf("PART016")
+    do $$$AssertTrue(lot'="","a lot of PART016 with stock exists")
+    return:lot=""
+    do ..Board(..StateOf(..#NONE),.complete,.hour)
+    set level=$tlevel,inserted=0,failure="",kind="not read",result="not read",status="",text="",asked=$$$OK
+    set packKind="not read",packResult="not read",packStatus="",packText="",packed=$$$OK
+    try {
+        tstart
+        set inserted=..Change("INSERT INTO SC_Data.BasketRiskLotZone (uid, lotId, zoneId, lotRank, placement) SELECT ?, lotId, zoneId, lotRank, placement FROM SC_Data.BasketRiskLotZone WHERE lotId = ?","BasketRisk-test-duplicate-link",lot)
+        set asked=##class(BasketRisk.Lot.Next).Next("PART016",..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind)
+        do ##class(BasketRisk.API.Lots).NextReply("PART016",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
+        set text=body.%ToJSON()
+        set packed=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.packResult,.packKind)
+        do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.packStatus,.packBody)
+        set packText=packBody.%ToJSON()
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    set internal="{""error"":""internal"",""message"":""internal error""}"
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals(inserted,1,"one second link row was inserted")
+    do $$$AssertStatusNotOK(asked,"next fails with a second link row")
+    do $$$AssertTrue($system.Status.GetErrorText(asked)[("lot "_lot_" has more than one zone link"),"the next error names the lot")
+    do $$$AssertEquals(kind,"","next: an internal failure")
+    do $$$AssertEquals(result,"","next: no answer is handed out")
+    do $$$AssertEquals(status,"500 Internal Server Error","next: the HTTP status")
+    do $$$AssertEquals(text,internal,"next: the body")
+    do $$$AssertStatusNotOK(packed,"packable fails with a second link row")
+    do $$$AssertTrue($system.Status.GetErrorText(packed)[("lot "_lot_" has more than one zone link"),"the packable error names the lot")
+    do $$$AssertEquals(packKind,"","packable: an internal failure")
+    do $$$AssertEquals(packResult,"","packable: no count is handed out")
+    do $$$AssertEquals(packStatus,"500 Internal Server Error","packable: the HTTP status")
+    do $$$AssertEquals(packText,internal,"packable: the body")
+    do $$$AssertEquals(..LinkRows(lot),1,"after the rollback the lot has one link row")
+    do ##class(BasketRisk.API.Lots).NextReply("PART016",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
+    do $$$AssertEquals(status,"200 OK","after the rollback next answers again")
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.packStatus,.packBody)
+    do $$$AssertEquals(packStatus,"200 OK","after the rollback packable answers again")
+}
+
 /// Skipped lots with the same expirationDate are ordered by uid (D-03), and an item without a lot with
 /// stock answers noStock (D-18, D-37). The data has neither, so the lots of PART002 are changed inside
 /// a transaction that is rolled back.
@@ -944,6 +993,22 @@ ClassMethod Change(sql As %String, args...) As %Integer
 ClassMethod FirstSoftLot() As %String
 {
     set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 uid FROM SC_Data.ProductInventory WHERE productId %INLIST ? AND quantity > ? ORDER BY uid",$listfromstring(##class(BasketRisk.Humidity.Exposure).#SOFTPRODUCTS),0)
+    if (rs.%SQLCODE<0)||'rs.%Next() quit ""
+    quit rs.%GetData(1)
+}
+
+/// uid of the first lot with stock of item by uid, "" when there is none or the read fails.
+ClassMethod FirstLotOf(item As %String) As %String
+{
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 uid FROM SC_Data.ProductInventory WHERE productId = ? AND quantity > ? ORDER BY uid",item,0)
+    if (rs.%SQLCODE<0)||'rs.%Next() quit ""
+    quit rs.%GetData(1)
+}
+
+/// The number of zone link rows of a lot, "" when the read fails.
+ClassMethod LinkRows(lot As %String) As %String
+{
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT COUNT(*) FROM SC_Data.BasketRiskLotZone WHERE lotId = ?",lot)
     if (rs.%SQLCODE<0)||'rs.%Next() quit ""
     quit rs.%GetData(1)
 }
