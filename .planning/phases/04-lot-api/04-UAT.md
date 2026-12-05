@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T12:40:36Z
+updated: 2026-12-05T15:49:48.512Z
 ---
 
 ## Current Test
@@ -153,34 +153,36 @@ result: pass
 
 ### 32. Decide WR-10. Live mode: hour 14 answered and complete; nothing sent at 15; the send at 16 gets no answer but the Process evaluates it; the clock is set back to 15 and then reaches 16 again
 expected: The author states whether the clock rule must compare with the last hour sent (review proposal, no new number), or accepts the residual path. Today: board complete 1 at 16 after the zones evaluated one hour since the gap; on a forward clock the same weather leaves it incomplete and opens the zone one hour later. Verifier recommendation: fix with a test before feature freeze (12-14), because the error is on the unsafe side and it is the failure the author already chose to fix in WR-08; accepting it with one README sentence is defensible given the three coinciding conditions
-result: [pending]
+result: issue
+reported: "A"
+severity: major
 
 ### 33. 04-27 human-check: read the new 'A clock set back' bullet and the 'A live hour with no sample' parenthesis of the Humidity board rule as Sam on a December Monday
 expected: You understand what a clock set back does to the live board, what the Event Log warning tells you and when the board turns complete again. Note while reading: the README says 'last evaluated hour', the Event Log message says 'last answered hour'. Verifier recommendation: pass, the bullet matches the code for D-47; if WR-10 is fixed, this bullet changes with it
-result: [pending]
+result: pass
 
 ### 34. Judgment prohibition 04-25: 'The running production is not restarted by this plan; a restart is the author's decision in 04-26'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (Service start lines in the Event Log at 11:15:30 and 12:19:37 UTC only; 04-25 ran from 12:11 to 12:15). Recommendation: held
-result: [pending]
+result: pass
 
 ### 35. Judgment prohibition 04-27: 'No README Try it output block is edited and no value is typed or adjusted by hand'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the diff since 977b34b touches no Try it block). Recommendation: held
-result: [pending]
+result: pass
 
 ### 36. Judgment prohibition 04-27: 'No new threshold, duration, poll interval or KPI figure appears in the README or openapi text'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the added sentences carry no number). Recommendation: held
-result: [pending]
+result: pass
 
 ### 37. Acknowledge the test-tier prohibitions of plans 04-25 (no setting added or changed) and 04-26 (only the three BasketRisk hosts restarted; no container, SCO host, setting or foreign issue changed)
 expected: Accept the verifier evidence per item, or ask for a wired enforcement check. Recommendation: accept; the 'no SCO host touched' part rests on the 04-NOTES record
-result: [pending]
+result: pass
 
 ## Summary
 
 total: 37
-passed: 24
-issues: 7
-pending: 6
+passed: 29
+issues: 8
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -305,7 +307,9 @@ blocked: 0
 
 - gap_id: G-04-22
   truth: "In live mode an hour earlier than the last answered one is neither sent nor counted: the Service writes a warning and saves the board incomplete, so a clock set back never turns the board complete or counts an hour twice (04-REVIEW WR-08)"
-  status: failed
+  status: resolved
+  resolved_by: 04-27-PLAN.md
+  resolved_at: 2026-12-05
   reason: "User reported: A (author's choice: fix with a test; recommended together with it: remove the redundant LastLiveCall condition of WR-09 on the same line)"
   severity: major
   test: 22
@@ -326,7 +330,9 @@ blocked: 0
 
 - gap_id: G-04-23
   truth: "A test shows that a Service start drops any owed board value: after OnInit nothing is owed, the board is incomplete with its stored lastHour unchanged and the old owed hour is never written"
-  status: failed
+  status: resolved
+  resolved_by: 04-27-PLAN.md
+  resolved_at: 2026-12-05
   reason: "User reported: teste (author's choice: add the test instead of accepting by override)"
   severity: minor
   test: 23
@@ -338,4 +344,24 @@ blocked: 0
       issue: "OnInit cleanup of BoardOwed, OwedHour and OwedComplete is untested"
   missing:
     - "A test: owed value on a Service probe, call OnInit, assert BoardOwed 0 and the board row complete 0 with lastHour unchanged"
+  debug_session: ""
+
+- gap_id: G-04-32
+  truth: "In live mode a clock hour earlier than the last hour sent, answered or not, is neither sent nor counted: the Service writes a warning and saves the board incomplete, so a lost send followed by a clock set back never turns the board complete on samples that evaluate nothing new (04-REVIEW WR-10)"
+  status: failed
+  reason: "User reported: A (author's choice: fix with a test, comparing with the last hour sent; changes the rule of D-47)"
+  severity: major
+  test: 32
+  root_cause: "The clock set back guard compares with LastLiveHour, the last hour answered, while the Process may already have evaluated a later hour that was sent and not answered (LastSentLiveHour)"
+  artifacts:
+    - path: "src/BasketRisk/Humidity/Service.cls"
+      issue: "guard at the live clock hour compares with LastLiveHour; class comment describes the same rule"
+    - path: "src/BasketRisk/Test/ReplayRetryTest.cls"
+      issue: "no live case with a lost send followed by a clock set back; two WR-08 tests assert the current warning text"
+    - path: "README.md"
+      issue: "'A clock set back' bullet names the last evaluated hour"
+  missing:
+    - "Record the new rule (last hour sent) in 04-CONTEXT.md as a change to D-47 and implement it"
+    - "Live test: two answered hours, LiveCycle(LiveAt(4)) answered lost, then LiveCycle(LiveAt(3)): three sends, SamplesSinceReset 0, board not complete"
+    - "Update the warning text, the two WR-08 tests, the Service class comment and the README bullet; record the WR-10 disposition in 04-REVIEW-DISPOSITION.md"
   debug_session: ""
