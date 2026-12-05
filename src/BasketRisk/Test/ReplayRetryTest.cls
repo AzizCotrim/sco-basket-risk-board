@@ -1127,6 +1127,50 @@ Method TestOwedHourSurvivesALostReplaySend()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// UAT gap G-04-23, D-46 (6), Phase 2 D-21, under D-41 (2): a start of the Service drops an owed board
+/// value. Live hour 3 is answered and cannot be saved, so it is owed; saves work again before the
+/// start, so an owed value that survived it would be written. After the start nothing is owed, the row
+/// is not complete with its stored lastHour, and hour 3 is never written.
+Method TestStartDropsAnOwedBoardValue()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","1","1"))
+    quit:'$isobject(service)
+    do ..TwoAnsweredHours(service)
+
+    set service.EvaluatedFails=1
+    set logId=..LastLogId()
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, answered and the board cannot be saved")
+    do $$$AssertEquals(service.SamplesSinceReset,3,"hour 3: three samples are counted")
+    do ..AssertBoard(1,..LiveAt(2),"hour 3, the row keeps its last saved value")
+    do $$$AssertEquals(service.BoardOwed,1,"hour 3: the board value is owed")
+    do $$$AssertEquals(service.OwedHour,..LiveAt(3),"hour 3: the answered hour is owed")
+    do $$$AssertEquals(service.OwedComplete,1,"hour 3: the owed value is complete")
+    do $$$AssertEquals(..Logged(logId,"board state could not be saved"),1,"hour 3: the failed save is logged once")
+
+    set service.EvaluatedFails=0
+    do $$$AssertStatusOK(service.OnInit(),"OnInit ends normally")
+    do $$$AssertEquals(service.BoardOwed,0,"after the start nothing is owed")
+    do $$$AssertEquals(service.OwedHour,"","after the start no hour is owed")
+    do $$$AssertEquals(service.OwedComplete,0,"after the start no complete flag is owed")
+    do ..AssertBoard(0,..LiveAt(2),"after the start, the stored lastHour stays")
+
+    set service.FetchFails=1
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4 after the start, the fetch fails")
+    do ..AssertBoard(0,..LiveAt(2),"the old owed hour is not written")
+    do $$$AssertEquals(service.Sent.Count(),3,"nothing is sent")
+    do $$$AssertEquals(..Logged(logId,"board state could not be saved"),1,"no other save failed")
+
+    set service.FetchFails=0
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4 after the start")
+    do $$$AssertEquals(service.Sent.Count(),4,"hour 4: four sends")
+    do $$$AssertEquals(service.SentReset.GetAt(4),1,"hour 4: the sample carries the reset")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 4: the reset sample counts as one")
+    do ..AssertBoard(0,..LiveAt(4),"hour 4, one sample since the start")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The stop hour as one sample of the replay, with no reset: dew point 7 is a critical hour for TESTZONE.
 ClassMethod StopSample() As BasketRisk.Humidity.Sample
 {
