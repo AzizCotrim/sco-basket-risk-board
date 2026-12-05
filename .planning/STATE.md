@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: verifying
-stopped_at: Completed 04-32-PLAN.md
-last_updated: "2026-12-05T20:46:35.423Z"
+stopped_at: Completed 04-33-PLAN.md
+last_updated: "2026-12-05T21:23:45.305Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 7394d8e110f75736e7b818d4c4cd7b1ca40980e0
+state_head: 134bdaa793def28adc5e92787956844b7b3085ea
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 56
-  completed_plans: 56
+  total_plans: 57
+  completed_plans: 57
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 32 of 32
+Plan: 33 of 33
 Status: Phase complete — ready for verification
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -114,6 +114,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P30 | 3min | 2 tasks | 3 files |
 | Phase 04 P31 | 1min | 2 tasks | 2 files |
 | Phase 04 P32 | 2min | 3 tasks | 2 files |
+| Phase 04 P33 | 1min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -211,6 +212,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-30: gap G-04-32 documented and verified on the running production (188 methods, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, VERIFIED-WR10-FIXES=1); the README clock set back rule names the last sent hour; WR-10 fixed, 14 findings open; the human check of the bullet is still to be asked
 - [Phase 04]: 04-31: gap G-04-38 closed as the author decided in UAT test 38: only the IN-19 sentence of the README clock set back bullet changed (review text); IN-19 fixed, 17 findings open; text only, nothing run against IRIS
 - [Phase 04]: 04-32: gaps G-04-43 and G-04-44 closed as the author decided in UAT tests 43 and 44: README says a stopped humidity Service keeps the last saved board and dates the answer key as git log shows (review texts); WR-12 and IN-21 fixed, 17 findings open; text only, nothing run against IRIS
+- [Phase 04]: 04-33: the author's UAT test 46 decision (option A) replaces the README 'A Service that is not running' sub-bullet with the review WR-13 text: lastHour shows the board age in live mode, replay checks the host with BasketRisk.Setup.Production.Status(); text only
+- [Phase 04]: 04-33: WR-13 recorded as fixed (gap G-04-46); 17 review findings stay open, IN-07 among them
 
 ### Pending Todos
 
@@ -235,6 +238,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T20:46:34.833Z
-Stopped at: Completed 04-32-PLAN.md
+Last session: 2026-12-05T21:23:44.869Z
+Stopped at: Completed 04-33-PLAN.md
 Resume file: None
