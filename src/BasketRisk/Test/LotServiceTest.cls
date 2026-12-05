@@ -564,6 +564,105 @@ Method TestBoardReadTwiceNext()
     do $$$AssertEquals(replyBoard,held,"the reply shows the board of both reads")
 }
 
+/// Packable reads the board again too (review WR-03, D-43 (7)): with agreeing reads it answers as
+/// without a source, and after a restart following the first read it shows the board incomplete and
+/// the summary ends with the warning of D-40, with no lot, count or hold changed. The board row of
+/// BOARDHOST is written inside a transaction that is rolled back.
+Method TestBoardReadTwicePackable()
+{
+    do ..Board("A",.complete,.hour)
+    do $$$AssertEquals(complete,1,"the state A board is complete")
+    set sc=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.base,.kind)
+    do $$$AssertStatusOK(sc,"packable answers without a board source")
+    return:$$$ISERR(sc)
+
+    set level=$tlevel,failure="",saved="not saved",status="",replySummary=""
+    set (agreed,restarted)="not read"
+    try {
+        tstart
+        set saved=##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#BOARDHOST,hour,1)
+        set agreed=..PackableFrom(complete,hour)
+        set saved=$$$ADDSC(saved,##class(BasketRisk.Humidity.BoardState).MarkIncomplete(..#BOARDHOST))
+        set restarted=..PackableFrom(complete,hour)
+        do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body,..#BOARDHOST)
+        set replySummary=body.summary
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals($tlevel,level,"the transaction is rolled back")
+    do $$$AssertStatusOK(saved,"the board row of the test was written")
+
+    set warned="PROD002: 35 packable today, limited by PART001"_..#WARNING
+    do ..AssertBoardOnly(agreed,base,"{""complete"":true,""lastHour"":"""_hour_"""}","both reads agree")
+    do $$$AssertEquals(status,"200 OK","the reply after a restart")
+    do $$$AssertEquals(replySummary,warned,"the summary of the reply warns")
+    if $extract(restarted)'="{" {
+        do $$$AssertEquals(restarted,"an answer","a restart after the first read")
+        return
+    }
+    set got={}.%FromJSON(restarted)
+    do $$$AssertEquals(got.packable,35,"packable after a restart")
+    do $$$AssertEquals(got.summary,warned,"the summary warns after a restart")
+    do got.%Set("summary",base.summary,"string")
+    do ..AssertBoardOnly(got.%ToJSON(),base,"{""complete"":false,""lastHour"":"""_hour_"""}","a restart after the first read")
+}
+
+/// A second board that is not valid is an internal error in both services and replies, never an answer
+/// (review WR-03, D-41 (8), D-43 (7)). The row is saved through the object, because MarkEvaluated
+/// refuses such an hour, inside a transaction that is rolled back.
+Method TestBadSecondBoard()
+{
+    do ..Board("A",.complete,.hour)
+    set level=$tlevel,failure="",saved="not saved"
+    set (nextSc,packableSc)=$$$OK
+    set (nextKind,nextResult,packableKind,packableResult,nextStatus,nextBody,packableStatus,packableBody)="not read"
+    try {
+        tstart
+        set row=##class(BasketRisk.Humidity.BoardState).%New()
+        set row.ConfigName=..#BOARDHOST,row.Complete=1,row.LastHour="x"
+        set saved=row.%Save()
+        set nextSc=##class(BasketRisk.Lot.Next).Next("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.nextResult,.nextKind,..#BOARDHOST)
+        set packableSc=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.packableResult,.packableKind,..#BOARDHOST)
+        do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.nextStatus,.body,..#BOARDHOST)
+        set nextBody=body.%ToJSON()
+        do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.packableStatus,.body,..#BOARDHOST)
+        set packableBody=body.%ToJSON()
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals($tlevel,level,"the transaction is rolled back")
+    do $$$AssertStatusOK(saved,"the invalid board row of the test was written")
+
+    set internal="{""error"":""internal"",""message"":""internal error""}"
+    do $$$AssertStatusNotOK(nextSc,"next fails")
+    do $$$AssertEquals(nextKind,"","next gives no kind")
+    do $$$AssertEquals(nextResult,"","next gives no answer")
+    do $$$AssertStatusNotOK(packableSc,"packable fails")
+    do $$$AssertEquals(packableKind,"","packable gives no kind")
+    do $$$AssertEquals(packableResult,"","packable gives no answer")
+    do $$$AssertEquals(nextStatus,"500 Internal Server Error","next status")
+    do $$$AssertEquals(nextBody,internal,"next body")
+    do $$$AssertEquals(packableStatus,"500 Internal Server Error","packable status")
+    do $$$AssertEquals(packableBody,internal,"packable body")
+}
+
+/// The answer of packable for PROD002 in state B with the first board given and BOARDHOST as the board
+/// source, as JSON, or the error text.
+ClassMethod PackableFrom(complete As %Boolean, hour As %String) As %String
+{
+    set sc=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind,..#BOARDHOST)
+    if $$$ISERR(sc) quit $system.Status.GetErrorText(sc)
+    quit result.%ToJSON()
+}
+
 /// The answer of next for PART002 in state B with the first board given and BOARDHOST as the board
 /// source, as JSON, or the error text.
 ClassMethod NextFrom(complete As %Boolean, hour As %String) As %String

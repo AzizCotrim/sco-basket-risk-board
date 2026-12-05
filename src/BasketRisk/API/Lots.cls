@@ -66,7 +66,7 @@ ClassMethod Packable(id As %String) As %Status
     try {
         set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix,.boardComplete,.boardHour)
         if $$$ISOK(sc) {
-            do ..PackableReply($get(id),today,windowDays,uidPrefix,boardComplete,boardHour,.status,.body)
+            do ..PackableReply($get(id),today,windowDays,uidPrefix,boardComplete,boardHour,.status,.body,##class(BasketRisk.Lot.Stock).#SERVICE)
         } else {
             do ..Record(sc)
             do ..Problem("","basket",.status,.body)
@@ -78,13 +78,13 @@ ClassMethod Packable(id As %String) As %Status
     quit ..Send(status,body)
 }
 
-/// The HTTP status and body of /baskets/{id}/packable for one basket text in the given context. Writes
-/// nothing to the device.
-ClassMethod PackableReply(basketText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output status As %String, Output body As %DynamicObject)
+/// The HTTP status and body of /baskets/{id}/packable for one basket text in the given context.
+/// boardSource goes to the service as it is. Writes nothing to the device.
+ClassMethod PackableReply(basketText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output status As %String, Output body As %DynamicObject, boardSource As %String = "")
 {
     set (status,body)=""
     try {
-        set sc=##class(BasketRisk.Lot.Packable).Packable(basketText,today,windowDays,uidPrefix,boardComplete,boardHour,.result,.kind)
+        set sc=##class(BasketRisk.Lot.Packable).Packable(basketText,today,windowDays,uidPrefix,boardComplete,boardHour,.result,.kind,boardSource)
         if $$$ISOK(sc) {
             set status="200 OK",body=result
         } else {

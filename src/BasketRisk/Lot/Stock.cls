@@ -241,11 +241,12 @@ ClassMethod ItemLots(item As %String, today As %String, windowDays As %Integer, 
 /// Prints the context of the running production and the zones it holds, for the shell checks:
 /// "@@LOT-CONTEXT today=<t> window=<w> prefix=<p>", then "@@LOT-BOARD complete=<0|1> lastHour=<hour>"
 /// ("-" without an hour) and one "@@LOT-HOLD <zone> <level>" per holding zone ("-" for an unknown
-/// level), or "@@LOT-CONTEXT-ERROR <text>". Read only.
+/// level), or "@@LOT-CONTEXT-ERROR <text>". The board printed is the one the REST answers would show
+/// with those holds: read before them and again after them (HoldsAndBoard, D-43 (7)). Read only.
 ClassMethod PrintContext() As %Status
 {
     set sc=..Context(.today,.windowDays,.uidPrefix,.boardComplete,.boardHour)
-    if $$$ISOK(sc) set sc=..Holds(uidPrefix,.holds)
+    if $$$ISOK(sc) set sc=..HoldsAndBoard(uidPrefix,..#SERVICE,.boardComplete,.boardHour,.holds)
     if $$$ISERR(sc) {
         do ##class(BasketRisk.Setup.Production).Out("@@LOT-CONTEXT-ERROR "_$translate($system.Status.GetErrorText(sc),$char(13,10),"  "))
         return sc
