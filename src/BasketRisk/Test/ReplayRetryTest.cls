@@ -322,6 +322,41 @@ Method TestLiveRestartStartsTheCountAgain()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// Review WR-05, D-43 (1) and (5): a live sample carrying Reset with a zone not evaluated is not
+/// counted and keeps the reset pending; the same hour is sent again with Reset.
+Method TestLiveNotEvaluatedResetIsSentAgain()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#PROBEHOST,"2026-11-26T12:00",1),"a finished board of an earlier run")
+    set service=..LiveProbe($listbuild("1","1","1"))
+    quit:'$isobject(service)
+    set service.ProcessClass="BasketRisk.TestSupport.StepErrorProbe"
+    set logId=..LastLogId()
+
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1, Step fails")
+    do $$$AssertEquals(service.Sent.Count(),1,"hour 1: one send")
+    do $$$AssertEquals(service.SentReset.GetAt(1),1,"hour 1: the sample carries the reset")
+    do ..AssertBoard(0,"2026-11-26T12:00","hour 1, a zone was not evaluated")
+    do $$$AssertEquals(service.NeedsReset,1,"hour 1: the reset is still pending")
+    do $$$AssertEquals(service.SamplesSinceReset,0,"hour 1: the sample is not counted")
+    do $$$AssertEquals(service.LastLiveHour,"","hour 1: no live hour is taken as sent")
+    do $$$AssertEquals(..Logged(logId,"send failed at "_..LiveAt(1)),1,"hour 1: the failed send is logged once")
+
+    set service.ProcessClass="BasketRisk.TestSupport.RetryProcessProbe"
+    do ..LiveCycle(service,..LiveAt(1),"live hour 1 again")
+    do $$$AssertEquals(service.Sent.Count(),2,"hour 1 is sent again")
+    do $$$AssertEquals(service.Sent.GetAt(2),..LiveAt(1),"the same hour")
+    do $$$AssertEquals(service.SentReset.GetAt(2),1,"it carries the reset again")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 1: the answered reset sample counts as one")
+    do ..AssertBoard(0,..LiveAt(1),"hour 1, fewer samples than ConsecutiveHours")
+
+    do ..LiveCycle(service,..LiveAt(2),"live hour 2")
+    do $$$AssertEquals(service.SamplesSinceReset,2,"hour 2: two samples are counted")
+    do ..AssertBoard(1,..LiveAt(2),"hour 2, complete")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The open at the stop hour is refused once: the next cycle sends the same hour again, it is applied,
 /// and only the cycle after that declares the replay complete.
 Method TestLastHourFailureIsRetried()
