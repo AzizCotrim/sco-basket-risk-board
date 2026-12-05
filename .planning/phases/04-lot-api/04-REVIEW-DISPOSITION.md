@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-12
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A disabled or stopped humidity Service leaves the board `complete: true`, and the README rules do not say so"
   - id: IN-07
     severity: info
@@ -13,7 +13,7 @@ findings:
     title: "In live mode the API date and the pipeline date differ, and the Service comment says otherwise"
   - id: IN-21
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The README says the answer key was written before the lot code, but the committed file was regenerated after it"
   - id: WR-11
     severity: warning
@@ -139,7 +139,7 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 19
+open: 17
 total: 34
 recorded: 2026-12-05T17:05:38.692Z
 ---
@@ -148,9 +148,9 @@ recorded: 2026-12-05T17:05:38.692Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-12 | warning | open | - |
+| WR-12 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 43, gap G-04-43): the README "Humidity board" rule has the review's sub-bullet "A Service that is not running", which says that a disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, `complete: true` included, until the next start, and that `lastHour` shows how old it is; by the author's choice the code is unchanged (no OnTearDown) and no setting, restart or openapi change was made; plan 04-32 |
 | IN-07 | info | open | - |
-| IN-21 | info | open | - |
+| IN-21 | info | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 44, gap G-04-44): the README "Check" paragraph now says, in the review's words, that the expected lots and counts were first committed before the lot code existed (4f1677a) and that the `humidityBoard` fields were added later by regenerating the file with the same script (2d6ce3a), before the answers carried them (6eb2b74); data/lot-expected.json and the scripts are unchanged; plan 04-32 |
 | WR-11 | warning | open | - (not in the current review) |
 | IN-11 | info | open | - (not in the current review) |
 | IN-14 | info | open | - (not in the current review) |
