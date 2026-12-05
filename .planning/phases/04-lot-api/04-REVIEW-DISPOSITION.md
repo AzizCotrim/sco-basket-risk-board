@@ -3,6 +3,30 @@ phase: 04
 review: 04-REVIEW.md
 titles: json
 findings:
+  - id: WR-10
+    severity: warning
+    disposition: open
+    title: "The clock set back guard ignores an hour that was sent but not answered, so the board can still turn complete on samples that evaluate nothing"
+  - id: IN-07
+    severity: info
+    disposition: open
+    title: "In live mode the API date and the pipeline date differ, and the Service comment says otherwise"
+  - id: IN-11
+    severity: info
+    disposition: open
+    title: "A live sample that skips an hour restarts the count in memory only, so the board can read complete while it is in flight"
+  - id: IN-14
+    severity: info
+    disposition: open
+    title: "`OnProcessInput` has grown to about 120 lines with interleaved replay and live rules"
+  - id: IN-16
+    severity: info
+    disposition: open
+    title: "The OpenAPI description of `complete` does not mention a clock set back"
+  - id: IN-17
+    severity: info
+    disposition: open
+    title: "`LastLiveHour` and `LastHour` are documented as \"handed to the Process\" but are set only on an answered sample"
   - id: WR-08
     severity: warning
     disposition: fixed
@@ -23,26 +47,14 @@ findings:
     severity: info
     disposition: open
     title: "No test shows that the `issueData` level takes precedence over the severity"
-  - id: IN-07
-    severity: info
-    disposition: open
-    title: "In live mode the API date and the pipeline date differ, and the Service comment says otherwise"
   - id: IN-10
     severity: info
     disposition: open
     title: "`TestContext` cannot tell whether `Context` returns the saved board"
-  - id: IN-11
-    severity: info
-    disposition: open
-    title: "A live sample that skips an hour restarts the count in memory only, so the board can read complete while it is in flight"
   - id: IN-13
     severity: info
     disposition: open
     title: "No test fails if the REST methods stop passing the board source"
-  - id: IN-14
-    severity: info
-    disposition: open
-    title: "`OnProcessInput` has grown to about 120 lines with interleaved replay and live rules"
   - id: IN-15
     severity: info
     disposition: fixed
@@ -103,26 +115,29 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 12
-total: 25
-recorded: 2026-12-05T11:30:45.130Z
+open: 15
+total: 28
+recorded: 2026-12-05T12:34:07.714Z
 ---
 
 # Phase 04: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-08 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 22, gap G-04-22, D-47): a live clock hour before the last answered one is neither sent nor counted; the Service writes a warning and saves the board incomplete; plans 04-25, 04-26, 04-27 |
-| WR-09 | warning | fixed | Author decided on 2026-12-05 to remove it with the WR-08 fix (04-UAT.md test 22, gap G-04-22, D-47): the live poll gate keeps the two conditions that can differ; plan 04-25 |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
+| WR-10 | warning | open | - |
 | IN-07 | info | open | - |
-| IN-10 | info | open | - |
 | IN-11 | info | open | - |
-| IN-13 | info | open | - |
 | IN-14 | info | open | - |
-| IN-15 | info | fixed | Author decided on 2026-12-05 to fix the text (04-UAT.md test 24, gap G-04-22, D-47): README.md and docs/openapi.json name a weather answer without the hour as a cause of a skipped live hour; plan 04-27 |
+| IN-16 | info | open | - |
+| IN-17 | info | open | - |
+| WR-08 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 22, gap G-04-22, D-47): a live clock hour before the last answered one is neither sent nor counted; the Service writes a warning and saves the board incomplete; plans 04-25, 04-26, 04-27 (not in the current review) |
+| WR-09 | warning | fixed | Author decided on 2026-12-05 to remove it with the WR-08 fix (04-UAT.md test 22, gap G-04-22, D-47): the live poll gate keeps the two conditions that can differ; plan 04-25 (not in the current review) |
+| IN-01 | info | open | - (not in the current review) |
+| IN-02 | info | open | - (not in the current review) |
+| IN-03 | info | open | - (not in the current review) |
+| IN-10 | info | open | - (not in the current review) |
+| IN-13 | info | open | - (not in the current review) |
+| IN-15 | info | fixed | Author decided on 2026-12-05 to fix the text (04-UAT.md test 24, gap G-04-22, D-47): README.md and docs/openapi.json name a weather answer without the hour as a cause of a skipped live hour; plan 04-27 (not in the current review) |
 | WR-02 | warning | fixed | Author decided on 2026-12-04 to fix in the Lot API only (04-UAT.md test 17, gap G-04-17, D-45, D-46 (5)): a lot with more than one zone link row is refused with an error; the humidity pipeline is unchanged and its double count is a known limitation; plan 04-20 (not in the current review) |
 | WR-06 | warning | fixed | Author decided on 2026-12-04 to fix as the review proposes (04-UAT.md test 17, gap G-04-17, D-45, D-46 (6)): an owed answered hour is carried into a newer not-complete save; plan 04-22 (not in the current review) |
 | WR-07 | warning | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 17, gap G-04-17, D-45, D-46 (1) to (4)): a new live clock hour is polled at once, LivePollSeconds only spaces repeated polls of the same hour, one Event Log warning per live count restart; LivePollSeconds above 3600 not decided; plans 04-21, 04-23, 04-24 (not in the current review) |
