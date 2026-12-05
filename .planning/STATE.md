@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
-status: verifying
-stopped_at: Completed 04-13-PLAN.md
-last_updated: "2026-12-04T00:30:32.787Z"
-last_activity: 2026-12-03
+status: executing
+stopped_at: Completed 04-14-PLAN.md
+last_updated: "2026-12-05T00:57:17.176Z"
+last_activity: 2026-12-04
 last_activity_desc: Phase 04 execution started
-state_head: fe8842b56268c973af5f9a6fdcbc42c387ef55a4
+state_head: bfaa1097e908e512433977105b526248f2254fb3
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 37
-  completed_plans: 37
+  total_plans: 43
+  completed_plans: 38
   percent: 50
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 13 of 13
-Status: Phase complete — ready for verification
-Last activity: 2026-12-03 — Phase 04 execution started
+Plan: 15 of 19
+Status: Ready to execute
+Last activity: 2026-12-04 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
 
@@ -95,6 +95,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P11 | 8min | 2 tasks | 1 files |
 | Phase 04 P12 | 5min | 2 tasks | 7 files |
 | Phase 04 P13 | 3min | 2 tasks | 4 files |
+| Phase 04 P14 | 5min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -170,6 +171,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-11: the author replied 'Reiniciar, manter 2 (Recommended)': the three BasketRisk hosts were restarted once on the 04-10 code, CallInterval stays 2; state A rebuilt and the persisted board reads complete at 2026-11-26T17:00 (VERIFIED-BOARD-RESTART=1)
 - [Phase 04]: 04-12: both lot answers carry humidityBoard read per request from BasketRisk.Humidity.BoardState and the packable summary warns when it is incomplete (D-38 to D-41); an invalid board or a failed board read is a 500; the running board answers equal key cases 1 and 8
 - [Phase 04]: 04-13: check_lots.sh needs the key's state A humidity board and compares it in the service classes, REST and the persisted row; README documents the board and its rebuild window; WR-01 recorded as fixed, UAT gap G-04-2 closed by plans 04-09 to 04-13
+- [Phase 04]: 04-14: live humidity board complete only after ConsecutiveHours answered samples since the last start with nothing pending (D-42, D-43 (1), (2), (4)); live Service cycle tests through WeatherMode, LiveHour and FetchWeather seams; running hosts not restarted (04-17)
 
 ### Pending Todos
 
@@ -195,6 +197,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T00:30:32.455Z
-Stopped at: Completed 04-13-PLAN.md
+Last session: 2026-12-05T00:57:16.855Z
+Stopped at: Completed 04-14-PLAN.md
 Resume file: None
