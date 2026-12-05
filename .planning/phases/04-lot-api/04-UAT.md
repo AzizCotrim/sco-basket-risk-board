@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T20:56:08.000Z
+updated: 2026-12-05T21:13:16.183Z
 ---
 
 ## Current Test
@@ -223,18 +223,22 @@ note: "Presented in Portuguese (Brazil); Claude recommended accepting the verifi
 
 ### 46. Decide review WR-13: the new sub-bullet 'A Service that is not running' ends with 'check lastHour to see how old it is', which does not tell a stopped Service from a running one in replay mode, the default
 expected: The author chooses: replace the sub-bullet with the review text ('A Service that is not running. A disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, complete: true included, until the next start. In live mode lastHour shows how old that value is. In replay lastHour is a replayed hour, and a finished replay shows the same value whether the Service runs or not, so check the host with BasketRisk.Setup.Production.Status() (the @@JOB and @@RUNNING lines).') or accept the current sentence; record the disposition. Recommendation: replace it. Judges run replay, the change is text only (no number, code or restart), the Service source supports each statement, and Status() was run by the verifier and prints both line types. Accepting can be defended because the first half of the current sentence is true and a finished replay board stays right with the host stopped
-result: [pending]
+result: issue
+reported: "A"
+severity: minor
+note: "Presented in Portuguese (Brazil) with options A (replace the sub-bullet with the review text) and B (accept); Claude recommended A."
 
 ### 47. Acknowledge the two test-tier prohibitions of plan 04-32: the README changes only by the WR-12 sub-bullet and the IN-21 sentence; no file under src, scripts, data, web or docs changes
 expected: Accept the verifier evidence, or ask for a wired enforcement check. Recommendation: accept. Run by the verifier: the exact-text gate against 5fc77ce prints README-ONLY-WR12-IN21, git diff 5fc77ce is empty for src, scripts, data, web and docs, docs/openapi.json keeps sha256 c5a3760e...847feb, data/lot-expected.json keeps sha256 fd868970...951d7b and src has no OnTearDown
-result: [pending]
+result: pass
+note: "Presented in Portuguese (Brazil) with options A (accept) and B (ask for a wired check); Claude recommended A. Author replied: A."
 
 ## Summary
 
 total: 47
-passed: 34
-issues: 11
-pending: 2
+passed: 35
+issues: 12
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -439,7 +443,9 @@ blocked: 0
 
 - gap_id: G-04-43
   truth: "The README 'Humidity board' rule says that a disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, complete true included, until the next start (04-REVIEW WR-12)"
-  status: failed
+  status: resolved
+  resolved_by: 04-32-PLAN.md
+  resolved_at: 2026-12-05
   reason: "User reported: A (author's choice: add the one README sentence; no code change)"
   severity: minor
   test: 43
@@ -454,7 +460,9 @@ blocked: 0
 
 - gap_id: G-04-44
   truth: "The README sentence about data/lot-expected.json claims no more than the git history shows: the expected lots and counts were first committed before the lot code existed, and the humidityBoard fields were added later (04-REVIEW IN-21)"
-  status: failed
+  status: resolved
+  resolved_by: 04-32-PLAN.md
+  resolved_at: 2026-12-05
   reason: "User reported: A (author's choice: correct the sentence with the review text)"
   severity: minor
   test: 44
@@ -465,4 +473,19 @@ blocked: 0
   missing:
     - "Replace the first sentence with: 'The 13 lot queries and their expected answers are in `data/lot-expected.json`, written by `scripts/lot_oracle.py` from a raw table dump. The expected lots and counts were first committed before the lot code existed; the `humidityBoard` fields were added later by regenerating the file with the same script, before the answers carried them.'"
     - "Record the IN-21 disposition in 04-REVIEW-DISPOSITION.md"
+  debug_session: ""
+
+- gap_id: G-04-46
+  truth: "The README 'A Service that is not running' sub-bullet tells the reader how to detect a stopped humidity Service in both modes: lastHour shows the age of the board in live mode, and in replay the host is checked with BasketRisk.Setup.Production.Status() (04-REVIEW WR-13)"
+  status: failed
+  reason: "User reported: A (author's choice: replace the sub-bullet with the review text; text only)"
+  severity: minor
+  test: 46
+  root_cause: "The sentence says to check lastHour to see how old the board is, but in replay lastHour is a replayed hour and a finished replay shows the same value whether the Service runs or not"
+  artifacts:
+    - path: "README.md"
+      issue: "line 172, the lastHour advice does not work in replay mode, the default"
+  missing:
+    - "Replace the sub-bullet with: '**A Service that is not running.** A disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, `complete: true` included, until the next start. In live mode `lastHour` shows how old that value is. In replay `lastHour` is a replayed hour, and a finished replay shows the same value whether the Service runs or not, so check the host with `BasketRisk.Setup.Production.Status()` (the `@@JOB` and `@@RUNNING` lines).'"
+    - "Record the WR-13 disposition in 04-REVIEW-DISPOSITION.md"
   debug_session: ""
