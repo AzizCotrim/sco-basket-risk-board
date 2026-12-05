@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
-status: executing
-stopped_at: Completed 04-23-PLAN.md
-last_updated: "2026-12-05T11:22:42.842Z"
+status: verifying
+stopped_at: Completed 04-24-PLAN.md
+last_updated: "2026-12-05T11:26:16.373Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 777f18a9bf70a6eb70a74fcd3c533690c42c8236
+state_head: 35fca7e4f80abfe918af33f882c43aa0179ae505
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 48
-  completed_plans: 47
+  completed_plans: 48
   percent: 50
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 Phase: 04 (Lot API) — EXECUTING
 Plan: 24 of 24
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-05 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
@@ -105,6 +105,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P21 | 3min | 2 tasks | 3 files |
 | Phase 04 P22 | 3min | 2 tasks | 2 files |
 | Phase 04 P23 | 8min | 2 tasks | 1 files |
+| Phase 04 P24 | 3min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -193,6 +194,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-21: WR-07 option A (D-45, D-46 (1) to (3)): live mode polls at the first cycle of a new clock hour and LivePollSeconds only spaces repeated polls of the answered hour; each live count restart writes one Event Log warning (D-46 (4)); no setting added or changed; no host restarted (04-23)
 - [Phase 04]: 04-22: WR-06 fixed (D-45, D-46 (6)): SaveBoard carries an owed evaluated hour into a newer not-complete board value with complete 0; no setting added or changed; no host restarted (04-23); last 04-22 compile 2026-12-05T11:09:21Z
 - [Phase 04]: 04-23: the author selected 'Reiniciar agora (Recommended)' (approved): the three BasketRisk hosts were restarted once on the 04-21 and 04-22 code, CallInterval stays 2; state A rebuilt, new jobs for Service and Process, persisted board complete at 2026-11-26T17:00 (VERIFIED-REVIEW-RESTART=1)
+- [Phase 04]: 04-24: gap G-04-17 documented and verified on the restarted production (184 methods, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, VERIFIED-REVIEW-FIXES=1); WR-02, WR-06 and WR-07 fixed, 11 findings open, LivePollSeconds above 3600, IN-11 and IN-12 stay undecided
 
 ### Pending Todos
 
@@ -217,6 +219,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T11:22:42.295Z
-Stopped at: Completed 04-23-PLAN.md
+Last session: 2026-12-05T11:26:16.008Z
+Stopped at: Completed 04-24-PLAN.md
 Resume file: None
