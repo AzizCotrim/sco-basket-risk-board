@@ -154,7 +154,7 @@ Plans:
   3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
   4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
   5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
-**Plans**: 26/27 plans executed (7 in 7 waves, plus 20 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23)
+**Plans**: 27/27 plans executed (7 in 7 waves, plus 20 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23)
 
 Plans:
 **Wave 1**
@@ -206,7 +206,7 @@ Plans:
 **Gap closure G-04-22 and G-04-23** *(review WR-08 option A, WR-09 and IN-15, and a test instead of an override for the owed board value dropped at a start; author decision D-47)*
 - [x] 04-25-PLAN.md — a live clock hour before the last answered one is neither sent nor counted, with a warning and the board saved incomplete (WR-08); poll gate without the redundant condition (WR-09); start test with an owed board value and a mutation run (G-04-23) (gap wave 1)
 - [x] 04-26-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the clock fix or a recorded deferral (gap wave 2, checkpoint)
-- [ ] 04-27-PLAN.md — full suite and lot checks; README clock set back rule; IN-15 wording in README and openapi; evidence; WR-08, WR-09, IN-15 dispositions (gap wave 3)
+- [x] 04-27-PLAN.md — full suite and lot checks; README clock set back rule; IN-15 wording in README and openapi; evidence; WR-08, WR-09, IN-15 dispositions (gap wave 3)
 **Notes**:
   - Brief decision 7: `packable` counts only good stock; discounting open sales orders is optional (OPT-05, v2).
   - Natural test case from the brief: Candy Canes have 70 units against a minimum of 700, and the Peppermint Lovers Basket uses 2 per basket (cap of 35 on total stock; `packable` counts good stock only, so it can be lower).
@@ -278,6 +278,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
-| 4. Lot API | 26/27 | In Progress | - |
+| 4. Lot API | 27/27 | In Progress | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |

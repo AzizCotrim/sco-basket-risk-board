@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
-status: executing
-stopped_at: Completed 04-26-PLAN.md
-last_updated: "2026-12-05T12:26:28.890Z"
+status: verifying
+stopped_at: Completed 04-27-PLAN.md
+last_updated: "2026-12-05T12:30:08.742Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 8a39e56ef44c18d0229229dcda575ed6f2bcafcf
+state_head: ae294068f36d6a1b50d48424578e0bb37903d88e
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 51
-  completed_plans: 50
+  completed_plans: 51
   percent: 50
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 Phase: 04 (Lot API) — EXECUTING
 Plan: 27 of 27
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-05 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
@@ -108,6 +108,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P24 | 3min | 2 tasks | 4 files |
 | Phase 04 P25 | 3min | 3 tasks | 2 files |
 | Phase 04 P26 | 7min | 2 tasks | 1 files |
+| Phase 04 P27 | 3min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -199,6 +200,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-24: gap G-04-17 documented and verified on the restarted production (184 methods, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, VERIFIED-REVIEW-FIXES=1); WR-02, WR-06 and WR-07 fixed, 11 findings open, LivePollSeconds above 3600, IN-11 and IN-12 stay undecided
 - [Phase 04]: 04-25: WR-08 option A (D-47): a live clock hour before the last answered one is not fetched, sent or counted, warns once per cycle and saves the board not complete; WR-09 gate reduced; G-04-23 covered by a test; no setting added or changed; no host restarted (04-26); last 04-25 compile 2026-12-05T12:14:22Z
 - [Phase 04]: 04-26: the author approved the restart (APPROVED_CLOCK_RESTART=yes); the humidity Service runs the 04-25 code, the board was rebuilt complete at 2026-11-26T17:00 and CallInterval stays 2
+- [Phase 04]: 04-27: gaps G-04-22 and G-04-23 documented and verified on the running production (187 methods, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, VERIFIED-CLOCK-FIXES=1); WR-08, WR-09 and IN-15 fixed, 12 findings open
 
 ### Pending Todos
 
@@ -223,6 +225,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T12:26:28.504Z
-Stopped at: Completed 04-26-PLAN.md
+Last session: 2026-12-05T12:30:08.290Z
+Stopped at: Completed 04-27-PLAN.md
 Resume file: None
