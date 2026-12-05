@@ -155,6 +155,34 @@ ClassMethod Holds(uidPrefix As %String, Output holds) As %Status
     quit $$$OK
 }
 
+/// The holds of uidPrefix as Holds gives them, then the humidity board read again and combined with
+/// the one the caller read before (D-43 (7), review WR-03). boardSource is the config name of the
+/// humidity Service whose board is read; "" keeps the board given. boardComplete stays 1 only when it
+/// came in as 1, the second read is complete too and both reads have the same lastHour; boardHour
+/// becomes the lastHour of the second read. The caller checks the first board with ValidBoard before.
+///
+/// The order is the point: the Service saves the board incomplete before it sends the sample that
+/// deletes the issues (D-41 (4)), so a delete that Holds can see is followed by a second read that is
+/// not the first one.
+///
+/// An error of Holds, a failed second read or a second board ValidBoard refuses (D-41 (8)) is
+/// returned; holds is then empty and says nothing.
+ClassMethod HoldsAndBoard(uidPrefix As %String, boardSource As %String, ByRef boardComplete As %Boolean, ByRef boardHour As %String, Output holds) As %Status
+{
+    kill holds
+    set sc=..Holds(uidPrefix,.found)
+    if $$$ISERR(sc) quit sc
+    if $get(boardSource)'="" {
+        set sc=##class(BasketRisk.Humidity.BoardState).Read(boardSource,.complete,.hour)
+        if $$$ISERR(sc) return sc
+        if '..ValidBoard(complete,hour) return $$$ERROR($$$GeneralError,"the humidity board read again is not valid: complete="_complete_" lastHour="_hour)
+        set boardComplete=$select((+boardComplete=1)&&(+complete=1)&&(hour=boardHour):1,1:0)
+        set boardHour=hour
+    }
+    merge holds=found
+    quit $$$OK
+}
+
 /// The level of a humidity issue: the level key of its issueData (a stream or a string, parsed as
 /// data), else "critical" or "alert" for the Operation's severity of that level, else "".
 ClassMethod Level(data As %String, severity As %String) As %String [ Private ]

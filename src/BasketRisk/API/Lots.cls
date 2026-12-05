@@ -28,7 +28,7 @@ ClassMethod Next() As %Status
         set itemText=$get(%request.Data("item",1))
         set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix,.boardComplete,.boardHour)
         if $$$ISOK(sc) {
-            do ..NextReply(itemText,today,windowDays,uidPrefix,boardComplete,boardHour,.status,.body)
+            do ..NextReply(itemText,today,windowDays,uidPrefix,boardComplete,boardHour,.status,.body,##class(BasketRisk.Lot.Stock).#SERVICE)
         } else {
             do ..Record(sc)
             do ..Problem("","item",.status,.body)
@@ -40,13 +40,13 @@ ClassMethod Next() As %Status
     quit ..Send(status,body)
 }
 
-/// The HTTP status and body of /lots/next for one item text in the given context. Writes nothing to
-/// the device.
-ClassMethod NextReply(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output status As %String, Output body As %DynamicObject)
+/// The HTTP status and body of /lots/next for one item text in the given context. boardSource goes to
+/// the service as it is. Writes nothing to the device.
+ClassMethod NextReply(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output status As %String, Output body As %DynamicObject, boardSource As %String = "")
 {
     set (status,body)=""
     try {
-        set sc=##class(BasketRisk.Lot.Next).Next(itemText,today,windowDays,uidPrefix,boardComplete,boardHour,.result,.kind)
+        set sc=##class(BasketRisk.Lot.Next).Next(itemText,today,windowDays,uidPrefix,boardComplete,boardHour,.result,.kind,boardSource)
         if $$$ISOK(sc) {
             set status="200 OK",body=result
         } else {

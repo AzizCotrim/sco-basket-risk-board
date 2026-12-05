@@ -35,6 +35,10 @@ Parameter EARLIERHOUR = "2026-11-20T05:00";
 /// The author's warning at the end of the summary of an incomplete board (D-40), after one space.
 Parameter WARNING = " (humidity board incomplete: check again before shipping)";
 
+/// Config name of the board row of the second board read tests. No production item has it, and the row
+/// is written only inside transactions that are rolled back.
+Parameter BOARDHOST = "BasketRisk.TestSupport.LotBoard";
+
 /// Transaction level before the running test, for the guard in OnAfterOneTest.
 Property Level As %Integer;
 
@@ -510,6 +514,76 @@ Method TestBadBoard()
     do ..AssertBadBoard(1,"","a complete board without an hour")
     do ..AssertBadBoard(0,"2026-11-26T17:30","a time that is not a whole hour")
     do ..AssertBadBoard(0,"x","a text that is no hour")
+}
+
+/// With a board source the board is read again after the holds, and an answer is complete only when
+/// both reads are complete with the same lastHour (review WR-03, D-43 (7)): agreement, a restart after
+/// the first read, a newer sample after it and a missing row. Only humidityBoard may differ. The board
+/// row of BOARDHOST is written inside a transaction that is rolled back.
+Method TestBoardReadTwiceNext()
+{
+    do ..Board("A",.complete,.hour)
+    do $$$AssertEquals(complete,1,"the state A board is complete")
+    set sc=##class(BasketRisk.Lot.Next).Next("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.base,.kind)
+    do $$$AssertStatusOK(sc,"next answers without a board source")
+    return:$$$ISERR(sc)
+
+    set level=$tlevel,failure="",saved="not saved",status="",replyBoard=""
+    set (agreed,firstIncomplete,restarted,newer,missing)="not read"
+    try {
+        tstart
+        set saved=##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#BOARDHOST,hour,1)
+        set agreed=..NextFrom(complete,hour)
+        set firstIncomplete=..NextFrom(0,hour)
+        set saved=$$$ADDSC(saved,##class(BasketRisk.Humidity.BoardState).MarkIncomplete(..#BOARDHOST))
+        set restarted=..NextFrom(complete,hour)
+        do ##class(BasketRisk.API.Lots).NextReply("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body,..#BOARDHOST)
+        set replyBoard=body.humidityBoard.%ToJSON()
+        set saved=$$$ADDSC(saved,##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#BOARDHOST,"2026-11-26T18:00",1))
+        set newer=..NextFrom(complete,hour)
+        set saved=$$$ADDSC(saved,##class(BasketRisk.Humidity.BoardState).ConfigNameIdxDelete(..#BOARDHOST))
+        set missing=..NextFrom(complete,hour)
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals($tlevel,level,"the transaction is rolled back")
+    do $$$AssertStatusOK(saved,"the board row of the test was written")
+
+    set same="{""complete"":true,""lastHour"":"""_hour_"""}"
+    set held="{""complete"":false,""lastHour"":"""_hour_"""}"
+    do ..AssertBoardOnly(agreed,base,same,"both reads agree")
+    do ..AssertBoardOnly(firstIncomplete,base,held,"the first read was incomplete")
+    do ..AssertBoardOnly(restarted,base,held,"a restart after the first read")
+    do ..AssertBoardOnly(newer,base,"{""complete"":false,""lastHour"":""2026-11-26T18:00""}","a newer sample after the first read")
+    do ..AssertBoardOnly(missing,base,"{""complete"":false,""lastHour"":null}","no saved board")
+    do $$$AssertEquals(status,"200 OK","the reply after a restart")
+    do $$$AssertEquals(replyBoard,held,"the reply shows the board of both reads")
+}
+
+/// The answer of next for PART002 in state B with the first board given and BOARDHOST as the board
+/// source, as JSON, or the error text.
+ClassMethod NextFrom(complete As %Boolean, hour As %String) As %String
+{
+    set sc=##class(BasketRisk.Lot.Next).Next("PART002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind,..#BOARDHOST)
+    if $$$ISERR(sc) quit $system.Status.GetErrorText(sc)
+    quit result.%ToJSON()
+}
+
+/// answer (a JSON text) shows the humidity board expected and is otherwise the answer base.
+Method AssertBoardOnly(answer As %String, base As %DynamicObject, expected As %String, what As %String)
+{
+    if $extract(answer)'="{" {
+        do $$$AssertEquals(answer,"an answer",what)
+        return
+    }
+    set got={}.%FromJSON(answer)
+    do $$$AssertEquals(got.humidityBoard.%ToJSON(),expected,what_": the board")
+    do got.%Set("humidityBoard",base.humidityBoard)
+    do $$$AssertEquals(got.%ToJSON(),base.%ToJSON(),what_": the rest of the answer")
 }
 
 ClassMethod Key() As %DynamicObject

@@ -17,10 +17,14 @@ Class BasketRisk.Lot.Next Extends %RegisteredObject
 /// skipped lists the lots with stock that are expired or expiringSoon, in FEFO order, each {uid,
 /// quantity, expirationDate, daysToExpiry, zone, reason}.
 ///
+/// boardSource is the config name of the humidity Service whose board is read again after the holds
+/// (Stock.HoldsAndBoard, D-43 (7)): humidityBoard is then complete only when both reads agree. ""
+/// keeps the board given (tests, check_lots.sh).
+///
 /// On an error result is "" and kind says what happened: "badRequest" (blank item), "notFound" (no
 /// known item), "linkIncomplete" (a soft lot with stock has no zone link, D-10) or "" for anything
 /// else (invalid context, a board Stock.ValidBoard refuses (D-41 (8)) or a failed read).
-ClassMethod Next(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output result As %DynamicObject, Output kind As %String) As %Status
+ClassMethod Next(itemText As %String, today As %String, windowDays As %Integer, uidPrefix As %String, boardComplete As %Boolean, boardHour As %String, Output result As %DynamicObject, Output kind As %String, boardSource As %String = "") As %Status
 {
     set (result,kind)=""
     if '##class(BasketRisk.Humidity.Weather).ValidToday($get(today)) quit $$$ERROR($$$GeneralError,"today is not a real date (yyyy-mm-dd): "_$get(today))
@@ -34,7 +38,7 @@ ClassMethod Next(itemText As %String, today As %String, windowDays As %Integer, 
         if unlinked>0 set kind="linkIncomplete"
         return sc
     }
-    set sc=##class(BasketRisk.Lot.Stock).Holds($get(uidPrefix),.holds)
+    set sc=##class(BasketRisk.Lot.Stock).HoldsAndBoard($get(uidPrefix),boardSource,.boardComplete,.boardHour,.holds)
     if $$$ISERR(sc) quit sc
     set sc=##class(BasketRisk.Lot.Stock).ItemLots(item,today,windowDays,.holds,.lots)
     if $$$ISERR(sc) quit sc
