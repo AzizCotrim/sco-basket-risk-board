@@ -8,8 +8,10 @@ Include Ensemble
 /// hour of Today (HUM-05, D-25), then logs "replay complete" once and sends nothing more. Today stays
 /// the business date of every sample either way. A ReplayUntil that Weather.ReplayStop refuses is
 /// logged at start and the replay sends nothing. Live (the variable names a real Open-Meteo): it uses
-/// the real UTC hour, polls at most once per LivePollSeconds and never sends the same hour twice
-/// (D-19, D-21).
+/// the real UTC hour and polls at the first cycle whose clock hour differs from the last live hour
+/// answered; LivePollSeconds only spaces repeated polls of that hour, and an answered hour is not sent
+/// again. A failed fetch or send leaves the last live hour as it is, so the next cycle polls again
+/// (Phase 2 D-19, D-20, D-21; D-45, D-46 (1) to (3)).
 ///
 /// Failures are logged and the next cycle tries again (D-20). A failed fetch changes nothing, so while
 /// fetches keep failing the board keeps its last saved value (D-43 (4), D-44). A failed send, and an
@@ -60,7 +62,9 @@ Property Today As %String [ InitialExpression = "2026-12-11" ];
 /// until"). Replay mode only: live mode ignores it.
 Property ReplayUntil As %String [ InitialExpression = "2026-11-26T17:00" ];
 
-/// Seconds between two live polls (D-21: the live interval is one hour).
+/// Seconds between two polls of the live hour already answered. A new clock hour is polled at the first
+/// cycle whatever this value is (D-45, which changes the live interval of Phase 2 D-21). The default
+/// stays 3600.
 Property LivePollSeconds As %Integer [ InitialExpression = 3600 ];
 
 /// Client TLS configuration for an https weather source (BasketRisk.Setup.SSL).
@@ -140,7 +144,11 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
     if mode="replay" {
         if ..ReplayDone quit $$$OK
     } else {
-        if (..LastLiveCall'="")&&((..Now()-..LastLiveCall)<..LivePollSeconds) quit $$$OK
+        // the clock hour is read once: it gates the poll and is the hour of the sample (D-46 (3))
+        set clockHour=..LiveHour()
+        // a new clock hour is polled at once; LivePollSeconds only spaces repeated polls of the hour
+        // already answered (D-45, D-46 (1) and (2))
+        if (clockHour=..LastLiveHour)&&(..LastLiveCall'="")&&((..Now()-..LastLiveCall)<..LivePollSeconds) quit $$$OK
     }
     set sc=..FetchWeather(.hourly)
     if $$$ISERR(sc) {
@@ -175,7 +183,7 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
         set index=..Cursor
         set asOf=..Today
     } else {
-        set hour=..LiveHour()
+        set hour=clockHour
         set index=##class(BasketRisk.Humidity.Weather).IndexOf(hourly,hour)
         if index<0 {
             $$$LOGERROR("BasketRisk weather: the current hour "_hour_" is not in the weather answer")
