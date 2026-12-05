@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Lot API
 status: executing
-stopped_at: Completed 04-16-PLAN.md
-last_updated: "2026-12-05T01:01:11.427Z"
+stopped_at: Completed 04-15-PLAN.md
+last_updated: "2026-12-05T01:06:33.512Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 04 execution started
-state_head: fcc48d6710f0044ff9d53e98c090e9e62a33d66b
+state_head: 70f65c27b5a62ed9583e5f3357e4de9e6b3098f7
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 43
-  completed_plans: 39
+  completed_plans: 40
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Lot API) — EXECUTING
-Plan: 16 of 19
+Plan: 17 of 19
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 04 execution started
 
@@ -97,6 +97,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P13 | 3min | 2 tasks | 4 files |
 | Phase 04 P14 | 5min | 2 tasks | 6 files |
 | Phase 04 P16 | 3min | 2 tasks | 5 files |
+| Phase 04 P15 | 4min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -175,6 +176,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-14: live humidity board complete only after ConsecutiveHours answered samples since the last start with nothing pending (D-42, D-43 (1), (2), (4)); live Service cycle tests through WeatherMode, LiveHour and FetchWeather seams; running hosts not restarted (04-17)
 - [Phase 04]: 04-16: WR-03 fixed as D-43 (7) says: both lot routes read the humidity board again after the holds (Stock.HoldsAndBoard, optional boardSource); callers with their own board keep it; check_lots.sh 13 cases hold
 - [Phase 04]: 04-16: no host restarted and no setting changed; the REST API already runs the new Lot and API classes, the host restart stays the author's decision in 04-17
+- [Phase 04]: 04-15: a sample with a zone not evaluated is handled as a failed send (SampleResponse.NotEvaluated, D-43 (5), WR-05) and an unsaved board value is saved again at the start of every cycle (SaveBoard, PayBoard, D-43 (6), WR-04)
+- [Phase 04]: 04-15: no host restarted and no setting changed; the running hosts get the humidity changes at the restart the author decides in 04-17
 
 ### Pending Todos
 
@@ -200,6 +203,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:01:11.069Z
-Stopped at: Completed 04-16-PLAN.md
+Last session: 2026-12-05T01:06:33.179Z
+Stopped at: Completed 04-15-PLAN.md
 Resume file: None
