@@ -9,11 +9,11 @@ findings:
     title: "In live mode the API date and the pipeline date differ, and the Service comment says otherwise"
   - id: IN-22
     severity: info
-    disposition: open
+    disposition: deferred
     title: "The README does not say that `lastHour` is UTC, although it now tells the reader to judge the age of the board by it"
   - id: IN-23
     severity: info
-    disposition: open
+    disposition: deferred
     title: "The README suggests that `issueData` lists the affected orders of each basket, but it holds only their number"
   - id: WR-13
     severity: warning
@@ -151,7 +151,7 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 19
+open: 17
 total: 37
 recorded: 2026-12-05T21:28:18.458Z
 ---
@@ -161,8 +161,8 @@ recorded: 2026-12-05T21:28:18.458Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | IN-07 | info | open | - |
-| IN-22 | info | open | - |
-| IN-23 | info | open | - |
+| IN-22 | info | deferred | Author decided on 2026-12-05, at the close of the phase 04 UAT, to defer this text-only finding to Phase 6, which already changes the README (author's gap round criterion); nothing changed |
+| IN-23 | info | deferred | Author decided on 2026-12-05, at the close of the phase 04 UAT, to defer this text-only finding to Phase 6, which already changes the README (author's gap round criterion); nothing changed |
 | WR-13 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 46, gap G-04-46): the README "A Service that is not running" sub-bullet now has the review's text, which keeps the first sentence and says that in live mode `lastHour` shows how old the saved board is, while in replay `lastHour` is a replayed hour and a finished replay shows the same value whether the Service runs or not, so the host is checked with `BasketRisk.Setup.Production.Status()` (the `@@JOB` and `@@RUNNING` lines); text only, no code, setting, restart or openapi change; the WR-12 row keeps the plan 04-32 record; plan 04-33 (not in the current review) |
 | WR-12 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 43, gap G-04-43): the README "Humidity board" rule has the review's sub-bullet "A Service that is not running", which says that a disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, `complete: true` included, until the next start, and that `lastHour` shows how old it is; by the author's choice the code is unchanged (no OnTearDown) and no setting, restart or openapi change was made; plan 04-32 (not in the current review) |
 | IN-21 | info | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 44, gap G-04-44): the README "Check" paragraph now says, in the review's words, that the expected lots and counts were first committed before the lot code existed (4f1677a) and that the `humidityBoard` fields were added later by regenerating the file with the same script (2d6ce3a), before the answers carried them (6eb2b74); data/lot-expected.json and the scripts are unchanged; plan 04-32 (not in the current review) |
