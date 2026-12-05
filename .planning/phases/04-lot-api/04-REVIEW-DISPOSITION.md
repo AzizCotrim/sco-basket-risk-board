@@ -5,27 +5,27 @@ titles: json
 findings:
   - id: CR-01
     severity: critical
-    disposition: open
+    disposition: fixed
     title: "In live mode the board reads `complete: true` right after a Service start, when no zone can have an issue yet"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The board state is read before the holds, so a restart in between yields \"complete\" with deleted issues"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A failed board save is only logged, so a live board can stay `complete: true` after a pending or failed sample"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A zone hour lost to a failed `Step` is forgotten by the next answer, and the replay board still turns complete"
   - id: IN-08
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The Service class comment now contradicts itself about failed sends"
   - id: IN-09
     severity: info
-    disposition: open
+    disposition: fixed
     title: "No test runs a live-mode Service cycle"
   - id: IN-10
     severity: info
@@ -67,7 +67,7 @@ findings:
     severity: info
     disposition: open
     title: "In live mode the API date and the pipeline date differ, and the Service comment says otherwise"
-open: 15
+open: 9
 total: 16
 recorded: 2026-12-04T00:36:54.499Z
 ---
@@ -76,12 +76,12 @@ recorded: 2026-12-04T00:36:54.499Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| CR-01 | critical | open | Author decided on 2026-12-04 to fix (04-UAT.md test 9, gap G-04-9): option A, live board complete only after ConsecutiveHours answered samples |
-| WR-03 | warning | open | Author decided on 2026-12-04 to fix (04-UAT.md test 9, gap G-04-9) |
-| WR-04 | warning | open | Author decided on 2026-12-04 to fix (04-UAT.md test 9, gap G-04-9) |
-| WR-05 | warning | open | Author decided on 2026-12-04 to fix (04-UAT.md test 9, gap G-04-9) |
-| IN-08 | info | open | - |
-| IN-09 | info | open | - |
+| CR-01 | critical | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 9, gap G-04-9, D-42, D-43, D-44): live board complete only after ConsecutiveHours answered samples since the start or since a passed-over hour; plans 04-14, 04-19, 04-17, 04-18 |
+| WR-03 | warning | fixed | Author decided on 2026-12-04 to fix (gap G-04-9, D-43 (7)): board read before and after the holds; plan 04-16 |
+| WR-04 | warning | fixed | Author decided on 2026-12-04 to fix (gap G-04-9, D-43 (6)): an unsaved board value is saved again each cycle; plan 04-15 |
+| WR-05 | warning | fixed | Author decided on 2026-12-04 to fix (gap G-04-9, D-43 (5)): a sample with a zone not evaluated is sent again; plan 04-15 |
+| IN-08 | info | fixed | Fixed with the Service header rewrite that gap G-04-9 lists; plan 04-19 |
+| IN-09 | info | fixed | Author chose a live cycle test over an override on 2026-12-04 (04-UAT.md test 10, gap G-04-10); plans 04-14, 04-15 and 04-19 |
 | IN-10 | info | open | - |
 | WR-01 | warning | fixed | Author chose option B on 2026-12-03 (04-UAT.md test 2, gap G-04-2, D-38 to D-40): humidityBoard {complete, lastHour} in both lot answers from BasketRisk.Humidity.BoardState, summary warning, README rebuild window; plans 04-09 to 04-13 (not in the current review) |
 | WR-02 | warning | open | - (not in the current review) |

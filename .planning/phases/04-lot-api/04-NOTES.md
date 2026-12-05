@@ -427,3 +427,81 @@ verification". Event Log of the BasketRisk hosts since 01:21:30 UTC: 5 informati
 warning or alert.
 
 VERIFIED-RULE-RESTART=1
+
+## Board rule verification (G-04-9, G-04-10)
+
+Date: 2026-12-04 (local; the times below are UTC, 2026-12-05). Run on the production restarted in
+04-17 (VERIFIED-RULE-RESTART=1, "Restart verification for the board rule (G-04-9)" above), with the
+replay complete at 2026-11-26T17:00. No host was restarted, enabled or disabled and no setting was
+changed. `docs/openapi.json` held the new `HumidityBoard.complete` description (commit `50a4add`).
+
+Full suite, `bash scripts/run_tests.sh` (exit 0, output ended 01:30:49): 16 classes, 176 methods
+passed, no method failed.
+
+```
+    BasketRisk.Test.ImpactTest passed
+    BasketRisk.Test.IssueTest passed
+    BasketRisk.Test.LotApiTest passed
+    BasketRisk.Test.LotRuleTest passed
+    BasketRisk.Test.LotServiceTest passed
+    BasketRisk.Test.LotZoneTest passed
+    BasketRisk.Test.MissingReadingTest passed
+    BasketRisk.Test.PipelineTest passed
+    BasketRisk.Test.ProductionTest passed
+    BasketRisk.Test.ReplayRetryTest passed
+    BasketRisk.Test.RiskTest passed
+    BasketRisk.Test.RuleTest passed
+    BasketRisk.Test.ServiceTest passed
+    BasketRisk.Test.WeatherTest passed
+    BasketRisk.Test.ZoneDataTest passed
+    BasketRisk.Test.ZoneTest passed
+  BasketRisk/Test passed
+All PASSED
+```
+
+`bash scripts/check_lots.sh` (exit 0) and
+`python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` (exit 0):
+
+```
+CHECK-LOTS-OK cases=13
+OPENAPI-KEYS-OK cases=13
+```
+
+The tracer gate ran the three commands a second time after commit `50a4add`: `All PASSED` with 16
+classes and 176 methods, and both check lines again.
+
+Test lines of the methods added by 04-14, 04-15, 04-16 and 04-19, from the first full suite run:
+
+```
+04-14 TestLiveFailedFetchChangesNothing passed
+04-14 TestLiveFirstSampleAfterStart passed
+04-14 TestLivePendingAndLostSend passed
+04-14 TestLiveRepeatedHourCountsOnce passed
+04-14 TestLiveRestartStartsTheCountAgain passed
+04-14 TestCompleteAfter passed
+04-15 TestFailedCompletionSaveIsRetried passed
+04-15 TestFailedLiveSaveIsRetried passed
+04-15 TestLiveNotEvaluatedResetIsSentAgain passed
+04-15 TestLostStepHourIsSentAgain passed
+04-16 TestBadSecondBoard passed
+04-16 TestBoardReadTwiceNext passed
+04-16 TestBoardReadTwicePackable passed
+04-19 TestLiveFailedFetchHourRestartsTheCount passed
+04-19 TestLiveLostHourRestartsTheCount passed
+04-19 TestLiveNotEvaluatedHourRestartsTheCount passed
+04-19 TestLiveUnpolledHourRestartsTheCount passed
+04-19 TestHourAfter passed
+```
+
+The four README "Try it" commands were run on the same production; each output equals the block
+already in the README, so no block changed.
+
+After the second suite run, read only: `@@RUNNING 1`, `@@NEEDSUPDATE 0`, `@@JOBS-MISSING 0`,
+`@@COMPLETE 1`, `@@OTHER 0`, the three humidity issues open (DOCK and RECEIVING critical, STORAGE
+alert), `@@BOARDROW 1 2026-11-26T17:00`, `CallInterval=2`, and no Event Log row from the BasketRisk
+hosts after 2026-12-05 01:27:30.
+
+The live board rule was not exercised on the running production, which stays in replay mode; its
+evidence is the live cycle tests above.
+
+VERIFIED-BOARD-RULE=1
