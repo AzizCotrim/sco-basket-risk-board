@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 04-lot-api
 source: [04-VERIFICATION.md]
 started: 2026-12-03T19:23:15Z
-updated: 2026-12-05T16:48:07.000Z
+updated: 2026-12-05T16:51:57.222Z
 ---
 
 ## Current Test
@@ -180,26 +180,29 @@ result: pass
 
 ### 38. 04-30 human-check: read the changed 'A clock set back' bullet of the README Humidity board rule as Sam on a December Monday
 expected: You understand what the last sent hour is, why it can differ from lastHour, what the Event Log warning tells you and when the board turns complete again. Note while reading (review IN-19, reproduced by the verifier): the sentence 'The last sent hour is later than `lastHour` when its answer was lost or said a zone could not be evaluated' is not always true. After a Service restart in the same UTC hour with the first sample lost the two are equal; after a restart with the clock behind the stored hour the last sent hour is earlier. Verifier recommendation: correct that one sentence (the review proposes: 'The last sent hour can differ from `lastHour`, for example it is later when an answered run goes on and the next answer is lost or says a zone could not be evaluated.') and pass the rest, which matches the code; it is a text change with no new number and no restart, and judges read this README. Passing it as it is can be defended: the rule on what is sent and on complete is stated correctly, only the comparison with lastHour is too strong
-result: [pending]
+result: issue
+reported: "corrigir a frase"
+severity: minor
+note: "Presented with test 38: Claude recommended correcting only the IN-19 sentence with the review text."
 
 ### 39. Judgment prohibition 04-28: 'The running production is not restarted by this plan; a restart is the author's decision in 04-29'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (Service start lines in the Event Log at 15:15:15 and 16:26:12 UTC; 04-28 ran from 16:18:39 to 16:20:39, and at 16:19:24 the running job logged that it continued with the previous code). Recommendation: held
-result: [pending]
+result: pass
 
 ### 40. Judgment prohibition 04-30: 'No README Try it output block is edited and no value is typed or adjusted by hand'
 expected: Resolve as held or violated. Non-authoritative verifier verdict: held (the README diff since de7848a is the single 'A clock set back' line). Recommendation: held
-result: [pending]
+result: pass
 
 ### 41. Acknowledge the test-tier prohibitions of plans 04-28 (no setting added or changed; review IN-16 and IN-17 not applied), 04-29 (only the three BasketRisk hosts disabled and enabled; no container, SCO host, setting or foreign issue changed) and 04-30 (no new figure in the README; openapi.json unchanged)
 expected: Accept the verifier evidence per item, or ask for a wired enforcement check. Recommendation: accept; the 'only the three hosts' and 'no SCO host touched' parts of 04-29 rest on the 04-NOTES record
-result: [pending]
+result: pass
 
 ## Summary
 
 total: 41
-passed: 29
-issues: 8
-pending: 4
+passed: 32
+issues: 9
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -365,7 +368,9 @@ blocked: 0
 
 - gap_id: G-04-32
   truth: "In live mode a clock hour earlier than the last hour sent, answered or not, is neither sent nor counted: the Service writes a warning and saves the board incomplete, so a lost send followed by a clock set back never turns the board complete on samples that evaluate nothing new (04-REVIEW WR-10)"
-  status: failed
+  status: resolved
+  resolved_by: 04-30-PLAN.md
+  resolved_at: 2026-12-05
   reason: "User reported: A (author's choice: fix with a test, comparing with the last hour sent; changes the rule of D-47)"
   severity: major
   test: 32
@@ -381,4 +386,19 @@ blocked: 0
     - "Record the new rule (last hour sent) in 04-CONTEXT.md as a change to D-47 and implement it"
     - "Live test: two answered hours, LiveCycle(LiveAt(4)) answered lost, then LiveCycle(LiveAt(3)): three sends, SamplesSinceReset 0, board not complete"
     - "Update the warning text, the two WR-08 tests, the Service class comment and the README bullet; record the WR-10 disposition in 04-REVIEW-DISPOSITION.md"
+  debug_session: ""
+
+- gap_id: G-04-38
+  truth: "The README 'A clock set back' bullet compares the last sent hour with lastHour only in a way that is always true (04-REVIEW IN-19)"
+  status: failed
+  reason: "User reported: corrigir a frase"
+  severity: minor
+  test: 38
+  root_cause: "The sentence says the last sent hour is later than lastHour after a lost or not evaluated answer; after a Service restart it can be equal or earlier"
+  artifacts:
+    - path: "README.md"
+      issue: "line 172, the 'is later than lastHour' sentence is too strong"
+  missing:
+    - "Replace it with the review text: 'The last sent hour can differ from `lastHour`, for example it is later when an answered run goes on and the next answer is lost or says a zone could not be evaluated.'"
+    - "Record the IN-19 disposition in 04-REVIEW-DISPOSITION.md"
   debug_session: ""
