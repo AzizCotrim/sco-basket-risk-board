@@ -1,8 +1,8 @@
 ---
 phase: 04-lot-api
-verified: 2026-12-05T16:46:07Z
+verified: 2026-12-05T17:09:47Z
 status: human_needed
-score: 110/110 must-haves verified
+score: 114/114 must-haves verified
 covered_files:
   - .planning/phases/04-lot-api/04-01-PLAN.md
   - .planning/phases/04-lot-api/04-01-SUMMARY.md
@@ -64,6 +64,8 @@ covered_files:
   - .planning/phases/04-lot-api/04-29-SUMMARY.md
   - .planning/phases/04-lot-api/04-30-PLAN.md
   - .planning/phases/04-lot-api/04-30-SUMMARY.md
+  - .planning/phases/04-lot-api/04-31-PLAN.md
+  - .planning/phases/04-lot-api/04-31-SUMMARY.md
   - README.md
   - data/lot-expected.json
   - docs/openapi.json
@@ -97,7 +99,7 @@ covered_files:
   - src/BasketRisk/TestSupport/RetryProcessProbe.cls
   - src/BasketRisk/TestSupport/RetryServiceProbe.cls
   - src/BasketRisk/TestSupport/StepErrorProbe.cls
-covered_digest: "v4:sha256:1aa8ece81dddbecb7588434fd410b1169902fd0163a2df2e5745611602ad1baa"
+covered_digest: "v4:sha256:c4dd608b632a18e6a0cd6c95f4ad3e4477e1cb11472f63a222f6b853ed9bfa3e"
 behavior_unverified: 0
 overrides_applied: 0
 decision_coverage:
@@ -106,38 +108,38 @@ decision_coverage:
   not_honored: []
 re_verification:
   previous_status: human_needed
-  previous_score: 95/96
+  previous_score: 110/110
   gaps_closed:
-    - "G-04-32 / WR-10 (D-48): a live clock hour before the last hour sent, answered or not, is neither fetched, sent nor counted; it writes a warning naming the last sent hour and saves the board not complete. Truth 96 (uncertain before) is verified"
+    - "G-04-38 / IN-19: the README 'A clock set back' bullet now says the last sent hour can differ from lastHour, in the review text the author chose in UAT test 38 (truths 111 to 114)"
   gaps_remaining: []
   regressions: []
 human_verification:
-  - test: "04-30 human-check: read the changed 'A clock set back' bullet of the README Humidity board rule as Sam on a December Monday"
-    expected: "You understand what the last sent hour is, why it can differ from lastHour, what the Event Log warning tells you and when the board turns complete again. Note while reading (review IN-19, reproduced by the verifier): the sentence 'The last sent hour is later than `lastHour` when its answer was lost or said a zone could not be evaluated' is not always true. After a Service restart in the same UTC hour with the first sample lost the two are equal; after a restart with the clock behind the stored hour the last sent hour is earlier. Verifier recommendation: correct that one sentence (the review proposes: 'The last sent hour can differ from `lastHour`, for example it is later when an answered run goes on and the next answer is lost or says a zone could not be evaluated.') and pass the rest, which matches the code; it is a text change with no new number and no restart, and judges read this README. Passing it as it is can be defended: the rule on what is sent and on complete is stated correctly, only the comparison with lastHour is too strong"
-    why_human: "Usability judgment, and the README wording is the author's decision"
-  - test: "Judgment prohibition 04-28: 'The running production is not restarted by this plan; a restart is the author's decision in 04-29'"
-    expected: "Resolve as held or violated. Non-authoritative verifier verdict: held (Service start lines in the Event Log at 15:15:15 and 16:26:12 UTC; 04-28 ran from 16:18:39 to 16:20:39, and at 16:19:24 the running job logged that it continued with the previous code). Recommendation: held"
-    why_human: "unverified-prohibition: judgment tier, human review recommended"
-  - test: "Judgment prohibition 04-30: 'No README Try it output block is edited and no value is typed or adjusted by hand'"
-    expected: "Resolve as held or violated. Non-authoritative verifier verdict: held (the README diff since de7848a is the single 'A clock set back' line). Recommendation: held"
-    why_human: "unverified-prohibition: judgment tier, human review recommended"
-  - test: "Acknowledge the test-tier prohibitions of plans 04-28 (no setting added or changed; review IN-16 and IN-17 not applied), 04-29 (only the three BasketRisk hosts disabled and enabled; no container, SCO host, setting or foreign issue changed) and 04-30 (no new figure in the README; openapi.json unchanged)"
-    expected: "Accept the verifier evidence per item, or ask for a wired enforcement check. Recommendation: accept; the 'only the three hosts' and 'no SCO host touched' parts of 04-29 rest on the 04-NOTES record"
-    why_human: "unverified-prohibition: none carries a wired check descriptor, so each is flagged fail-closed even where checks passed"
+  - test: "04-30 human-check, on the corrected bullet: Read the changed 'A clock set back' bullet of the Humidity board rule as Sam on a December Monday: confirm you understand what the last sent hour is, why it can be later than lastHour, what the Event Log warning tells you, and when the board turns complete again. Ask it in Portuguese (Brazil) with a recommendation and its reason."
+    expected: "The bullet is clear enough to act on. UAT test 38 answered this read with 'corrigir a frase', so there is no pass yet on the corrected text. Recommendation: pass. The only change since that read is the exact sentence the author chose, the README equals the 866c7cc README with only that sentence replaced, and the sentence agrees with Service.cls"
+    why_human: "Usability judgment by the author"
+  - test: "Decide review WR-12: a disabled or stopped humidity Service saves nothing, so a complete live board keeps answering complete true while no weather is read"
+    expected: "The author chooses: add one README sentence under 'Humidity board' (review text: 'A Service that is not running. A disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, complete: true included, until the next start; check lastHour to see how old it is.'), change the code (save the board incomplete when the host stops), or accept as is; record the disposition. Recommendation: add the sentence. It is true to the code (no OnTearDown, Stock.Context only reads the saved row), needs no restart, number or new rule, and judges read this section. The code option changes when a board turns incomplete, needs a decision, a test and a restart, and still does not cover a killed job. Accepting as is can be defended for the default replay board, whose finished value stays right with the host stopped, but not as clearly for live mode"
+    why_human: "Rule and wording decisions belong to the author; no D-NN covers a Service that is not running"
+  - test: "Decide review IN-21: README line 252 says the lot answer key was written before the lot code existed, but the committed file was regenerated after the two endpoints were committed"
+    expected: "The author chooses: correct the sentence (review text: '... written by scripts/lot_oracle.py from a raw table dump. The expected lots and counts were first committed before the lot code existed; the humidityBoard fields were added later by regenerating the file with the same script, before the answers carried them.') or accept as is; record the disposition. Recommendation: correct it. The verifier confirmed the history (4f1677a before ed418ac and 4bd97de; 2d6ce3a after them and before 6eb2b74) and that the two key versions are equal once the board fields are removed, so the corrected sentence loses nothing and a judge who reads git log finds no overclaim"
+    why_human: "Wording of evaluation evidence is the author's decision"
+  - test: "Acknowledge the two test-tier prohibitions of plan 04-31: the README changes only in the IN-19 sentence; no file under src, scripts, data, web or docs changes"
+    expected: "Accept the verifier evidence, or ask for a wired enforcement check. Recommendation: accept. Run today: the exact-text gate prints README-ONLY-IN19, git diff 866c7cc..HEAD is empty for src, scripts, data, web and docs, and docs/openapi.json keeps sha256 c5a3760e...847feb"
+    why_human: "unverified-prohibition: test tier with no wired check descriptor, so flagged fail-closed although the checks passed"
 ---
 
 # Phase 4: Lot API Verification Report
 
 **Phase Goal:** As Sam, I want to ask which lot to use next and how many baskets I can pack today, so that I ship good stock first.
-**Verified:** 2026-12-05T16:46:07Z
+**Verified:** 2026-12-05T17:09:47Z
 **Status:** human_needed
-**Re-verification:** Yes, after gap closure plans 04-28 to 04-30 (UAT gap G-04-32, D-48)
+**Re-verification:** Yes, after gap closure plan 04-31 (UAT gap G-04-38)
 
-The previous report had no `gaps:` section; the gap comes from 04-UAT.md test 32. Truths 1 to 95 got a regression pass, truth 96 (uncertain before) a full check, truths 97 to 110 (plans 04-28 to 04-30) a full check.
+The previous report had no `gaps:` section; the gap comes from 04-UAT.md test 38. It was still treated as a re-verification: truths 1 to 110 got a regression pass, truths 111 to 114 (plan 04-31) a full check.
 
 ## Verdict in short
 
-The phase goal is achieved. Both endpoints answer on the running demo board (replay, the default) and agree with the answer key and independent SQL. WR-10 is closed in the code: the sequence the previous pass reproduced now ends the same way as the forward-clock control, and the two variants without a repository test (nothing answered yet; a later hour answered "not evaluated") behave as D-48 says. No blocking gap and no regression. What remains is for the author: the 04-30 README read, two judgment prohibitions and the test-tier acknowledgements. One README sentence is wrong in a restart edge case (review IN-19, reproduced).
+The phase goal is achieved. Both endpoints answer on the running demo board (replay, the default) and agree with the answer key and independent SQL. G-04-38 is closed: the README sentence is the text the author chose, and it holds against the code. Since the previous verification nothing under `src`, `scripts`, `data`, `web` or `docs` changed. No blocking gap and no regression. What remains is for the author: one confirming read, the two new review findings WR-12 and IN-21, and the 04-31 test-tier prohibitions.
 
 ## Note on MVP mode
 
@@ -147,165 +149,153 @@ The phase goal is achieved. Both endpoints answer on the running demo board (rep
 
 | Step | Expected | Evidence | Status |
 |---|---|---|---|
-| Sam asks which lot is next | The FEFO lot, its zone and any humidity flag | REST today, PART004: lot `d205327a`, STORAGE, alert flag, 4 skipped lots | pass |
+| Sam asks which lot is next | The FEFO lot, its zone and any humidity flag | REST today, PART004: lot `d205327a`, STORAGE, alert flag, expired and expiring lots in `skipped` | pass |
 | Sam asks how many baskets he can pack | Count, limiting components, sentence | REST today, PROD001 to PROD008: 0, 0, 126, 0, 1270, 980, 0, 0 | pass |
 | Sam sees which lots each component uses | Lots and quantities | `CHECK-LOTS-OK cases=13` | pass |
-| Sam knows whether the humidity holds are complete | `humidityBoard` in both answers | `complete: true`, `lastHour: 2026-11-26T17:00`; live clock rules covered by tests | pass |
-| Outcome: "so that I ship good stock first" | Expired, expiring and held stock never counts | Lot check against independent SQL | pass |
+| Sam knows whether the humidity holds are complete | `humidityBoard` in both answers | `complete: true`, `lastHour: 2026-11-26T17:00`; live clock rules covered by tests (see WR-12 for a stopped Service) | pass |
+| Outcome: "so that I ship good stock first" | Expired, expiring and held stock never counts | Lot check against independent SQL; `LotServiceTest` | pass |
 
 ## Goal Achievement
 
 ### Observable Truths
 
-Truths 1 to 5 are the ROADMAP success criteria; 6 to 95 come from plans 04-01 to 04-27; 96 is the closing clause of UAT gap G-04-22; 97 to 110 come from plans 04-28 to 04-30. The UAT gap truth G-04-32 is restated by truths 97 and 98. "Full suite" means the orchestrator's run after the last code change (All PASSED), not repeated whole.
+Truths 1 to 5 are the ROADMAP success criteria; 6 to 95 come from plans 04-01 to 04-27; 96 is the closing clause of UAT gap G-04-22; 97 to 110 come from plans 04-28 to 04-30; 111 to 114 from plan 04-31.
+
+Evidence terms: "today" means run in this pass. "4 classes today" are `LotRuleTest` (4), `LotServiceTest` (27), `ReplayRetryTest` (34) and `ServiceTest` (7): 72 methods passed, 0 failed. "Earlier suite" means the full suite run after the last code change, not repeated; the code is unchanged since.
 
 | # | Truth | Status | Evidence |
 |---|---|---|---|
-| 1 | SC1: `/lots/next` returns the earliest-expiring lot, skipping expired and expiring lots | VERIFIED | Lot check run today; `LotServiceTest` in the full suite |
+| 1 | SC1: `/lots/next` returns the earliest-expiring lot, skipping expired and expiring lots | VERIFIED | Lot check and REST today; `LotServiceTest` today |
 | 2 | SC2: `packable` returns the lots used and the baskets that can be assembled today | VERIFIED | 8 baskets read through REST today; lot check |
-| 3 | SC3: expired, expiring and humidity-held lots are not packable | VERIFIED | Lot check today; `LotServiceTest` in the full suite |
+| 3 | SC3: expired, expiring and humidity-held lots are not packable | VERIFIED | Lot check and `LotServiceTest` today |
 | 4 | SC4: service classes and REST agree; SQL characters are data | VERIFIED | `CHECK-LOTS-OK cases=13`; SQL-text item answers 404 today |
-| 5 | SC5: about 10 lot queries written before running, equal to independent SQL | VERIFIED | 13 cases; key commits 4f1677a and 2d6ce3a, unchanged since |
-| 6 | 04-01: unlinked soft lot fails the preflight and changes nothing | VERIFIED | Full suite |
-| 7 | 04-01: soft list bound whole; Phase 3 WR-03 and WR-05 fixed | VERIFIED | Full suite; class unchanged |
-| 8 | 04-02: refused or unanswered action is Pending 1; repeated hour re-emits only the unapplied action | VERIFIED | `ReplayRetryTest` passed in the verifier's run |
-| 9 | 04-02, G-04-8: Pending 1 also when Step or MarkApplied fails | VERIFIED | `ReplayRetryTest` passed today |
-| 10 | 04-02: the Service resends the stop hour until applied, then logs replay complete | VERIFIED | `ReplayRetryTest` passed today |
-| 11 | 04-03: `ExpiryWindowDays` setting, default 21 | VERIFIED | `Status()` shows 21 |
-| 12 | 04-03: hosts run the code; board in state A | VERIFIED | `CHECK-HUMIDITY-OK ... transitions=19 issues=3 impact=3`; 31 non-test classes in IRIS equal to `src/` (storage blocks ignored) |
+| 5 | SC5: about 10 lot queries written before running, equal to independent SQL | VERIFIED | 13 cases; 4f1677a precedes the lot code; 2d6ce3a differs from it only in board fields (compared today). See IN-21 for the README wording |
+| 6 | 04-01: unlinked soft lot fails the preflight and changes nothing | VERIFIED | Earlier suite |
+| 7 | 04-01: soft list bound whole; Phase 3 WR-03 and WR-05 fixed | VERIFIED | Earlier suite; class unchanged |
+| 8 | 04-02: refused or unanswered action is Pending 1; repeated hour re-emits only the unapplied action | VERIFIED | `ReplayRetryTest` today |
+| 9 | 04-02, G-04-8: Pending 1 also when Step or MarkApplied fails | VERIFIED | `ReplayRetryTest` today |
+| 10 | 04-02: the Service resends the stop hour until applied, then logs replay complete | VERIFIED | `ReplayRetryTest` today |
+| 11 | 04-03: `ExpiryWindowDays` setting, default 21 | VERIFIED | Lot context today: window=21 |
+| 12 | 04-03: hosts run the code; board in state A | VERIFIED | `CHECK-HUMIDITY-OK ... transitions=19 issues=3 impact=3`; 26 classes outside Test and TestSupport read from IRIS equal `src/` |
 | 13 | 04-04: stdlib oracle, approved cases and boundaries | VERIFIED | `test_lot_oracle.py` 48 OK today |
-| 14 | 04-05: web application idempotent, password only, GET only | VERIFIED | POST 405, anonymous 401 today |
+| 14 | 04-05: web application idempotent, password only, GET only | VERIFIED | POST 405, anonymous 401 today; earlier suite |
 | 15 | 04-05: Today and window from settings, no URL override | VERIFIED | `Stock.cls` unchanged |
-| 16 | 04-05: held soft lots flagged, not skipped; closing releases | VERIFIED | Full suite |
-| 17 | 04-05: 400/404, id resolution, FEFO order | VERIFIED | REST edge requests today |
-| 18 | 04-05: missing soft link 503; bad context or failed read 500 | VERIFIED | Full suite |
-| 19 | 04-06: per-component rules, sums, ties, independence | VERIFIED | Full suite; lot check |
-| 20 | 04-06: cases 8 to 13, release, errors never give a count | VERIFIED | Full suite |
+| 16 | 04-05: held soft lots flagged, not skipped; closing releases | VERIFIED | `LotServiceTest` today |
+| 17 | 04-05: 400/404, id resolution, FEFO order | VERIFIED | REST edge requests and `LotServiceTest` today |
+| 18 | 04-05: missing soft link 503; bad context or failed read 500 | VERIFIED | `LotServiceTest` today |
+| 19 | 04-06: per-component rules, sums, ties, independence | VERIFIED | `LotServiceTest`, `LotRuleTest`, lot check today |
+| 20 | 04-06: cases 8 to 13, release, errors never give a count | VERIFIED | `LotServiceTest` today |
 | 21 | 04-07: `check_lots.sh` compares three ways and proves 401 | VERIFIED | Run today |
 | 22 | 04-07: README "Lot API", `openapi.json`, notes | VERIFIED | `OPENAPI-KEYS-OK cases=13`; Try it blocks not edited |
-| 23 | G-04-2: both endpoints expose the board state | VERIFIED | Field present in today's answers; windows see below |
+| 23 | G-04-2: both endpoints expose the board state | VERIFIED | Field present in today's answers |
 | 24 | 04-09: oracle places humidityBoard in 200 bodies only, warns when incomplete | VERIFIED | Host tests today |
-| 25 | 04-09: key regenerated by the oracle | VERIFIED | Last key commit 2d6ce3a |
+| 25 | 04-09: key regenerated by the oracle | VERIFIED | Last key commit 2d6ce3a; lot check oracle step |
 | 26 | 04-09: `openapi.json` HumidityBoard in both responses | VERIFIED | `OPENAPI-KEYS-OK` |
 | 27 | 04-10: board persisted per Service host, readable by the API | VERIFIED | Row `BasketRisk.Humidity.Service 1 2026-11-26T17:00` |
-| 28 | 04-10: replay board complete only at replay complete with the last hour at the stop hour | VERIFIED | `ReplayRetryTest` passed today |
-| 29 | D-42: live board complete only when nothing is pending and at least ConsecutiveHours samples were answered | VERIFIED | `ReplayRetryTest` passed today |
-| 30 | 04-10: a start marks the board incomplete and keeps lastHour; the Reset sample waits for that save | VERIFIED | `ReplayRetryTest` passed today |
-| 31 | 04-10: test probes write only their own row | VERIFIED | Snapshot assertions passed; no probe or TESTZONE row left |
+| 28 | 04-10: replay board complete only at replay complete with the last hour at the stop hour | VERIFIED | `ReplayRetryTest` today |
+| 29 | D-42: live board complete only when nothing is pending and at least ConsecutiveHours samples were answered | VERIFIED | `ReplayRetryTest` today |
+| 30 | 04-10: a start marks the board incomplete and keeps lastHour; the Reset sample waits for that save | VERIFIED | `ReplayRetryTest` today |
+| 31 | 04-10: test probes write only their own row | VERIFIED | Snapshot assertions passed; board report identical before and after today's run |
 | 32 | 04-11: author reply recorded, state A rebuilt | VERIFIED | 04-NOTES |
 | 33 | 04-12: both endpoints carry humidityBoard, read per request | VERIFIED | `API/Lots.cls` unchanged; REST bodies today |
-| 34 | 04-12: incomplete board appends the warning | VERIFIED | Full suite |
-| 35 | 04-12: never evaluated board is false and null; invalid board is 500 | VERIFIED | Full suite |
-| 36 | 04-12: rule stays in `BasketRisk.Lot`; full suite passes | VERIFIED | Unchanged; full suite |
+| 34 | 04-12: incomplete board appends the warning | VERIFIED | `LotServiceTest` today |
+| 35 | 04-12: never evaluated board is false and null; invalid board is 500 | VERIFIED | `LotServiceTest` today |
+| 36 | 04-12: rule stays in `BasketRisk.Lot`; full suite passes | VERIFIED | Unchanged; earlier suite |
 | 37 | 04-13: `check_lots.sh` compares the board | VERIFIED | OK cases=13 |
-| 38 | 04-13: README board rule, rebuild window and warning; WR-01 recorded fixed | VERIFIED | README and disposition read |
-| 39 | D-43 (1): the count starts at every start, the Reset sample is the first counted, a repeated hour counts nothing | VERIFIED | `TestLiveRepeatedHourCountsOnce` and the start tests passed today |
-| 40 | 04-14: ConsecutiveHours arrives as `HoursNeeded`; an invalid number never completes the board | VERIFIED | `Process.cls` unchanged; test class passed |
-| 41 | 04-14, G-04-10: live cycle tests through seams | VERIFIED | `ReplayRetryTest` passed today |
-| 42 | 04-14, 04-15, 04-19: probes write only the probe board row and the TESTZONE row | VERIFIED | Snapshot assertions passed |
-| 43 | 04-15, WR-05: a not-evaluated answer is handled like a failed send | VERIFIED | Test class passed; verifier probe C |
-| 44 | 04-15: an evaluated but unapplied action answers NotEvaluated 0 and keeps D-31 | VERIFIED | Test class passed |
-| 45 | 04-15, WR-04: an unsaved board value is saved again at every cycle; only the Reset sample waits | VERIFIED | Test class passed |
-| 46 | 04-16, WR-03: an answer is complete only when the reads before and after the issues agree | VERIFIED | Full suite (REST wiring by reading, IN-13) |
-| 47 | 04-16: a failed or invalid second read answers 500 | VERIFIED | Full suite |
+| 38 | 04-13: README board rule, rebuild window and warning; WR-01 recorded fixed | VERIFIED | README and disposition |
+| 39 | D-43 (1): the count starts at every start, the Reset sample is the first counted, a repeated hour counts nothing | VERIFIED | `ReplayRetryTest` today |
+| 40 | 04-14: ConsecutiveHours arrives as `HoursNeeded`; an invalid number never completes the board | VERIFIED | `ServiceTest` today |
+| 41 | 04-14, G-04-10: live cycle tests through seams | VERIFIED | `ReplayRetryTest` today |
+| 42 | 04-14, 04-15, 04-19: probes write only the probe board row and the TESTZONE row | VERIFIED | Snapshot assertions passed today |
+| 43 | 04-15, WR-05: a not-evaluated answer is handled like a failed send | VERIFIED | `ReplayRetryTest` today |
+| 44 | 04-15: an evaluated but unapplied action answers NotEvaluated 0 and keeps D-31 | VERIFIED | `ReplayRetryTest` today |
+| 45 | 04-15, WR-04: an unsaved board value is saved again at every cycle; only the Reset sample waits | VERIFIED | `ReplayRetryTest` today |
+| 46 | 04-16, WR-03: an answer is complete only when the reads before and after the issues agree | VERIFIED | `LotServiceTest` today (REST wiring by reading, IN-13) |
+| 47 | 04-16: a failed or invalid second read answers 500 | VERIFIED | `LotServiceTest` today |
 | 48 | 04-16: calls with their own board and no source keep it; the 13 key cases hold | VERIFIED | `CHECK-LOTS-OK cases=13` |
-| 49 | D-43 (9): an abandoned live hour restarts the count; a retry of the same hour keeps it | VERIFIED | `TestLiveLostHourRestartsTheCount` passed today |
-| 50 | D-44: a skipped hour restarts the count; a failed fetch alone changes nothing | VERIFIED | `TestLiveUnpolledHourRestartsTheCount` passed today |
-| 51 | 04-14, 04-19: no new number or setting; replay rule unchanged | VERIFIED | SETTINGS line unchanged; replay branch not in the diff since e2bcfe7 |
-| 52 | 04-19, IN-08: the Service header states the board rules once | VERIFIED | Header read (see IN-18 for two neighbouring sentences) |
+| 49 | D-43 (9): an abandoned live hour restarts the count; a retry of the same hour keeps it | VERIFIED | `ReplayRetryTest` today |
+| 50 | D-44: a skipped hour restarts the count; a failed fetch alone changes nothing | VERIFIED | `ReplayRetryTest` today |
+| 51 | 04-14, 04-19: no new number or setting; replay rule unchanged | VERIFIED | `Service.cls` unchanged since the previous pass |
+| 52 | 04-19, IN-08: the Service header states the board rules once | VERIFIED | Header read (see IN-18) |
 | 53 | 04-17: author answered the restart checkpoint first | VERIFIED | 04-NOTES |
 | 54 | 04-17: restart verified in state A | VERIFIED | 04-NOTES; superseded by later restarts (truth 103) |
-| 55 | 04-18: suite and checks pass on the restarted production | VERIFIED | Suite and checks pass on the production restarted in 04-29 |
-| 56 | 04-18: openapi `HumidityBoard.complete` states the replay, live, restart and two-read rules; version 1 | VERIFIED | File unchanged since the previous pass |
+| 55 | 04-18: suite and checks pass on the restarted production | VERIFIED | Earlier suite on the 04-29 production; checks today |
+| 56 | 04-18: openapi `HumidityBoard.complete` states the replay, live, restart and two-read rules; version 1 | VERIFIED | File unchanged |
 | 57 | 04-18: README "Humidity board" rule | VERIFIED | README read |
-| 58 | 04-18: README outputs match a run; dispositions recorded | VERIFIED | No Try it block edited; today's PART004 and packable values unchanged |
-| 59 | 04-20: a lot with a second zone link row makes both endpoints answer 500; a missing link stays 503 | VERIFIED | Full suite; `Stock.cls` unchanged |
-| 60 | 04-20: with one link row per lot nothing changes; the extra row only lives in a rolled-back transaction | VERIFIED | `CHECK-LOTS-OK cases=13` |
-| 61 | 04-20: the humidity pipeline is unchanged; its double count is a recorded known limitation | VERIFIED | `Exposure` and `Impact` not in the diff; README and 04-NOTES |
-| 62 | 04-21, WR-07: a new clock hour is polled at once; LivePollSeconds only spaces repeated polls of the answered hour | VERIFIED | Test class passed. D-48 limits "new" to an hour not earlier than the last hour sent |
-| 63 | 04-21: failed fetch, failed send and not-evaluated answer keep the last live hour; the next cycle polls again | VERIFIED | `TestLiveFailureIsRetriedAtTheNextCycle` passed today |
-| 64 | 04-21: exactly one Event Log warning per count restart, none otherwise | VERIFIED | Test class passed |
-| 65 | 04-21: no number or setting changed; header and setting doc state the rule | VERIFIED | `LivePollSeconds` default 3600 |
-| 66 | 04-22, WR-06: an owed answered hour survives a failed send, with complete 0 | VERIFIED | Test class passed |
-| 67 | 04-22: the carry applies in replay and to every not-complete save | VERIFIED | Test class passed |
-| 68 | 04-22: a Service start drops any owed value | VERIFIED | `TestStartDropsAnOwedBoardValue` passed today |
-| 69 | 04-22: no setting or number added; probes write only their own rows | VERIFIED | Diff; snapshot assertions |
+| 58 | 04-18: README outputs match a run; dispositions recorded | VERIFIED | No Try it block edited; today's PART004 and packable values match the key |
+| 59 | 04-20: a lot with a second zone link row makes both endpoints answer 500; a missing link stays 503 | VERIFIED | `LotServiceTest` today |
+| 60 | 04-20: with one link row per lot nothing changes; the extra row only lives in a rolled-back transaction | VERIFIED | `LotServiceTest` and `CHECK-LOTS-OK` after it |
+| 61 | 04-20: the humidity pipeline is unchanged; its double count is a recorded known limitation | VERIFIED | `Exposure` and `Impact` unchanged; README and 04-NOTES |
+| 62 | 04-21, WR-07: a new clock hour is polled at once; LivePollSeconds only spaces repeated polls of the answered hour | VERIFIED | `ReplayRetryTest` today; D-48 limits "new" to an hour not earlier than the last hour sent |
+| 63 | 04-21: failed fetch, failed send and not-evaluated answer keep the last live hour; the next cycle polls again | VERIFIED | `ReplayRetryTest` today |
+| 64 | 04-21: exactly one Event Log warning per count restart, none otherwise | VERIFIED | `ReplayRetryTest` today |
+| 65 | 04-21: no number or setting changed; header and setting doc state the rule | VERIFIED | `LivePollSeconds` 3600 today |
+| 66 | 04-22, WR-06: an owed answered hour survives a failed send, with complete 0 | VERIFIED | `ReplayRetryTest` today |
+| 67 | 04-22: the carry applies in replay and to every not-complete save | VERIFIED | `ReplayRetryTest` today |
+| 68 | 04-22: a Service start drops any owed value | VERIFIED | `ReplayRetryTest` today |
+| 69 | 04-22: no setting or number added; probes write only their own rows | VERIFIED | Unchanged; snapshot assertions |
 | 70 | 04-23: the author answered before any production change | VERIFIED | 04-NOTES |
 | 71 | 04-23: restarted hosts rebuilt state A | VERIFIED | 04-NOTES; superseded (truth 103) |
 | 72 | 04-23: no setting changed; CallInterval 2 | VERIFIED | `Status()` today |
-| 73 | 04-24: full suite, lot check and openapi check pass | VERIFIED | Full suite; both checks today |
-| 74 | 04-24: README "Replay and live" states the live poll rule | VERIFIED | README read, with the pointer to the clock rule |
+| 73 | 04-24: full suite, lot check and openapi check pass | VERIFIED | Earlier suite; both checks today |
+| 74 | 04-24: README "Replay and live" states the live poll rule | VERIFIED | README unchanged there |
 | 75 | 04-24: README Live bullet gives the rebuild time in UTC hours; skipped-hour bullet names the restart warning | VERIFIED | README read |
 | 76 | 04-24: openapi names the skipped-hour causes in the README words; version 1 | VERIFIED | Superseded by truth 93; file unchanged |
-| 77 | 04-24: the D-46 (5) limitation is in the README and 04-NOTES | VERIFIED | Both read in earlier passes; lines unchanged |
-| 78 | 04-24: `VERIFIED-REVIEW-FIXES=1`; WR-02, WR-06, WR-07 recorded fixed | VERIFIED | Disposition read |
-| 79 | 04-24: no new figure in the README; no Try it output changed | VERIFIED | Diff |
-| 80 | 04-25, D-47: a live clock hour earlier than the last answered one sends and counts nothing, warns and saves the board not complete | VERIFIED | `TestLiveEarlierHourIsNotSent` passed today. The warning now names the last sent hour (D-48) |
-| 81 | 04-25: the WR-08 sequence gives one send until a later hour, then a complete board | VERIFIED | `TestLiveEarlierHourIsNotSent` passed today |
-| 82 | 04-25: a complete live board turns not complete under a clock set back; after a start the earlier hour is sent first, with Reset | VERIFIED | `TestLiveEarlierHourAfterACompleteBoard` passed today |
-| 83 | 04-25, G-04-23: a Service start never writes the old owed hour | VERIFIED | `TestStartDropsAnOwedBoardValue` passed today |
-| 84 | 04-25, WR-09: the poll gate keeps only the two conditions that can differ | VERIFIED | `Service.cls` line 164; `ReplayRetryTest` and `ServiceTest`: 41 methods passed |
-| 85 | 04-25: no threshold, number or setting changed; probes write only their own rows | VERIFIED | Diff; snapshot assertions |
+| 77 | 04-24: the D-46 (5) limitation is in the README and 04-NOTES | VERIFIED | Lines unchanged |
+| 78 | 04-24: `VERIFIED-REVIEW-FIXES=1`; WR-02, WR-06, WR-07 recorded fixed | VERIFIED | Disposition |
+| 79 | 04-24: no new figure in the README; no Try it output changed | VERIFIED | Earlier diff |
+| 80 | 04-25, D-47: a live clock hour earlier than the last answered one sends and counts nothing, warns and saves the board not complete | VERIFIED | `ReplayRetryTest` today; the warning names the last sent hour (D-48) |
+| 81 | 04-25: the WR-08 sequence gives one send until a later hour, then a complete board | VERIFIED | `ReplayRetryTest` today |
+| 82 | 04-25: a complete live board turns not complete under a clock set back; after a start the earlier hour is sent first, with Reset | VERIFIED | `ReplayRetryTest` today |
+| 83 | 04-25, G-04-23: a Service start never writes the old owed hour | VERIFIED | `ReplayRetryTest` today |
+| 84 | 04-25, WR-09: the poll gate keeps only the two conditions that can differ | VERIFIED | `Service.cls` line 164 |
+| 85 | 04-25: no threshold, number or setting changed; probes write only their own rows | VERIFIED | Unchanged; snapshot assertions |
 | 86 | 04-26: the author answered the restart checkpoint first | VERIFIED | 04-NOTES |
-| 87 | 04-26: after the restart the board is state A and foreign issues unchanged | VERIFIED | Still true today after the 04-29 restart: `--other 0` check OK |
+| 87 | 04-26: after the restart the board is state A and foreign issues unchanged | VERIFIED | `--other 0` check OK today |
 | 88 | 04-26: board row complete and hosts in new jobs | VERIFIED | 04-NOTES; superseded (truth 103) |
 | 89 | 04-26: no setting changed; CallInterval 2 | VERIFIED | `Status()` today |
 | 90 | 04-26: the "not now" branch changes nothing | VERIFIED | Does not apply: the author approved |
-| 91 | 04-27: full suite, lot check and openapi check pass | VERIFIED | Full suite; both checks today |
+| 91 | 04-27: full suite, lot check and openapi check pass | VERIFIED | Earlier suite; both checks today |
 | 92 | 04-27: the README states what a clock set back does in live mode | VERIFIED | Superseded by truth 107 |
-| 93 | 04-27, IN-15: README and openapi name a weather answer without the hour; version 1 | VERIFIED | Both unchanged in this respect |
+| 93 | 04-27, IN-15: README and openapi name a weather answer without the hour; version 1 | VERIFIED | Unchanged in this respect |
 | 94 | 04-27: evidence recorded; WR-08, WR-09, IN-15 fixed | VERIFIED | 04-NOTES and disposition |
-| 95 | 04-27: no new figure; no Try it block changed | VERIFIED | Diff |
-| 96 | G-04-22 closing clause: "so a clock set back never turns the board complete or counts an hour twice" | VERIFIED | The WR-10 counterexample is gone: verifier probe A below; `TestLiveEarlierHourAfterALostSend` passed today |
-| 97 | 04-28, D-48, G-04-32: a live clock hour earlier than the last live hour sent, answered or not, sends, fetches and counts nothing, writes one warning naming both and saves the board not complete | VERIFIED | `Service.cls` lines 156 to 161, before the poll gate and the fetch; `LastSentLiveHour` set at line 234 before the send. Repository test (lost send) and verifier probes A, B, C |
-| 98 | 04-28: the review's sequence: three sends after the set back, count 0, lost hour sent again and counted 1 with the board not complete, complete at the next hour | VERIFIED | `TestLiveEarlierHourAfterALostSend` passed today; its assertions read; red lines before the fix in 04-28-SUMMARY, test commit 736f238 precedes fix 25503cd |
-| 99 | 04-28: every hour D-47 refused is still refused; the two WR-08 tests pass with the same hours and the new term | VERIFIED | Both passed today; the diff changes only the warning words in them. `LastLiveHour` is set only after a send that first set `LastSentLiveHour` |
-| 100 | 04-28: no threshold or setting added; header and `LastSentLiveHour` comment state the rule; IN-17 comments and openapi unchanged | VERIFIED | Diff; SETTINGS line unchanged; openapi sha256 `c5a3760e...847feb` |
-| 101 | 04-29: the author answered the restart checkpoint, asked in Portuguese with a recommendation, before any change; recorded verbatim | VERIFIED | 04-NOTES `APPROVED_WR10_RESTART=yes` with question and reply |
-| 102 | 04-29: after the restart the board is state A with foreign issues unchanged | VERIFIED | `CHECK-HUMIDITY-OK ... --other 0` run again today |
-| 103 | 04-29: board row complete 1 at 17:00; Service and Process in new jobs; `VERIFIED-WR10-RESTART=1` | VERIFIED | Row `1 2026-11-26T17:00`; jobs 6960 and 6959 (before: 1062, 1061); Service start line 16:26:12.072, after the 16:19:58 compile |
+| 95 | 04-27: no new figure; no Try it block changed | VERIFIED | Earlier diff |
+| 96 | G-04-22 closing clause: a clock set back never turns the board complete or counts an hour twice | VERIFIED | `TestLiveEarlierHourAfterALostSend` today |
+| 97 | 04-28, D-48: a live clock hour earlier than the last live hour sent, answered or not, sends, fetches and counts nothing, warns and saves the board not complete | VERIFIED | `Service.cls` lines 156 to 161 and 234; test passed today |
+| 98 | 04-28: the review's sequence: three sends after the set back, count 0, lost hour sent again and counted 1 with the board not complete, complete at the next hour | VERIFIED | Same test, assertions read today |
+| 99 | 04-28: every hour D-47 refused is still refused; the two WR-08 tests pass | VERIFIED | `ReplayRetryTest` today |
+| 100 | 04-28: no threshold or setting added; header and `LastSentLiveHour` comment state the rule | VERIFIED | `Service.cls` read; openapi sha256 `c5a3760e...847feb` |
+| 101 | 04-29: the author answered the restart checkpoint, asked in Portuguese with a recommendation, before any change | VERIFIED | 04-NOTES `APPROVED_WR10_RESTART=yes` |
+| 102 | 04-29: after the restart the board is state A with foreign issues unchanged | VERIFIED | `CHECK-HUMIDITY-OK ... --other 0` today |
+| 103 | 04-29: board row complete 1 at 17:00; hosts in new jobs | VERIFIED | Row `1 2026-11-26T17:00`; last Service start line 16:26:12.072, after the last class compile at 16:19:57 |
 | 104 | 04-29: no setting changed; CallInterval 2 | VERIFIED | `Status()` today |
 | 105 | 04-29: the "not now" branch changes nothing | VERIFIED | Does not apply: the author approved |
-| 106 | 04-30: full suite, lot check and openapi check pass on that production | VERIFIED | Full suite; `CHECK-LOTS-OK cases=13` and `OPENAPI-KEYS-OK cases=13` run today |
-| 107 | 04-30: the README bullet states the D-48 rule with the warning's term: what the last sent hour is, why it can be later than lastHour, nothing sent, warning per cycle, board incomplete, until when | VERIFIED | README line 172 read against `Service.cls`; all parts present. One sentence says "is later" where it should say "can be" (IN-19, probes D and E), see human item 1 |
-| 108 | 04-30: nothing else in the README changes; openapi unchanged | VERIFIED | `git diff e2bcfe7` shows one README line; sha256 unchanged |
-| 109 | 04-30: evidence with `VERIFIED-WR10-FIXES=1`; WR-10 recorded fixed; other findings keep their disposition | VERIFIED | 04-NOTES line 1150; disposition read (the later review added WR-11 and IN-18 to IN-20 as open) |
-| 110 | 04-30: no new threshold, duration, poll interval or KPI figure in the README | VERIFIED | The changed line holds no digit |
+| 106 | 04-30: full suite, lot check and openapi check pass on that production | VERIFIED | Earlier suite; both checks today |
+| 107 | 04-30: the README bullet states the D-48 rule with the warning's term | VERIFIED | README line 172 against `Service.cls`; the sentence flagged by IN-19 is corrected |
+| 108 | 04-30: nothing else in the README changed in that plan; openapi unchanged | VERIFIED | Since then only the 04-31 sentence; sha256 unchanged |
+| 109 | 04-30: evidence with `VERIFIED-WR10-FIXES=1`; WR-10 recorded fixed | VERIFIED | 04-NOTES and disposition |
+| 110 | 04-30: no new threshold, duration, poll interval or KPI figure in the README | VERIFIED | The changed line holds no new number |
+| 111 | 04-31, G-04-38: the bullet compares the last sent hour with `lastHour` only in a way that is always true | VERIFIED | "can differ", with the later case as example. A poll of the already answered hour sends nothing (`Service.cls` 205 to 208), so the send after an answered one is a later hour; a lost or not-evaluated answer leaves `lastHour` behind it. `TestLiveEarlierHourAfterALostSend` and `TestLiveNotEvaluatedHourRestartsTheCount` passed today |
+| 112 | 04-31: the README changes in that one sentence only | VERIFIED | Exact-text gate today: `README-ONLY-IN19`; 256 lines |
+| 113 | 04-31: no code, script, data, web or openapi change; nothing run against IRIS, no restart, no setting change | VERIFIED | `git diff 866c7cc..HEAD` empty for those trees; latest non-test class change in IRIS 16:19:57 and last Service start 16:26:12, both before 04-31 (16:59); CallInterval 2 and rule settings unchanged |
+| 114 | 04-31: IN-19 recorded fixed; open 18 to 17, total 32 | VERIFIED | At ae82150: open 17, total 32, 15 fixed. At HEAD open 19 and total 34, because the later review added WR-12 and IN-21 |
 
-**Score:** 110/110 truths verified (0 present, behavior-unverified).
-
-### WR-10 closure check (verifier probes, rolled back)
-
-Run with the repository test doubles in rolled-back transactions. As before, the doubles' "lost" answer does not call the Process, so late processing of the timed-out sample was simulated by handing the same hour to the Process double. Dry weather at 13:00 and 14:00, humid from 16:00.
-
-| Cycle | Backward step (A): sends / counted / board / zone | Forward control: sends / counted / board / zone |
-|---|---|---|
-| 14:00 | 2 / 2 / 1 / no level | 2 / 2 / 1 / no level |
-| 16:00 unanswered, then evaluated late | 3 / 0 / 0 / 1 hour at alert | 3 / 0 / 0 / 1 hour at alert |
-| clock set back to 15:00 | 3 / 0 / 0 / unchanged, 1 warning | not run |
-| 16:00 again | 4 / 1 / **0** / unchanged | 4 / 1 / 0 / unchanged |
-| 17:00 | 5 / 2 / 1 / critical, 2 hours | 5 / 2 / 1 / critical, 2 hours |
-
-| Probe | Case | Result |
-|---|---|---|
-| B | First sample after a start (Reset) lost at 14:00, clock back to 13:00 | 13:00 refused with a warning; 14:00 sent again with Reset, count 1, board not complete |
-| C | 16:00 answered "not evaluated", clock back to 15:00 | 15:00 refused with a warning; 16:00 sent again, count 1, board not complete; complete at 17:00 |
-| D (IN-19) | Stored lastHour 14:00, restart, first sample at 14:00 lost | last sent hour 14:00 = lastHour 14:00 |
-| E (IN-19) | Stored lastHour 16:00, restart with the clock at 13:00, sample lost | last sent hour 13:00, earlier than lastHour 16:00 |
-
-All transactions ended at `$tlevel` 0. The snapshot of zone states, humidity issues and board rows was identical before and after, no probe row or TESTZONE row remained, and the production report read complete with no foreign issue.
+**Score:** 114/114 truths verified (0 present, behavior-unverified).
 
 ### Windows where `complete: true` can coexist with a missing or old hold
 
-Recorded decisions, not gaps: D-43 (6) (board saves keep failing), D-43 (8) (zone open before a live start), D-44 (weather fetches keep failing). Not covered by a decision: IN-11 (a sample that skipped an hour restarts the count in memory only, so the row keeps its value for at most 30 s while it is in flight). WR-10 is no longer on this list.
+Recorded decisions, not gaps: D-43 (6) (board saves keep failing), D-43 (8) (zone open before a live start), D-44 (weather fetches keep failing).
 
-### Superseded plan checks
+Not covered by a decision:
 
-`verify.artifacts` and `verify.key-links` on plan 04-25 now report the pattern "is before the last answered hour" as missing. D-48, an author decision, replaced that text with "is before the last sent hour". This is an intended change, not a gap.
+- **WR-12** (new in the last review): a disabled or stopped Service. Confirmed by reading: `Humidity.Service` has no `OnTearDown`, and `Stock.Context` returns the saved row without looking at the host. Not reproduced, because that needs stopping a host. See human item 2.
+- **IN-11:** a sample that skipped an hour restarts the count in memory only, so the row keeps its value while the sample is in flight.
+
+The headline of UAT gap G-04-9 ("never answers complete true while the humidity holds may be missing") is broader than what holds. Its listed cases (reset, failed save, failed Step, answered count) are covered; WR-12 is outside that list. It fails no roadmap success criterion or plan truth, so it is a warning for the author and not a gap.
 
 ### Deferred Items
 
-None. No open item is covered by a later phase of the roadmap.
+None. No truth failed, so nothing was moved to a later phase.
 
 ### Advisory (New Scope, Unevidenced)
 
@@ -315,23 +305,20 @@ None. No new blocker was raised.
 
 | Artifact | Expected | Status | Details |
 |---|---|---|---|
-| `src/BasketRisk/Humidity/Service.cls` | guard on the last hour sent and its warning | VERIFIED | Exists, substantive, running (IRIS copy equals `src/`) |
-| `src/BasketRisk/Test/ReplayRetryTest.cls` | `TestLiveEarlierHourAfterALostSend`, two tests on the new term | VERIFIED | Run today |
-| `README.md` | clock set back bullet on the last sent hour | VERIFIED | See IN-19 |
-| `04-NOTES.md`, `04-REVIEW-DISPOSITION.md` | restart and fix evidence, WR-10 fixed | VERIFIED | Read |
-| Artifacts of plans 04-01 to 04-27 | as declared | VERIFIED | `verify.artifacts` passes on all except the superseded 04-25 pattern |
+| `README.md` | corrected comparison sentence (04-31) | VERIFIED | Line 172 |
+| `04-REVIEW-DISPOSITION.md` | IN-19 fixed with G-04-38 | VERIFIED | Row present |
+| Service, Lot and API classes, tests, probes, scripts, key, openapi | as declared by plans 04-01 to 04-30 | VERIFIED | `verify.artifacts` passes on all except one superseded 04-25 pattern ("is before the last answered hour", replaced by D-48) |
 
 ### Key Link Verification
 
 | From | To | Via | Status |
 |---|---|---|---|
-| `ReplayRetryTest.cls` | `Service.cls` | live cycles with a lost send and the hour moved back | WIRED |
-| `Service.cls` | `BoardState.cls` | clock rule calls `SaveBoard("",0)` | WIRED |
-| `04-NOTES.md` | `data/humidity-expected.json` | restart check | WIRED |
-| `README.md` | `Service.cls` | same term, "last sent hour" | WIRED |
-| `04-REVIEW-DISPOSITION.md` | `04-UAT.md` | G-04-32 on the WR-10 row | WIRED |
+| `README.md` | `04-REVIEW.md` | IN-19 Fix text | WIRED |
+| `04-REVIEW-DISPOSITION.md` | `04-UAT.md` | G-04-38 on the IN-19 row | WIRED |
+| `API/Lots.cls` | `Lot.Next`, `Lot.Packable`, `Lot.Stock` | REST answers through the service classes | WIRED (lot check today) |
+| `Service.cls` | `BoardState.cls` to `Lot.Stock` | persisted board read per request | WIRED |
 
-`verify.key-links`: all links of 04-28 to 04-30 verified. Four earlier links (04-06, 04-08, 04-10, 04-15) are not evaluated by the tool because their patterns are not valid RE2; checked by reading and tests in earlier passes.
+`verify.key-links` on 04-31: 2 of 2. On earlier plans one link fails only on the superseded 04-25 pattern, and four (04-06, 04-08, 04-10, 04-15) are not evaluated because their patterns are not valid RE2; their files are unchanged and their behaviour is covered by the tests above or the earlier suite.
 
 ### Data-Flow Trace (Level 4)
 
@@ -340,24 +327,24 @@ None. No new blocker was raised.
 | Lots, quantities, expiry | `SC_Data.ProductInventory` joined to `BasketRiskLotZone` | yes | FLOWING |
 | Basket components | `SC_Data.BOM`, `SC_Data.Product` | yes | FLOWING |
 | Holds | `SC_Data.Issue` | yes | FLOWING |
-| humidityBoard | `BasketRisk_Humidity.BoardState`, written by the running Service | yes | FLOWING |
+| humidityBoard | `BasketRisk_Humidity.BoardState`, written by the Service | yes | FLOWING |
 | Today and window | production settings | yes | FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |---|---|---|---|
-| Full IRIS suite | run by the orchestrator after the last code change, not repeated | All PASSED | PASS (reported) |
-| Two classes | `bash scripts/run_tests.sh ReplayRetryTest ServiceTest` | exit 0, 41 methods passed, 0 failed | PASS |
+| Four classes | `bash scripts/run_tests.sh LotRuleTest LotServiceTest ReplayRetryTest ServiceTest` | exit 0, 72 methods passed | PASS |
+| Demo board untouched by that run | `Report()` and `PrintContext()` before and after | identical | PASS |
+| Full IRIS suite | not repeated; no code change since its last run | reported All PASSED | PASS (reported) |
 | Host tests | `python3 -B -I scripts/test_*.py` | 26, 48, 9, 13, 17 OK | PASS |
-| Lot check | `bash scripts/check_lots.sh` | `CHECK-LOTS-OK cases=13` | PASS |
+| Lot check (before and after the tests) | `bash scripts/check_lots.sh` | `CHECK-LOTS-OK cases=13` | PASS |
 | OpenAPI keys | `scripts/check_openapi.py` | `OPENAPI-KEYS-OK cases=13` | PASS |
 | Humidity board | `check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --other 0` | `CHECK-HUMIDITY-OK` | PASS |
-| Running code | classes read from IRIS over the Atelier REST API against `src/` | 31 compared, 0 differences | PASS |
+| Running code | classes read over the Atelier REST API against `src/` | 26 compared, 0 differences | PASS |
 | REST edges | missing and empty item, SQL text, non-basket id, POST, anonymous | 400, 400, 404, 404, 405, 401 | PASS |
-| WR-10 and variants | rolled-back probes A to E | see tables above | PASS (A to C); D and E confirm IN-19 |
 
-The verifier restarted, enabled, disabled or reconfigured no host, compiled no application class and modified no file other than this report. The test run loaded the test classes; the probes ran in rolled-back transactions.
+The verifier restarted, enabled, disabled or reconfigured no host and compiled no application class. The test run loaded test classes into IRIS. This report is the only repository file it changed.
 
 ### Probe Execution
 
@@ -367,11 +354,11 @@ No `scripts/*/tests/probe-*.sh` exists or is declared.
 
 | Tests | Requirement | Circular | Assertion level | Verdict |
 |---|---|---|---|---|
-| `LotServiceTest`, `LotApiTest`, `LotRuleTest` | LOT-01 to LOT-04 | No (key from the Python oracle) | value | OK. IN-10 and IN-13 remain |
-| `ReplayRetryTest`, `ServiceTest` | LOT-03 | No | behavioral | OK. No repository test for a set back before any answer or after a not-evaluated answer (IN-20); the verifier's probes B and C cover both today |
+| `LotServiceTest`, `LotApiTest`, `LotRuleTest` | LOT-01 to LOT-04 | No (key from the Python oracle) | value | OK; IN-10 and IN-13 remain |
+| `ReplayRetryTest`, `ServiceTest` | LOT-03 | No | behavioral | OK; IN-20 (two missing variants) remains |
 | `test_lot_oracle.py`, `check_lots.sh` | EVAL-02 | No | value | OK |
 
-Disabled tests: none seen. Circular patterns: none.
+Disabled tests: none found. Circular patterns: none found.
 
 ### Requirements Coverage
 
@@ -379,7 +366,7 @@ Disabled tests: none seen. Circular patterns: none.
 |---|---|---|---|---|
 | LOT-01 | 03, 04, 05, 07, 09, 12, 20 | `/lots/next` earliest-expiring, skipping expired and within 21 days | SATISFIED | truths 1, 17, 59 |
 | LOT-02 | 04, 06, 07, 09, 12, 20 | `packable` lots used and baskets today | SATISFIED | truths 2, 19, 20, 59 |
-| LOT-03 | 01 to 06, 08 to 30 | only good stock; lots in a zone with an open issue excluded | SATISFIED | truths 3, 16, 29, 59, 80 to 83, 96 to 99 |
+| LOT-03 | 01 to 06, 08 to 31 | only good stock; lots in a zone with an open issue excluded | SATISFIED | truths 3, 16, 29, 59, 96 to 99, 111 |
 | LOT-04 | 01, 05, 06, 07, 12, 13, 16, 18, 24, 27, 30 | rules in service classes; parameterized SQL | SATISFIED | truths 4, 36, 59, 106 |
 | EVAL-02 | 03, 04, 07, 09, 13, 18, 24, 27, 30 | about 10 queries recorded before running, checked by independent SQL | SATISFIED | truths 5, 25, 37, 106 |
 
@@ -387,18 +374,23 @@ All five IDs appear in plan frontmatter, are mapped to Phase 4 in REQUIREMENTS.m
 
 ### Prohibitions
 
-Prohibitions of plans 04-01 to 04-27 were resolved by the author in UAT (tests 3 to 7, 13 to 16, 18 to 21, 27 to 31, 34 to 37). New since then:
+Prohibitions of plans 04-01 to 04-30 were resolved by the author in UAT (tests 3 to 7, 13 to 16, 18 to 21, 27 to 31, 34 to 37, 39 to 41). New since then:
 
-| Plan | Tier | Prohibition (short) | Evidence seen |
+| Plan | Tier | Prohibition (short) | Evidence seen today |
 |---|---|---|---|
-| 28 | test | no threshold, duration or setting added or changed | no `Setup` change since de7848a; SETTINGS line unchanged; `Status()`: 50, 60, 2, 2, 3600, CallInterval 2 |
-| 28 | test | IN-16 and IN-17 not applied | openapi sha256 unchanged; the two property comments unchanged |
-| 28 | judgment | production not restarted by this plan | Event Log; see human item |
-| 29 | test | only the three BasketRisk hosts restarted; nothing else changed | containers up since before the restart, `@@OTHER 0`, CallInterval 2; the rest from 04-NOTES |
-| 30 | judgment | no Try it block edited | diff; see human item |
-| 30 | test | no new figure; openapi unchanged | diff; sha256 |
+| 31 | test | the README changes only in the IN-19 sentence | exact-text gate `README-ONLY-IN19` |
+| 31 | test | no file under src, scripts, data, web or docs changes | empty `git diff`; openapi sha256 unchanged |
 
-Test-tier items carry no wired check and stay flagged `unverified`.
+Neither carries a wired check descriptor, so both stay flagged (human item 4).
+
+### Human-check blocks harvested from the plans
+
+| Plan | Answered in 04-UAT.md | Carried to this report |
+|---|---|---|
+| 04-07, 04-13, 04-18 (two) | tests 1, 11, 12, 25, 26: pass | no, already answered |
+| 04-24 | test 24: pass | no, already answered |
+| 04-27 | test 33: pass | no, already answered |
+| 04-30 | test 38: issue ("corrigir a frase") | yes, human item 1, because the corrected text has no pass yet |
 
 ### Decision Coverage
 
@@ -406,37 +398,33 @@ All trackable CONTEXT.md decisions are honored by shipped artifacts (48 of 48). 
 
 ### Anti-Patterns Found
 
-No `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` or `PLACEHOLDER` in the code, docs, scripts or data changed since e2bcfe7.
+No `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` or `PLACEHOLDER` in the README, openapi file, lot key, lot scripts or the `src` classes scanned.
 
 | Finding | Where | Verifier reading | Severity |
 |---|---|---|---|
-| WR-11 | `Service.cls` 157 | `LastSentLiveHour'=""` cannot change the result (by reading); same shape as WR-09, which the author removed. No effect on behaviour. Author's disposition | Warning |
-| IN-19 | `README.md` 172 | Confirmed by probes D and E; in human item 1 | Info |
-| IN-18 | `Service.cls` header lines 10-11, 17-18 | Confirmed by reading: an hour later than the last answered but earlier than the last sent is not polled, and a failed send does move the last hour sent | Info |
-| IN-20 | `ReplayRetryTest.cls` | Missing repository tests; behaviour checked by probes B and C | Info |
+| WR-12 | `README.md` Humidity board; `Service.cls`, `Stock.cls` | Confirmed by reading; human item 2 | Warning |
+| WR-11 | `Service.cls` 157 | `LastSentLiveHour'=""` cannot change the result (by reading); no effect on behaviour | Warning |
+| IN-21 | `README.md` 252 | Confirmed from git history; human item 3 | Info |
 | IN-07 | live mode date | API uses `Today`, live samples use the UTC date | Info |
-| IN-11 | `Service.cls` live restart block | Still present | Info |
-| IN-14 | `Service.cls` `OnProcessInput` | Method length | Info |
-| IN-16 | `docs/openapi.json` | `complete` description does not mention a clock set back; offered in UAT test 33, not requested | Info |
-| IN-17 | `Service.cls` property comments | `LastLiveHour` and `LastHour` say "handed to the Process" but are set only on an answer | Info |
+| IN-18, IN-20 | Service header; `ReplayRetryTest` | Carried from the previous pass; files unchanged | Info |
+| IN-16, IN-17, IN-11, IN-14 | openapi, Service | Carried; unchanged | Info |
 | IN-01 to IN-06, IN-10, IN-12, IN-13 | various | Not re-assessed | Info |
+| Phase 3 WR-06 | `README.md` "Check" block | Noted by the last review as still open in the Phase 3 ledger, to handle before packaging; running it as written leaves the demo board that "Try it" needs | Info |
 
-04-REVIEW-DISPOSITION.md shows 18 findings open of 32.
+04-REVIEW-DISPOSITION.md shows 19 findings open of 34.
 
 ### Human Verification Required
 
-1. **04-30 README read** (new). Recommendation: correct the one "is later than `lastHour`" sentence (IN-19) and pass the rest.
-2. **Judgment prohibition 04-28**, production not restarted. Verifier: held.
-3. **Judgment prohibition 04-30**, Try it outputs not edited. Verifier: held.
-4. **Test-tier prohibitions** of plans 04-28, 04-29 and 04-30. Recommendation: accept.
-
-The README and Lot API reads of UAT tests 24 to 26 and 33 were passed. Only the bullet in item 1 changed since.
+1. **Confirm the corrected "A clock set back" bullet** (04-30 human-check). Recommendation: pass.
+2. **Decide WR-12** (stopped Service keeps `complete: true`). Recommendation: add the one README sentence, text only.
+3. **Decide IN-21** (answer key "before the lot code"). Recommendation: correct the sentence with the review text.
+4. **Acknowledge the two test-tier prohibitions of plan 04-31.** Recommendation: accept.
 
 ### Gaps Summary
 
-No gap. G-04-32 is closed as D-48 describes it, with a repository test and verifier probes. The status is `human_needed` only because of the items above. The running container is in replay mode, so the live guard was not exercised on the running production; its evidence is the live cycle tests and probes. 04-UAT.md still lists G-04-32 as failed; updating it is outside this report.
+No gap. G-04-38 is closed as the author decided. The status is `human_needed` only because of the four items above. The running container is in replay mode, so the live rules are evidenced by live cycle tests, not by the running production. 04-UAT.md still lists G-04-38 as failed; updating it is outside this report.
 
 ---
 
-_Verified: 2026-12-05T16:46:07Z_
+_Verified: 2026-12-05T17:09:47Z_
 _Verifier: Claude (gsd-verifier)_
