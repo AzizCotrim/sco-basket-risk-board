@@ -151,9 +151,9 @@ Method OnProcessInput(pInput As %RegisteredObject, Output pOutput As %Registered
     } else {
         // the clock hour is read once: it gates the poll and is the hour of the sample (D-46 (3))
         set clockHour=..LiveHour()
-        // the clock was set back: the earlier hour is not a new sample (WR-08, D-47)
-        if (..LastLiveHour'="")&&(..LastLiveHour]clockHour) {
-            $$$LOGWARNING("BasketRisk humidity live clock hour "_clockHour_" is before the last answered hour "_..LastLiveHour)
+        // the clock was set back: an hour before the last one sent, answered or not, is not a new sample (WR-08, WR-10, D-47, D-48)
+        if (..LastSentLiveHour'="")&&(..LastSentLiveHour]clockHour) {
+            $$$LOGWARNING("BasketRisk humidity live clock hour "_clockHour_" is before the last sent hour "_..LastSentLiveHour)
             do ..LogBoardError(..SaveBoard("",0))
             quit $$$OK
         }
