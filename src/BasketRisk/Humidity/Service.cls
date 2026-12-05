@@ -296,6 +296,8 @@ Method BoardEvaluated(hour As %String, complete As %Boolean) As %Status
 /// owed (D-43 (6)). Logs nothing and returns the status of the save.
 Method SaveBoard(hour As %String, complete As %Boolean) As %Status
 {
+    // an owed evaluated hour is not lost to a newer "not complete, keep the stored hour"
+    if (hour="")&&..BoardOwed&&(..OwedHour'="") set hour=..OwedHour,complete=0
     if hour="" {
         set sc=..BoardIncomplete()
     } else {
