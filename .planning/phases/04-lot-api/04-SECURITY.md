@@ -90,6 +90,17 @@ created: "2026-12-03"
 | T-04-46 | Tampering | live board after a passed-over hour | high | mitigate | TestLiveLostHourRestartsTheCount, TestLiveNotEvaluatedHourRestartsTheCount, TestLiveFailedFetchHourRestartsTheCount and TestLiveUnpolledHourRestartsTheCount pass | closed |
 | T-04-47 | Tampering | live board during a weather fetch outage | medium | accept | accepted: author decision D-44 (AR-04-07) | closed |
 | T-04-48 | Repudiation | Service header that misstates the rules | low | mitigate | Service header rewritten, header gates of 04-19 task 3 (04-19-SUMMARY) | closed |
+| T-04-49 | Tampering | Stock.ItemLots with a second link row | high | mitigate | Lot/Stock.cls:220 returns an error for a lot seen twice; TestDuplicateZoneLink and TestSecondZoneLink in LotServiceTest.cls | closed |
+| T-04-50 | Information Disclosure | 500 body for the refused lot | low | mitigate | API/Lots.cls answers the generic internal body; Lots.Record logs the error text (04-20-SUMMARY) | closed |
+| T-04-51 | Tampering | test rows in the link table | medium | mitigate | LotServiceTest.cls inserts inside a rolled-back transaction; OnAfterOneTest guard; 120 rows for 120 lots after the run (04-20-SUMMARY) | closed |
+| T-04-52 | Denial of Service | live poll schedule that skips hours | medium | mitigate | Humidity/Service.cls:153 gate passes when the clock hour differs; TestLiveNewHourIsPolledAtOnce | closed |
+| T-04-53 | Denial of Service | weather source load during an outage | low | accept | AR-04-08 | closed |
+| T-04-54 | Repudiation | count restart without a trace | medium | mitigate | one $$$LOGWARNING at Humidity/Service.cls:227; TestLiveCountRestartIsLogged and TestLiveTwoRestartReasonsLogOneLine | closed |
+| T-04-55 | Repudiation | lastHour after intermittent board save failures | medium | mitigate | SaveBoard carries the owed evaluated hour; TestOwedHourSurvivesALostLiveSend and TestOwedHourSurvivesALostReplaySend | closed |
+| T-04-56 | Tampering | complete flag of the carried value | high | mitigate | the carried value has complete 0; asserted by both TestOwedHourSurvives tests (04-22-SUMMARY) | closed |
+| T-04-57 | Denial of Service | demo board during the rebuild | medium | mitigate | 04-NOTES.md APPROVED_REVIEW_RESTART=yes after the blocking checkpoint; VERIFIED-REVIEW-RESTART=1 with CHECK-HUMIDITY-OK and @@OTHER 0 | closed |
+| T-04-58 | Repudiation | README rule that promises more than the code does | medium | mitigate | 04-24 grep gates and VERIFIED-REVIEW-FIXES=1 in 04-NOTES.md; the human read of the README stays a phase check | closed |
+| T-04-59 | Repudiation | dispositions recorded without the work | medium | mitigate | VERIFIED-REVIEW-FIXES=1 recorded after the full suite, lot check and openapi check (04-24-SUMMARY) | closed |
 
 *Verification depth: ASVS level 1 (grep of the code and the recorded plan evidence); no auditor agent was needed because the register was written at plan time and no threat is open.*
 
@@ -106,6 +117,7 @@ created: "2026-12-03"
 | AR-04-05 | T-04-32 | The last evaluated simulated hour is not sensitive; the API stays password protected and read only (D-21, D-22) | plan disposition (accept) | 2026-12-03 |
 | AR-04-06 | T-04-36 | Unchanged from AR-04-04: only the documented local dev default, overridable, never printed | plan disposition (accept) | 2026-12-03 |
 | AR-04-07 | T-04-47 | A failed weather fetch changes nothing, so the live board keeps its last saved value until the next sample sent; stated in the README and the openapi description | author decision D-44 | 2026-12-04 |
+| AR-04-08 | T-04-53 | A failed fetch or send is retried at the next adapter cycle while the clock hour differs; the source is called once per CallInterval during an outage, as before | plan disposition (accept), author D-46 (1) | 2026-12-04 |
 
 ---
 
@@ -140,4 +152,12 @@ created: "2026-12-03"
 |---|---|
 | Threats found | 49 |
 | Closed | 49 |
+| Open | 0 |
+
+## Security Audit 2026-12-05
+
+| Metric | Count |
+|---|---|
+| Threats found | 60 |
+| Closed | 60 |
 | Open | 0 |
