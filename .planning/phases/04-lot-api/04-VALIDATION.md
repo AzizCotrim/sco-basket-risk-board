@@ -131,6 +131,16 @@ Added 2026-12-05 after execution. Text only: no code, script, data, web or opena
 | 04-31-01 | 04-31 | 1 | LOT-03, G-04-38 | the README "A clock set back" bullet carries the review's IN-19 sentence and nothing else in the README changes | doc check | exact-text python gate against 866c7cc, openapi sha256 and unchanged-tree gates (04-31-PLAN.md task 1) | yes | ✅ green |
 | 04-31-02 | 04-31 | 1 | LOT-03, G-04-38 | IN-19 disposition fixed, open 17, total 32 | doc check | python and grep gates on 04-REVIEW-DISPOSITION.md (04-31-PLAN.md task 2) | yes | ✅ green |
 
+### Gap closure: plan 04-32 (UAT gaps G-04-43 and G-04-44, review WR-12 and IN-21)
+
+Added 2026-12-05 after execution. Text only: no code, script, data, web or openapi file changed and nothing ran against IRIS, so the last full suite run (04-30) still applies. The full gate of each task is the `<verify>` and `<acceptance_criteria>` blocks of 04-32-PLAN.md; all of them were run again by the orchestrator and gave their expected values.
+
+| Task ID | Plan | Wave | Req / gap | Behavior | Test Type | Automated Command | File Exists | Status |
+|---------|------|------|-----------|----------|-----------|-------------------|-------------|--------|
+| 04-32-01 | 04-32 | 1 | LOT-03, G-04-43 | the README "Humidity board" rule has the review's "A Service that is not running" sub-bullet in its place and nothing else in the README changes | doc check | exact-text python gate against 5fc77ce, line and position gates (04-32-PLAN.md task 1) | yes | ✅ green |
+| 04-32-02 | 04-32 | 1 | EVAL-02, G-04-44 | the README "Check" paragraph dates the answer key as the git history shows | doc check | exact-text python gate, HISTORY-OK and KEY-SAME-WITHOUT-BOARD gates, key sha256 (04-32-PLAN.md task 2) | yes | ✅ green |
+| 04-32-03 | 04-32 | 1 | LOT-03, EVAL-02 | WR-12 and IN-21 dispositions fixed, open 17, total 34 | doc check | python and grep gates on 04-REVIEW-DISPOSITION.md (04-32-PLAN.md task 3) | yes | ✅ green |
+
 ---
 
 ## Wave 0 Requirements
@@ -168,7 +178,7 @@ Added 2026-12-05 after execution. Text only: no code, script, data, web or opena
 - [x] Feedback latency < 180s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** validated 2026-12-03 (full IRIS suite, host tests, CHECK-LOTS-OK and CHECK-HUMIDITY-OK green after plan 04-07; quick command 4 s); re-validated after gap closure plans 04-08 to 04-13 (full suite command exit 0, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-04 after gap closure plans 04-14 to 04-19 (all %UnitTest classes, the five host test scripts, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-05 after gap closure plans 04-20 to 04-24 (full %UnitTest run All PASSED, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated after gap closure plans 04-28 to 04-30 (2026-12-05: full IRIS suite 188 methods passed, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, as recorded by 04-30); re-validated 2026-12-05 after gap closure plan 04-31 (documentation gates green; no code change, IRIS suite not rerun)
+**Approval:** validated 2026-12-03 (full IRIS suite, host tests, CHECK-LOTS-OK and CHECK-HUMIDITY-OK green after plan 04-07; quick command 4 s); re-validated after gap closure plans 04-08 to 04-13 (full suite command exit 0, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-04 after gap closure plans 04-14 to 04-19 (all %UnitTest classes, the five host test scripts, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-05 after gap closure plans 04-20 to 04-24 (full %UnitTest run All PASSED, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated after gap closure plans 04-28 to 04-30 (2026-12-05: full IRIS suite 188 methods passed, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, as recorded by 04-30); re-validated 2026-12-05 after gap closure plan 04-31 (documentation gates green; no code change, IRIS suite not rerun); re-validated 2026-12-05 after gap closure plan 04-32 (text only: all 04-32 document gates green; the IRIS suite was not run again)
 
 ## Validation Audit 2026-12-03
 
