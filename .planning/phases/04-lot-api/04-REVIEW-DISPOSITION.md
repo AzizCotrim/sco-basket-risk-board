@@ -29,7 +29,7 @@ findings:
     title: "The Service header still states the poll rule without the new exception, and \"the last live hour\" is now ambiguous"
   - id: IN-19
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The README says the last sent hour is later than `lastHour` after a lost or not-evaluated answer, which is not always so"
   - id: IN-20
     severity: info
@@ -131,7 +131,7 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 18
+open: 17
 total: 32
 recorded: 2026-12-05T16:41:25.294Z
 ---
@@ -146,7 +146,7 @@ recorded: 2026-12-05T16:41:25.294Z
 | IN-14 | info | open | - |
 | IN-17 | info | open | - |
 | IN-18 | info | open | - |
-| IN-19 | info | open | - |
+| IN-19 | info | fixed | Author decided on 2026-12-05 to correct the sentence with the review text (04-UAT.md test 38, gap G-04-38): the README "A clock set back" bullet now says the last sent hour can differ from `lastHour`, for example it is later when an answered run goes on and the next answer is lost or says a zone could not be evaluated; no code, setting or openapi change; plan 04-31 |
 | IN-20 | info | open | - |
 | WR-10 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 32, gap G-04-32, D-48, a change to D-47): the live clock set back guard compares with the last hour sent, answered or not; plans 04-28, 04-29, 04-30. The Event Log warning and the README bullet both name the last sent hour, as recommended with test 33 (planner reading in D-48) (not in the current review) |
 | IN-16 | info | open | - (not in the current review) |
