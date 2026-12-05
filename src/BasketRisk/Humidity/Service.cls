@@ -10,11 +10,12 @@ Include Ensemble
 /// logged at start and the replay sends nothing. Live (the variable names a real Open-Meteo): it uses
 /// the real UTC hour and polls at the first cycle whose clock hour is later than the last live hour
 /// answered; LivePollSeconds only spaces repeated polls of that hour, and an answered hour is not sent
-/// again. A clock hour earlier than it (the clock was set back) is not fetched, sent or counted: each
-/// such cycle writes a warning to the Event Log and saves the board not complete, which stays so until
-/// a later hour is answered or the host restarts (review WR-08, D-47). A failed fetch or send leaves
-/// the last live hour as it is, so the next cycle polls again (Phase 2 D-19, D-20, D-21; D-45, D-46 (1)
-/// to (3)).
+/// again. A clock hour earlier than the last live hour sent, answered or not (the clock was set back),
+/// is not fetched, sent or counted: each such cycle writes a warning to the Event Log that names the
+/// last sent hour and saves the board not complete, which stays so at least until a sample at that
+/// hour or later is answered, or the host restarts (review WR-08 and WR-10, D-47, D-48). A failed
+/// fetch or send leaves the last live hour as it is, so the next cycle polls again (Phase 2 D-19,
+/// D-20, D-21; D-45, D-46 (1) to (3)).
 ///
 /// Failures are logged and the next cycle tries again (D-20). A failed fetch changes nothing, so while
 /// fetches keep failing the board keeps its last saved value (D-43 (4), D-44). A failed send, and an
@@ -106,7 +107,8 @@ Property SamplesSinceReset As %Integer [ InitialExpression = 0 ];
 
 /// The hour of the last live sample sent, answered or not, "" before the first one. In memory like the
 /// count and cleared at every start. A later sample that skips one or more hours after it restarts the
-/// count of answered samples from zero (D-44).
+/// count of answered samples from zero (D-44). A live clock hour earlier than it is not fetched, sent
+/// or counted, because the clock was set back (WR-10, D-48).
 Property LastSentLiveHour As %String;
 
 /// The latest live hour whose send failed or whose answer said a zone was not evaluated, "" when there
