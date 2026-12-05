@@ -1,136 +1,91 @@
 ---
 phase: 04-lot-api
-reviewed: 2026-12-05T16:40:33Z
+reviewed: 2026-12-05T17:04:46Z
 depth: standard
-files_reviewed: 3
+files_reviewed: 1
 files_reviewed_list:
   - README.md
-  - src/BasketRisk/Humidity/Service.cls
-  - src/BasketRisk/Test/ReplayRetryTest.cls
 findings:
   critical: 0
   warning: 1
-  info: 7
-  total: 8
-  necessity: 1
+  info: 2
+  total: 3
+  necessity: 0
 status: issues_found
 ---
 
 # Phase 04: Code Review Report
 
-**Reviewed:** 2026-12-05T16:40:33Z
+**Reviewed:** 2026-12-05T17:04:46Z
 **Depth:** standard
-**Files Reviewed:** 3
+**Files Reviewed:** 1
 **Status:** issues_found
 
 ## Summary
 
-This review covers the changes since `e2bcfe7` (gap G-04-32, plans 04-28 to 04-30, WR-10 option A, D-48): the live clock set back guard now compares with the last hour sent, plus the Service comments, the warning text, one new live test and the README "A clock set back" bullet. Called code (`Process`, `Rule`, `Weather`, `BoardState`, `RetryServiceProbe`) was read to trace the behaviour.
+The only change to `README.md` since `bb7bfe2` is one sentence of the "A clock set back" bullet (`README.md:172`, plan 04-31, gap G-04-38). The whole file was read, and its Lot API and humidity board statements were compared with the source they describe (`Humidity.Service`, `BoardState`, `Weather`, `Exposure`, `Impact`, `Issue.Operation`, `Lot.Stock`, `Lot.Next`, `Lot.Packable`, `API.Lots`, `Setup.Production`, `Setup.WebApp`, `scripts/check_lots.sh`).
 
-No blocker and no behaviour defect was found in the changed code. The findings are one redundant condition in the guard (WR-11), and text and test accuracy items.
+**Verdict on IN-19, by reading: closed.** The new sentence is word for word the text proposed under IN-19. It no longer states a fixed order between the last sent hour and `lastHour`, and its example (later after an answered run whose next answer is lost or not evaluated) agrees with `Service.cls:234`, `Service.cls:242-252` and `Service.cls:261-268`. The rest of the bullet agrees with the clock guard at `Service.cls:156-161`. No blocker was found.
 
-Verdict on WR-10, by reading: **closed.**
+Three findings follow: one new warning about a board state the README rules do not cover (WR-12), one carried item (IN-07) and one new accuracy item about the answer key (IN-21). New findings take ids not yet used in the disposition ledger.
 
-- `LastSentLiveHour` is written only before a send (`Service.cls:234`) and cleared only at a start (`Service.cls:132`). `LastLiveHour` takes the hour of an answered sample (`Service.cls:265`). With the guard at `Service.cls:157`, the last sent hour therefore never moves back and is never earlier than the last answered hour, so every clock hour that D-47 refused is still refused.
-- The sequence of WR-10 now stops at its third step: the hour between is neither polled, sent nor counted. `UnevaluatedLiveHour` can no longer be replaced by an earlier hour, so its description as "the latest" one holds again.
-- Back at the unanswered hour, the retry is counted although the Process may already have evaluated it during the lost attempt (D-43 (4)). A count restart happens before the send, so that hour still belongs to the new count, and no second counted sample can repeat it.
-- `TestLiveEarlierHourAfterALostSend` covers the lost send form of the sequence. Remaining test gaps are in IN-20.
+Known and still present, not counted again here:
 
-IN-07, IN-11, IN-14 and IN-17 are still present and keep their ids. IN-01 to IN-06, IN-10, IN-13 and IN-16 concern files outside this scope; they are not re-reported and stay in the ledger. Note for IN-16: the sentence proposed by the earlier review says "last evaluated hour". If it is taken up, it should now say "last sent hour" (D-48). IN-12 stays as the ledger records it; its disposition is the author's.
+- Phase 3 review WR-06, recorded as open in the Phase 3 ledger and listed under "Deferred Ideas" in `04-CONTEXT.md` ("before packaging"). The "Check" block (`README.md:104-109`) uses `--wait 1200` while "Start" leaves `CallInterval` at 30 s, and it clears `ReplayUntil` without restoring it. Anyone who runs it as written also leaves the demo board that "Try it" and `check_lots.sh` (`README.md:183`, `README.md:254`) need.
+- Clean-clone gaps owned by Phase 6 (PKG-01 to PKG-04): `README.md:11` names only Docker and git although the scripts also call `python3` and `flock` on the host, and the file does not say how to load the CrunchCo data or handle a fresh container.
 
-Checks run: `scripts/check_openapi.py` (`OPENAPI-KEYS-OK cases=13`) and a read-only evaluation of the ObjectScript `]` operator in the `SC` namespace (used by WR-11). The ObjectScript test classes and `check_lots.sh` were not run, and the results recorded in `04-NOTES.md` were not re-verified. Nothing was compiled, no host or setting was touched and no source file was changed.
+Open ledger items about files outside this scope (WR-11, IN-01 to IN-06, IN-10 to IN-14, IN-16 to IN-18, IN-20) were not re-reviewed and stay in the ledger.
+
+Checks run: `scripts/check_openapi.py` (`OPENAPI-KEYS-OK cases=13`); the "Try it" outputs for PART004 and PROD002, the 13 / 11 / 2 case split and the demo peak figures of `README.md:37` were compared with `data/lot-expected.json` and `data/humidity-expected.json` and agree. Nothing was run against IRIS, `check_lots.sh` and the ObjectScript tests were not run, and no file other than this report was changed.
 
 ## Narrative Findings (AI reviewer)
 
 ## Warnings
 
-### WR-11: Impossible-state guard: `LastSentLiveHour'=""` in the clock set back guard
+### WR-12: A disabled or stopped humidity Service leaves the board `complete: true`, and the README rules do not say so
 
-**File:** `src/BasketRisk/Humidity/Service.cls:157`
-**Category:** necessity
-**Issue:** The first condition cannot change the result. When `LastSentLiveHour` is empty, `..LastSentLiveHour]clockHour` is already false, because in ObjectScript the empty string follows no string (evaluated in the running instance: `""]"2026-11-26T13:00"` is 0 and `""]""` is 0). The guarded state, "nothing sent yet is taken as a later hour", cannot occur. This is the shape of WR-09, which the author removed. The redundancy predates D-48: the D-47 guard had it with `LastLiveHour`, and the fix proposed under WR-10 kept it. It has no effect on behaviour.
+**File:** `README.md:167-175` (behaviour in `src/BasketRisk/Humidity/Service.cls:129-144`, `src/BasketRisk/Lot/Stock.cls:37`)
 
-The two similar checks below are not redundant and must stay: at `Service.cls:224` and `Service.cls:229` the empty value is on the right of `]`, where the comparison would be true.
+**Issue:** The board row is written only by the Service when it starts (`OnInit`) and during its cycles. The class has no `OnTearDown`, and `Stock.Context` returns the saved row without asking whether the host is enabled or running. So when a live board is complete and the Service is then disabled (`Setup.Production.Enable(0)`, `Setup/Production.cls:234`, or the Portal) or the production is stopped while IRIS keeps serving the API, both endpoints keep answering `complete: true` for as long as the host stays down. No weather is read in that time, so a zone that turns humid gets no issue and its soft lots read as good, with a `summary` that carries no warning.
 
-**Fix:** Removal is the author's decision. If removed:
+The README lists the ways the board stays or turns incomplete, and says that a weather outage alone keeps the last saved value (`README.md:171`). It says nothing about a pipeline that is not running. A reader can take `complete: true` to mean that humidity is being watched. The only clue is an old `lastHour`. This was established by reading; no host was stopped to reproduce it.
+
+**Fix:** The choice is the author's. The text-only option is one sentence under "Humidity board":
+
+```markdown
+  - **A Service that is not running.** A disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, `complete: true` included, until the next start; check `lastHour` to see how old it is.
+```
+
+The code option is to save the board incomplete when the host stops. It would not cover a killed job, and it would also mark a finished replay board incomplete, so it may be limited to live mode:
+
 ```objectscript
-// "" follows no hour, so nothing is refused before the first send
-if ..LastSentLiveHour]clockHour {
+Method OnTearDown() As %Status
+{
+    if ..WeatherMode()="live" do ..LogBoardError(..SaveBoard("",0))
+    quit $$$OK
+}
 ```
 
 ## Info
 
 ### IN-07: In live mode the API date and the pipeline date differ, and the Service comment says otherwise
 
-**File:** `src/BasketRisk/Humidity/Service.cls:8-9`, `Service.cls:209`, `README.md:164`
+**File:** `README.md:164`, `src/BasketRisk/Humidity/Service.cls:8-9`, `Service.cls:209`
 
-**Issue:** Still present. The comment says "Today stays the business date of every sample either way", but a live sample gets `asOf` from the date of the real UTC hour, while the Lot API uses the `Today` setting (D-04).
+**Issue:** Still present. `README.md:164` says that today is the `Today` setting, which holds for the Lot API. In live mode the pipeline takes the business date of each sample from the real UTC hour (`Service.cls:209`), so the issues and the lot answers can use different dates. The README does not say so, and the Service comment says "Today stays the business date of every sample either way".
 
-**Fix:** Limit the sentence to replay, and note the difference next to the live mode text of the README or confirm with the author.
+**Fix:** With the author's agreement, add to the "Today" rule: "In live mode the humidity pipeline dates each sample by the real UTC hour, so set `Today` to the current date for both to agree." Limit the Service comment sentence to replay.
 
-### IN-11: A live sample that skips an hour restarts the count in memory only, so the board can read complete while it is in flight
+### IN-21: The README says the answer key was written before the lot code, but the committed file was regenerated after it
 
-**File:** `src/BasketRisk/Humidity/Service.cls:219-241`
+**File:** `README.md:252`
 
-**Issue:** Still present. When D-43 (9) or D-44 sets `SamplesSinceReset=0`, a warning is written, but no board value is saved before the send. The row keeps its previous value, possibly `complete: true`, until the answer or the send failure, at most `SYNCTIMEOUT` (30 s). D-43 (7) does not catch it, since both reads see the same row.
+**Issue:** "The 13 lot queries and their expected answers are in `data/lot-expected.json`, written by `scripts/lot_oracle.py` from a raw table dump before the lot code existed." The first version (`4f1677a`) does precede the lot code. The file in the repository is the one of `2d6ce3a`, regenerated after the two lot endpoints were committed (`ed418ac`, `4bd97de`) to add `humidityBoard` to the bodies and the states, and before the answers exposed that field (`6eb2b74`). The regeneration diff adds the board fields only, so the independence of the expected lots and counts holds, but the sentence claims more than the history shows. It is evaluation evidence that judges can check against the log.
 
-**Fix:** With the author's agreement, save the board incomplete where the warning is written:
-```objectscript
-if reason'="" {
-    $$$LOGWARNING("BasketRisk humidity live sample count restarts at "_hour_": "_reason)
-    do ..LogBoardError(..SaveBoard("",0))
-}
-```
-
-### IN-14: `OnProcessInput` is about 125 lines with interleaved replay and live rules
-
-**File:** `src/BasketRisk/Humidity/Service.cls:146-270`
-
-**Issue:** Still present. The method holds the owed save, the clock guard, the live poll gate, the fetch, the end-of-replay resend and completion, the live hour lookup, the reset save, both count restart rules with their warning, the send, the failure handling and the bookkeeping, with `mode` tested in five places. The choice among the live hour variables (`LastLiveHour`, `LastSentLiveHour`, `UnevaluatedLiveHour`) was the cause of WR-10 and is hard to see in this layout.
-
-**Fix:** Extract the live gate (`Service.cls:153-164`), the end-of-replay branch (`Service.cls:172-195`) and the live restart block (`Service.cls:221-240`) into their own methods, without changing behaviour.
-
-### IN-17: `LastLiveHour` and `LastHour` are documented as "handed to the Process" but are set only on an answered sample
-
-**File:** `src/BasketRisk/Humidity/Service.cls:91-92`, `Service.cls:97-98`
-
-**Issue:** Still present. Both properties are written only after a successful send (`Service.cls:261`, `Service.cls:265`). A lost send is also handed to the Process and leaves them unchanged. Since D-48 the clock guard depends on the difference: "the last live hour handed to the Process" now describes `LastSentLiveHour` (`Service.cls:108-112`), not `LastLiveHour`.
-
-**Fix:** "Hour of the last answered sample (for the replay complete line)." and "Last live hour answered (D-46 (1))."
-
-### IN-18: The Service header still states the poll rule without the new exception, and "the last live hour" is now ambiguous
-
-**File:** `src/BasketRisk/Humidity/Service.cls:10-11`, `Service.cls:17-18`
-
-**Issue:** Two sentences next to the rewritten one read wrongly now that the header names both an answered and a sent hour.
-
-- Lines 10-11: live mode "polls at the first cycle whose clock hour is later than the last live hour answered". After hour H is answered and H+2 is lost, a clock at H+1 is later than the last hour answered and is not polled.
-- Lines 17-18: "A failed fetch or send leaves the last live hour as it is". The sentence before it speaks of the last live hour **sent**, which a failed send does move (`Service.cls:234`). Only the last hour answered stays.
-
-**Fix:** "polls at the first cycle whose clock hour is later than the last live hour answered, unless the clock was set back (below)" and "A failed fetch or send leaves the last live hour answered as it is".
-
-### IN-19: The README says the last sent hour is later than `lastHour` after a lost or not-evaluated answer, which is not always so
-
-**File:** `README.md:172`
-
-**Issue:** "The last sent hour is later than `lastHour` when its answer was lost or said a zone could not be evaluated." After a restart, `lastHour` still holds the hour saved by the previous run (`README.md:175`, `Service.cls:134`). If the Service restarts within the same UTC hour and the first sample is lost or not evaluated, the last sent hour equals `lastHour`. After a restart with the clock behind the stored hour, it is earlier. The rule itself is described correctly; only this comparison is too strong, and a reader could use it to guess the last sent hour from the API answer.
-
-**Fix:** With the author's agreement: "The last sent hour can differ from `lastHour`, for example it is later when an answered run goes on and the next answer is lost or says a zone could not be evaluated."
-
-### IN-20: No test sets the clock back before any answer or after a not-evaluated answer, and one test comment still describes the D-47 rule
-
-**File:** `src/BasketRisk/Test/ReplayRetryTest.cls:694-697`, `ReplayRetryTest.cls:744-794`
-
-**Issue:**
-
-- D-48 also refuses an earlier hour when nothing was answered yet in this run: the first sample, with Reset, is lost and the clock is then set back (`LastLiveHour=""`, `LastSentLiveHour` set). The D-47 guard sent that hour. Every clock set back test answers at least one hour first (`ReplayRetryTest.cls:664`, `:704`, `:755`), so a guard that kept the old `LastLiveHour'=""` condition beside the new comparison would pass them all.
-- The new test covers a lost send. The other case named in D-48 and in the README, a later hour answered "not evaluated", has no clock set back test. Both paths set `LastSentLiveHour` at the same line, so the risk is low.
-- The comment of `TestLiveEarlierHourAfterACompleteBoard` says a start "clears the last live hour, so the earlier hour is then sent". What lets it be sent is now the cleared last hour **sent**, and the test asserts only `LastLiveHour=""` after the start (`:723`).
-
-**Fix:** Add a live test: `LiveProbe($listbuild("lost","1"))`, `LiveCycle(LiveAt(2))`, then `LiveCycle(LiveAt(1))`; assert one send, one warning and a board that is not complete; then `LiveCycle(LiveAt(2))` and assert a second send with Reset. Reword the comment to "clears the last hour sent" and assert `service.LastSentLiveHour=""` after `OnInit`.
+**Fix:** "... written by `scripts/lot_oracle.py` from a raw table dump. The expected lots and counts were first committed before the lot code existed; the `humidityBoard` fields were added later by regenerating the file with the same script, before the answers carried them."
 
 ---
 
-_Reviewed: 2026-12-05T16:40:33Z_
+_Reviewed: 2026-12-05T17:04:46Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
