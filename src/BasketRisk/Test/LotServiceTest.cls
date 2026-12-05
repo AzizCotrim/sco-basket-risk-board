@@ -266,6 +266,62 @@ Method TestDuplicateZoneLink()
     do $$$AssertEquals(packStatus,"200 OK","after the rollback packable answers again")
 }
 
+/// A soft lot linked to two different zones is refused by next of its item and by packable of a basket
+/// that uses it, so the same units never count as good in one zone and held in the other (review WR-02,
+/// D-45, D-46 (5), the two-zone case). The second row is inserted inside a transaction that is rolled
+/// back.
+Method TestSecondZoneLink()
+{
+    set lot=..FirstLotOf("PART001")
+    do $$$AssertTrue(lot'="","a lot of PART001 with stock exists")
+    return:lot=""
+    set own="",other=""
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 zoneId FROM SC_Data.BasketRiskLotZone WHERE lotId = ?",lot)
+    if rs.%Next() set own=rs.%Get("zoneId")
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 uid FROM SC_Data.BasketRiskZone WHERE uid <> ? ORDER BY uid",own)
+    if rs.%Next() set other=rs.%Get("uid")
+    do $$$AssertTrue((own'="")&&(other'="")&&(other'=own),"the lot has a zone and another zone exists")
+    return:(own="")||(other="")
+    do ..Board(..StateOf(..#NONE),.complete,.hour)
+    set level=$tlevel,inserted=0,failure="",kind="not read",result="not read",status="",text="",asked=$$$OK
+    set packKind="not read",packResult="not read",packStatus="",packText="",packed=$$$OK
+    try {
+        tstart
+        set inserted=..Change("INSERT INTO SC_Data.BasketRiskLotZone (uid, lotId, zoneId, lotRank, placement) SELECT ?, lotId, ?, lotRank, placement FROM SC_Data.BasketRiskLotZone WHERE lotId = ?","BasketRisk-test-second-zone",other,lot)
+        set asked=##class(BasketRisk.Lot.Next).Next("PART001",..#TODAY,..#WINDOW,..#NONE,complete,hour,.result,.kind)
+        do ##class(BasketRisk.API.Lots).NextReply("PART001",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
+        set text=body.%ToJSON()
+        set packed=##class(BasketRisk.Lot.Packable).Packable("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.packResult,.packKind)
+        do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.packStatus,.packBody)
+        set packText=packBody.%ToJSON()
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    set internal="{""error"":""internal"",""message"":""internal error""}"
+    do $$$AssertEquals(failure,"","no exception")
+    do $$$AssertEquals(inserted,1,"one link row to a second zone was inserted")
+    do $$$AssertStatusNotOK(asked,"next fails with a link to a second zone")
+    do $$$AssertTrue($system.Status.GetErrorText(asked)[("lot "_lot_" has more than one zone link"),"the next error names the lot")
+    do $$$AssertEquals(kind,"","next: an internal failure")
+    do $$$AssertEquals(result,"","next: no answer is handed out")
+    do $$$AssertEquals(status,"500 Internal Server Error","next: the HTTP status")
+    do $$$AssertEquals(text,internal,"next: the body")
+    do $$$AssertStatusNotOK(packed,"packable fails with a link to a second zone")
+    do $$$AssertTrue($system.Status.GetErrorText(packed)[("lot "_lot_" has more than one zone link"),"the packable error names the lot")
+    do $$$AssertEquals(packKind,"","packable: an internal failure")
+    do $$$AssertEquals(packResult,"","packable: no count is handed out")
+    do $$$AssertEquals(packStatus,"500 Internal Server Error","packable: the HTTP status")
+    do $$$AssertEquals(packText,internal,"packable: the body")
+    do $$$AssertEquals(..LinkRows(lot),1,"after the rollback the lot has one link row")
+    do ##class(BasketRisk.API.Lots).NextReply("PART001",..#TODAY,..#WINDOW,..#NONE,complete,hour,.status,.body)
+    do $$$AssertEquals(status,"200 OK","after the rollback next answers again")
+    do ##class(BasketRisk.API.Lots).PackableReply("PROD002",..#TODAY,..#WINDOW,..#NONE,complete,hour,.packStatus,.packBody)
+    do $$$AssertEquals(packStatus,"200 OK","after the rollback packable answers again")
+}
+
 /// Skipped lots with the same expirationDate are ordered by uid (D-03), and an item without a lot with
 /// stock answers noStock (D-18, D-37). The data has neither, so the lots of PART002 are changed inside
 /// a transaction that is rolled back.
