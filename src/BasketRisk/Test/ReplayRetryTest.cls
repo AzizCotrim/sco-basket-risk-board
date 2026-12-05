@@ -579,6 +579,78 @@ Method TestLiveFailureIsRetriedAtTheNextCycle()
     do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
 }
 
+/// D-45, D-46 (4): each live count restart writes one warning to the Event Log. By D-44, an hour with
+/// no cycle: an unbroken run logs none and the restart logs one line. By D-43 (9), a lost hour passed
+/// over: one line, none for the first lost hour and none for the answered retry of the same hour.
+Method TestLiveCountRestartIsLogged()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set restarts="live sample count restarts"
+
+    // D-44: no cycle in hour 3
+    set service=..LiveProbe($listbuild("1","1","1","1"))
+    quit:'$isobject(service)
+    set logId=..LastLogId()
+    do ..TwoAnsweredHours(service)
+    do $$$AssertEquals(..Logged(logId,restarts),0,"D-44: an unbroken run logs no restart")
+
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4, no cycle in hour 3")
+    do $$$AssertEquals(..Logged(logId,"BasketRisk humidity live sample count restarts at "_..LiveAt(4)),1,"D-44: the restart is logged once")
+    do $$$AssertEquals(..Logged(logId,"no sample was sent between "_..LiveAt(2)_" and "_..LiveAt(4)),1,"D-44: the line names the hours")
+    do $$$AssertEquals(..Logged(logId,"was not evaluated"),0,"D-44: no hour is reported as not evaluated")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"D-44: the count restarted")
+
+    do ..LiveCycle(service,..LiveAt(5),"live hour 5")
+    do $$$AssertEquals(..Logged(logId,restarts),1,"D-44: the next hour logs no restart")
+
+    // D-43 (9): the lost hour 3 is passed over by hour 4
+    do ..Clean()
+    set service=..LiveProbe($listbuild("1","1","lost","lost","1"))
+    quit:'$isobject(service)
+    set logId=..LastLogId()
+    do ..TwoAnsweredHours(service)
+
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, lost")
+    do $$$AssertEquals(..Logged(logId,restarts),0,"D-43 (9): a lost hour by itself logs no restart")
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4, lost")
+    do $$$AssertEquals(..Logged(logId,"BasketRisk humidity live sample count restarts at "_..LiveAt(4)),1,"D-43 (9): the restart is logged once, also when the send then fails")
+    do $$$AssertEquals(..Logged(logId,..LiveAt(3)_" was not evaluated"),1,"D-43 (9): the line names the abandoned hour")
+    do $$$AssertEquals(..Logged(logId,"no sample was sent between"),0,"D-43 (9): no hour was skipped")
+    do ..LiveCycle(service,..LiveAt(4),"live hour 4 again")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"D-43 (9): the retry is answered")
+    do $$$AssertEquals(..Logged(logId,restarts),1,"D-43 (9): the retry of the same hour logs no restart")
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
+/// D-45, D-46 (4), D-43 (9) and D-44 at once: hour 3 is lost and no cycle lands in hour 4. The restart
+/// of hour 5 writes one line with both reasons, D-43 (9) first.
+Method TestLiveTwoRestartReasonsLogOneLine()
+{
+    set before=..Snapshot()
+    do $$$AssertTrue($extract(before,1,6)'="error:","the state can be read: "_$extract(before,1,200))
+    set service=..LiveProbe($listbuild("1","1","lost","1"))
+    quit:'$isobject(service)
+    do ..TwoAnsweredHours(service)
+    do ..LiveCycle(service,..LiveAt(3),"live hour 3, lost")
+
+    set logId=..LastLogId()
+    do ..LiveCycle(service,..LiveAt(5),"live hour 5, no cycle in hour 4")
+    set lost=..LiveAt(3)_" was not evaluated"
+    set skipped="no sample was sent between "_..LiveAt(3)_" and "_..LiveAt(5)
+    do $$$AssertEquals(..Logged(logId,"live sample count restarts"),1,"one restart line")
+    do $$$AssertEquals(..Logged(logId,"restarts at "_..LiveAt(5)),1,"it names the hour about to be sent")
+    do $$$AssertEquals(..Logged(logId,lost),1,"it names the hour not evaluated")
+    do $$$AssertEquals(..Logged(logId,skipped),1,"it names the skipped hours")
+    do $$$AssertEquals(..Logged(logId,"BasketRisk humidity live sample count restarts at "_..LiveAt(5)_": "_lost_"; "_skipped),1,"both reasons are in one line, D-43 (9) first")
+    do $$$AssertEquals(service.SamplesSinceReset,1,"hour 5: the count restarted")
+    do ..AssertBoard(0,..LiveAt(5),"hour 5, one new sample of two")
+
+    do $$$AssertEquals(service.Sent.Count(),4,"four sends")
+    for i=1:1:4 do $$$AssertEquals(service.Sent.GetAt(i),..LiveAt($piece("1,2,3,5",",",i)),"send "_i)
+    do $$$AssertEquals(..Snapshot(),before,"no real zone state, no humidity issue and no real board changed")
+}
+
 /// The open at the stop hour is refused once: the next cycle sends the same hour again, it is applied,
 /// and only the cycle after that declares the replay complete.
 Method TestLastHourFailureIsRetried()
