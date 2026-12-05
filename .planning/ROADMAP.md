@@ -154,7 +154,7 @@ Plans:
   3. Expired lots, lots expiring within 21 days and lots in a zone with an open humidity issue are not counted as packable stock
   4. The lot rules answer the same from the ObjectScript service classes and from the REST endpoints, and an `item` value containing SQL characters is treated as data, not SQL (parameterized queries)
   5. About 10 lot queries have their expected result written down before running, and the API results match independent SQL
-**Plans**: 28/30 plans executed (7 in 7 waves, plus 23 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23, 04-28 to 04-30 for G-04-32)
+**Plans**: 29/30 plans executed (7 in 7 waves, plus 23 gap-closure plans: 04-08 for UAT gap G-04-8, 04-09 to 04-13 for G-04-2, 04-14 to 04-19 for G-04-9 and G-04-10, 04-20 to 04-24 for G-04-17, 04-25 to 04-27 for G-04-22 and G-04-23, 04-28 to 04-30 for G-04-32)
 
 Plans:
 **Wave 1**
@@ -210,7 +210,7 @@ Plans:
 
 **Gap closure G-04-32** *(review WR-10 option A: the live clock set back guard compares with the last hour sent, answered or not; author decision D-48, which changes D-47)*
 - [x] 04-28-PLAN.md — a live clock hour before the last hour sent, answered or not, is neither sent nor counted, with a warning naming the last sent hour; live test with a lost later send and a clock set back; WR-08 tests on the new term; Service header and LastSentLiveHour comment (gap wave 1)
-- [ ] 04-29-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the sent hour fix or a recorded deferral (gap wave 2, checkpoint)
+- [x] 04-29-PLAN.md — author checkpoint, restart of the BasketRisk hosts on the sent hour fix or a recorded deferral (gap wave 2, checkpoint)
 - [ ] 04-30-PLAN.md — full suite and lot checks; README "A clock set back" bullet on the last sent hour; evidence; WR-10 disposition (gap wave 3)
 **Notes**:
   - Brief decision 7: `packable` counts only good stock; discounting open sales orders is optional (OPT-05, v2).
@@ -283,6 +283,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 1. SCO Spike | 5/5 | Complete    | 2026-11-30 |
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
-| 4. Lot API | 28/30 | In Progress | - |
+| 4. Lot API | 29/30 | In Progress | - |
 | 5. Monday Briefing | 0/0 | Not started | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |
