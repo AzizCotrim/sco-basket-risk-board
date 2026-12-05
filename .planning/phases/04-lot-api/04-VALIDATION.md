@@ -122,6 +122,15 @@ Added 2026-12-05 after execution. 04-29-01 is a human checkpoint (the author dec
 | 04-30-01 | 04-30 | 3 | LOT-03, LOT-04, EVAL-02, G-04-32 | full suite, lot check and openapi check; README "A clock set back" bullet names the last sent hour | unit + smoke/e2e + check | `bash scripts/run_tests.sh`, `bash scripts/check_lots.sh`, `python3 -I scripts/check_openapi.py --spec docs/openapi.json --key data/lot-expected.json` | yes | ✅ green |
 | 04-30-02 | 04-30 | 3 | LOT-03, G-04-32 | VERIFIED-WR10-FIXES=1 and the WR-10 disposition fixed | doc check | grep gates on 04-NOTES.md and 04-REVIEW-DISPOSITION.md (04-30-PLAN.md task 2) | yes | ✅ green |
 
+### Gap closure: plan 04-31 (UAT gap G-04-38, review IN-19)
+
+Added 2026-12-05 after execution. Text only: no code, script, data, web or openapi file changed and nothing ran against IRIS, so the last full suite run (04-30) still applies. The full gate of each task is the `<verify>` block of 04-31-PLAN.md.
+
+| Task ID | Plan | Wave | Req / gap | Behavior | Test Type | Automated Command | File Exists | Status |
+|---------|------|------|-----------|----------|-----------|-------------------|-------------|--------|
+| 04-31-01 | 04-31 | 1 | LOT-03, G-04-38 | the README "A clock set back" bullet carries the review's IN-19 sentence and nothing else in the README changes | doc check | exact-text python gate against 866c7cc, openapi sha256 and unchanged-tree gates (04-31-PLAN.md task 1) | yes | ✅ green |
+| 04-31-02 | 04-31 | 1 | LOT-03, G-04-38 | IN-19 disposition fixed, open 17, total 32 | doc check | python and grep gates on 04-REVIEW-DISPOSITION.md (04-31-PLAN.md task 2) | yes | ✅ green |
+
 ---
 
 ## Wave 0 Requirements
@@ -146,7 +155,7 @@ Added 2026-12-05 after execution. 04-29-01 is a human checkpoint (the author dec
 | Restart of the BasketRisk hosts on the review fixes (04-23 task 1) | LOT-03 | Same rebuild window; the author chooses when | Author answers the 04-23 checkpoint; then the job gate, board row gate and `check_humidity.sh` of 04-23 task 2 |
 | README "Replay and live" and the live items of the Humidity board rule read as Sam (04-24) | LOT-03 | Clarity is a judgment | Confirm it says when a live board turns complete after a start and what the Event Log warning means |
 | Restart of the BasketRisk hosts on the sent hour fix (04-29 task 1) | LOT-03 | Same rebuild window; the author chooses when | Author answers the 04-29 checkpoint; then the job gate, board row gate and `check_humidity.sh` of 04-29 task 2 |
-| README "A clock set back" bullet read as Sam (04-30 task 2) | LOT-03 | Clarity is a judgment; not yet asked at this validation | Confirm it says what the last sent hour is, why it can be later than `lastHour`, what the Event Log warning names and when the board turns complete again |
+| README "A clock set back" bullet read as Sam (04-30 task 2) | LOT-03 | Clarity is a judgment; asked in UAT test 38, where the author chose to correct the IN-19 sentence (plan 04-31) | Confirm it says what the last sent hour is, why it can be later than `lastHour`, what the Event Log warning names and when the board turns complete again |
 
 ---
 
@@ -159,7 +168,7 @@ Added 2026-12-05 after execution. 04-29-01 is a human checkpoint (the author dec
 - [x] Feedback latency < 180s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** validated 2026-12-03 (full IRIS suite, host tests, CHECK-LOTS-OK and CHECK-HUMIDITY-OK green after plan 04-07; quick command 4 s); re-validated after gap closure plans 04-08 to 04-13 (full suite command exit 0, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-04 after gap closure plans 04-14 to 04-19 (all %UnitTest classes, the five host test scripts, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-05 after gap closure plans 04-20 to 04-24 (full %UnitTest run All PASSED, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated after gap closure plans 04-28 to 04-30 (2026-12-05: full IRIS suite 188 methods passed, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, as recorded by 04-30)
+**Approval:** validated 2026-12-03 (full IRIS suite, host tests, CHECK-LOTS-OK and CHECK-HUMIDITY-OK green after plan 04-07; quick command 4 s); re-validated after gap closure plans 04-08 to 04-13 (full suite command exit 0, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-04 after gap closure plans 04-14 to 04-19 (all %UnitTest classes, the five host test scripts, CHECK-HUMIDITY-OK, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated 2026-12-05 after gap closure plans 04-20 to 04-24 (full %UnitTest run All PASSED, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13); re-validated after gap closure plans 04-28 to 04-30 (2026-12-05: full IRIS suite 188 methods passed, CHECK-LOTS-OK cases=13, OPENAPI-KEYS-OK cases=13, as recorded by 04-30); re-validated 2026-12-05 after gap closure plan 04-31 (documentation gates green; no code change, IRIS suite not rerun)
 
 ## Validation Audit 2026-12-03
 
