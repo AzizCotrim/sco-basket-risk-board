@@ -83,6 +83,12 @@ Not in this phase: the read-only demo user, the clean-clone bootstrap, IPM and t
 - **D-45:** Power BI % on time uses the same 8-hour tolerance as the cube (D-05) and the D-07 colours.
 - **D-46:** (a) The expiring card shows the first 3 items and the full per-item table opens when the card is selected; (b) if packable or store orders is unavailable, the board is ordered by basket code and says so; (c) the packable sentence of "This week" also names the zones to clear; (d) the detail panels and the supplier table have their own zero sentences.
 
+### Decisions from phase research (author, 2026-12-05, `/gsd-plan-phase 5`)
+- **D-47:** The briefing web application gets a **new minimal role with `%DB_SC:R` only**, applied unconditionally, so the browser's password dialog appears. The existing `%DB_SC` role is not used. The first task proves it; if it is not enough, ask the author before changing the approach.
+- **D-48:** D-07 compares the **exact late share** (engine `rawValue` / `baseValue`) with a **strict `>`**: warning above 40, watching above 35. Displayed percentages come from the same engine counts (D-09), not from the engine's rounded-up integer `value`. Power BI uses the same comparison (D-45).
+- **D-49:** Runtime guard against a stale or half-built cube: the page compares the engine's delivered base with a **SQL count of delivered shipments** and shows `Unavailable` when they differ. The SQL figure is never displayed and is no fallback (D-09 stands).
+- **D-50:** If a supplier has shipments but none delivered (the engine call raises `<DIVIDE>`), the on-time card and column show `Unavailable`. No special handling. This replaces the UI-SPEC `No delivered shipments` text for that case on the page; a supplier absent from the engine answer may still read it. The Power BI rule (UI-SPEC E8) does not change.
+
 ### Claude's Discretion
 - Class, route and JSON names; one or several briefing endpoints; how IRIS serves the static file (web application setup must be idempotent ObjectScript, as Phase 4 D-23); visual style; how the KPI definition is created by script; names of the SQL views; adding the new routes to `docs/openapi.json`.
 

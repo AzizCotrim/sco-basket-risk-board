@@ -491,7 +491,9 @@ set sc=stream.LinkToFile(..FilePath())
 | A8 | `.pbit` internals and Power BI interaction defaults | Pattern 8 | Manual inspection and visual interaction settings |
 | A9 | Multi-entry `MatchRoles` text and `Security.Roles.Create` arguments | Pattern 6, OQ1 | Setup error in the spike |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+Resolved by the author on 2026-12-05: 1 -> D-47 (option a); 2 -> D-48 (exact share, strict `>`); 3 -> D-49 (runtime guard approved); 4 -> D-50 (`Unavailable` accepted). See 05-CONTEXT.md.
 
 1. **Which role restores the password dialog? (author, security; blocks BRF-01)**
    - Known: cause in Pattern 6. Phase 4 D-22 created no role, user or grant for the Lot API.
