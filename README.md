@@ -255,3 +255,28 @@ The 13 lot queries and their expected answers are in `data/lot-expected.json`, w
 It needs docker, curl and python3 on the host and the demo board described above, with a complete humidity board; on any other board it stops with `CHECK-LOTS-PRECONDITION` (exit 2). Mismatches print `CHECK-LOTS-FAIL` and one `DIFF` line each (exit 1). `BASKETRISK_API_USER` and `BASKETRISK_API_PASSWORD` replace the default login.
 
 The two endpoints are described in [docs/openapi.json](docs/openapi.json) (OpenAPI 3.0.3).
+
+## Power BI
+
+The external BI report reads the CrunchCo data in namespace `SC` through the IRIS ODBC driver on Windows. No `.pbix` file is stored in the repo (it would carry CrunchCo data); the report itself is added later in this section.
+
+### Connect
+
+The first Power BI action only proves the connection: import `SC_Data.Supplier` (6 rows). Do this on Windows with the SCO container running.
+
+1. Install Power BI Desktop (Microsoft Store or the Microsoft download).
+2. Install the InterSystems IRIS ODBC35 x64 driver: the WRC distribution, or the courtesy copy `ODBC/windows/ODBC-2026.2.0.221.0-win_x64.exe` from [intersystems-community/iris-driver-distribution](https://github.com/intersystems-community/iris-driver-distribution), which comes without commitment from InterSystems. Prefer the WRC distribution.
+3. In Power BI Desktop: Get Data, More, `InterSystems Health Insight`.
+4. Enter host `localhost`, port `1972`, namespace `SC`.
+5. Choose Basic authentication and sign in with the local development login of the Dev setup section (user `superuser`, password `SYS`).
+6. Choose Import mode.
+7. In the navigator select `SC_Data.Supplier` and Load. It loads 6 rows (SUP-0001 to SUP-0006).
+
+Keep the test report unsaved, or save it outside this repository folder.
+
+If it fails:
+
+- The connector is missing or fails: use Get Data, ODBC, with the same driver and a connection string for `localhost:1972`, namespace `SC`.
+- The error names a driver or server version mismatch: install a 2026.1 driver from the WRC; the server image is 2026.1.
+- A license error appears while loading several tables: in Power BI Desktop, File, Options and settings, Options, Data Load, turn off parallel loading of tables.
+- The connection times out: from Windows PowerShell, `(Test-NetConnection -ComputerName localhost -Port 1972).TcpTestSucceeded` must print `True`.
