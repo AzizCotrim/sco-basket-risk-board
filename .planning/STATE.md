@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Monday Briefing
 status: executing
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-12-06T11:16:42.440Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-12-06T11:52:38.374Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 5 execution started
-state_head: 7ee79f2335a4e03845fa66314ea3098f3ab73c54
+state_head: 82b9d6753c0a2d80b0d17cfd8679477a237db8d9
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 70
-  completed_plans: 58
+  completed_plans: 59
   percent: 67
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 5 (Monday Briefing) — EXECUTING
-Plan: 2 of 13
+Plan: 3 of 13
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 5 execution started
 
@@ -117,6 +117,7 @@ Progress: [███████░░░] 67%
 | Phase 04 P32 | 2min | 3 tasks | 2 files |
 | Phase 04 P33 | 1min | 2 tasks | 2 files |
 | Phase 05 P01 | 6 min | 2 tasks | 3 files |
+| Phase 05 P02 | 70min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -218,6 +219,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-33: WR-13 recorded as fixed (gap G-04-46); 17 review findings stay open, IN-07 among them
 - [Phase 05]: 05-01: D-50 unavailable reaches every supplier row of the key, a supplier with no shipment included; the bi rows recompute on-time from shipments (null when none delivered)
 - [Phase 05]: 05-01: humidity level in the briefing key comes from issue severity (3 critical, 2 alert); the oracle stops if open humidity issues differ from the state A holds
+- [Phase 05]: 05-02: author accepted no browser Basic dialog for /basketrisk (anonymous 401, empty body, no WWW-Authenticate); Phase 6 adds the read-only user and README documents pre-authenticated URL or curl -u; plan B is a front class mapped into IRISLOCALDATA
+- [Phase 05]: 05-02: KPI BasketRiskSupplierLate created in-process via KpiApiImpl.CreateKpiDefinition; GetKpiValue envelope is {kpiName, expandDimension?, values[]} with rounded integer value
 
 ### Pending Todos
 
@@ -243,6 +246,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T11:16:41.629Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-12-06T11:52:38.048Z
+Stopped at: Completed 05-02-PLAN.md
 Resume file: None
