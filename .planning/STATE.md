@@ -1,18 +1,18 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 05
+current_phase: 5
 current_phase_name: Monday Briefing
 status: executing
-stopped_at: Phase 5 UI-SPEC approved
-last_updated: "2026-12-06T02:21:27.461Z"
-last_activity: 2026-12-05
-last_activity_desc: Phase 4 complete, transitioned to Phase 5
-state_head: 30c21f2f08a5e9a0a878bdb6d25c56dcd3548fb0
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-12-06T11:16:42.440Z"
+last_activity: 2026-12-06
+last_activity_desc: Phase 5 execution started
+state_head: 7ee79f2335a4e03845fa66314ea3098f3ab73c54
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 70
-  completed_plans: 57
+  completed_plans: 58
   percent: 67
 ---
 
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 
 ## Current Position
 
-Phase: 05 (Monday Briefing) — READY TO EXECUTE
-Plan: Not started
+Phase: 5 (Monday Briefing) — EXECUTING
+Plan: 2 of 13
 Status: Ready to execute
-Last activity: 2026-12-05 — Phase 4 complete, transitioned to Phase 5
+Last activity: 2026-12-06 — Phase 5 execution started
 
 Progress: [███████░░░] 67%
 
@@ -116,6 +116,7 @@ Progress: [███████░░░] 67%
 | Phase 04 P31 | 1min | 2 tasks | 2 files |
 | Phase 04 P32 | 2min | 3 tasks | 2 files |
 | Phase 04 P33 | 1min | 2 tasks | 2 files |
+| Phase 05 P01 | 6 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -215,6 +216,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-32: gaps G-04-43 and G-04-44 closed as the author decided in UAT tests 43 and 44: README says a stopped humidity Service keeps the last saved board and dates the answer key as git log shows (review texts); WR-12 and IN-21 fixed, 17 findings open; text only, nothing run against IRIS
 - [Phase 04]: 04-33: the author's UAT test 46 decision (option A) replaces the README 'A Service that is not running' sub-bullet with the review WR-13 text: lastHour shows the board age in live mode, replay checks the host with BasketRisk.Setup.Production.Status(); text only
 - [Phase 04]: 04-33: WR-13 recorded as fixed (gap G-04-46); 17 review findings stay open, IN-07 among them
+- [Phase 05]: 05-01: D-50 unavailable reaches every supplier row of the key, a supplier with no shipment included; the bi rows recompute on-time from shipments (null when none delivered)
+- [Phase 05]: 05-01: humidity level in the briefing key comes from issue severity (3 critical, 2 alert); the oracle stops if open humidity issues differ from the state A holds
 
 ### Pending Todos
 
@@ -240,6 +243,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T23:02:53.423Z
-Stopped at: Phase 5 UI-SPEC approved
-Resume file: .planning/phases/05-monday-briefing/05-UI-SPEC.md
+Last session: 2026-12-06T11:16:41.629Z
+Stopped at: Completed 05-01-PLAN.md
+Resume file: None
