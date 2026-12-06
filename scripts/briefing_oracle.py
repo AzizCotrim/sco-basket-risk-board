@@ -37,6 +37,16 @@ Rules (05-CONTEXT):
         above 35
   D-50  a supplier with shipments but none delivered makes the on time card and column unavailable
 
+Part 2 (plan 05-05): baskets, views and thisWeek.
+  D-14  every basket is counted on its own against all good stock (lot_oracle.packable_result)
+  D-17  late POs and units, and expiring units, of the components of a basket
+  D-18  suppliers of a basket: those of any supply shipment carrying a component, worst exact share first
+  D-21  store orders at risk: status OPEN, requested before today plus the order window, overdue included
+  D-22  default order: fewest packable today, then most store orders at risk, then basket id
+  D-24  four server sentences, in the order packable, supplier, expiring, issues; no recommended action
+  D-46  (b) default order falls back to the basket id when packable or orders is unavailable;
+        (c) the packable sentence names the zones to clear
+
 The data contract (key names and order) is fixed in .planning/phases/05-monday-briefing/05-01-PLAN.md,
 <interfaces>. Untrustworthy rows (an in-transit shipment without its times, a line or a purchase order,
 a shipment of an unknown supplier, a humidity issue that differs from state A) stop the oracle with a
@@ -238,8 +248,20 @@ def make_model(rows, soft):
                 entry["units"] = lot_oracle.number(entry["units"], "shipment %s line quantity" % uid)
                 if entry["units"] < 0:
                     stop("shipment %s: a line has a negative quantity" % uid)
+    orders = lot_oracle.unique(((uid, {"uid": uid, "customer": customer, "requested": requested,
+                                       "status": status})
+                                for uid, customer, requested, status in rows["ORDER"]), "sales order")
+    for uid, entry in orders.items():
+        if lot_oracle.sql_key(entry["status"]) != "OPEN":
+            continue
+        # an open order that cannot be placed in time or on a store is never counted as "not at risk"
+        parse_time(entry["requested"], "sales order %s requestedDeliveryDate" % uid)
+        if not entry["customer"].strip():
+            stop("sales order %s is open and has no customerId" % uid)
     return {"data": data, "suppliers": suppliers, "ships": ships, "lines": lines,
-            "issues": rows["ISSUE"], "soft": list(soft)}
+            "issues": rows["ISSUE"], "soft": list(soft), "orders": orders,
+            "order_lines": [(order, item) for order, item in rows["ORDERLINE"]],
+            "customers": lot_oracle.unique(((uid, name) for uid, name in rows["CUSTOMER"]), "customer")}
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -547,6 +569,336 @@ def bi_section(model, today, table):
 
 
 # ---------------------------------------------------------------------------------------------------
+# The basket board (D-14 to D-22, D-40, D-46 (b)): part 2 of the key
+
+DEFAULT_LINE = "Ordered by: fewest packable today, then most store orders at risk."
+DEFAULT_UNAVAILABLE_LINE = "Default order unavailable: sorted by basket code."
+
+
+def order_window_end(today, order_window):
+    """The first day outside the order window: today plus the window (Phase 3 D-19)."""
+    return (datetime.date.fromisoformat(today) + datetime.timedelta(days=order_window)).isoformat()
+
+
+def at_risk_orders(model, basket, end):
+    """The store orders at risk of a basket, each once, by order id (D-21): status OPEN in any case, a line
+    whose product is the basket, requested before the window end at 00:00:00 with no lower bound, so an
+    overdue order is included and PartialShip stays out."""
+    limit = end + " 00:00:00"
+    lined = {order for order, item in model["order_lines"] if item == basket}
+    found = []
+    for uid in sorted(lined):
+        entry = model["orders"].get(uid)
+        if entry is None or lot_oracle.sql_key(entry["status"]) != "OPEN" or not entry["requested"] < limit:
+            continue
+        found.append(entry)
+    return found
+
+
+def ok_block(**figures):
+    block = {"state": "ok", "fix": None}
+    block.update(figures)
+    return block
+
+
+def basket_ids(model):
+    return sorted({basket for basket, _, _ in model["data"]["bom"]})
+
+
+def basket_packables(model, today, window, holds, board):
+    """{basket: the Phase 4 packable body}. The same rule as the lot key, counted on all good stock for
+    each basket on its own (D-14); an error answer stops the oracle."""
+    bodies = {}
+    for basket in basket_ids(model):
+        status, body = lot_oracle.packable_result(basket, today, window, holds, board, model["data"])
+        if status != 200:
+            stop("basket %s: the packable answer is %s %s" % (basket, status, body.get("message")))
+        bodies[basket] = body
+    return bodies
+
+
+def basket_components(model, basket):
+    """The SQL-compared ids of the components of a basket."""
+    return {lot_oracle.sql_key(item) for parent, item, _ in model["data"]["bom"] if parent == basket}
+
+
+def not_ok(card):
+    """A block that is not ok holds only its state and its fix line (D-29)."""
+    return {"state": card["state"], "fix": card["fix"]}
+
+
+def basket_late(late, components, card):
+    """Late in-transit lines of the components of a basket; a line counts once, even when both late (D-41)."""
+    if card["state"] != "ok":
+        return not_ok(card)
+    mine = [x for x in late if lot_oracle.sql_key(x["item"]) in components]
+    overdue = {x["po"] for x in mine if x["overdue"]}
+    promised = {x["po"] for x in mine if x["promisedLate"]}
+    return ok_block(pos=len({x["po"] for x in mine}), units=sum(x["units"] for x in mine),
+                    overduePos=len(overdue), promisedLatePos=len(promised), bothPos=len(overdue & promised))
+
+
+def basket_expiring(model, components, today, window, card):
+    """Expiring units (not the expired ones) of the lots of the components of a basket (D-17)."""
+    if card["state"] != "ok":
+        return not_ok(card)
+    units = sum(x["quantity"] for x in model["data"]["lots"]
+                if x["quantity"] > 0 and lot_oracle.sql_key(x["item"]) in components
+                and lot_oracle.classify(x["expires"], today, window)[0] == "expiringSoon")
+    return ok_block(units=units)
+
+
+def supplier_shares(model, components, stats):
+    """{supplier: exact on-time share or None} for every supplier of any supply shipment, delivered or in
+    transit, with a line of one of the components (D-18). None: no delivered shipment."""
+    found = {}
+    for ship in model["ships"].values():
+        if any(lot_oracle.sql_key(e["item"]) in components for e in model["lines"].get(ship["uid"], ())):
+            entry = stats.get(ship["supplier"])
+            found[ship["supplier"]] = (Fraction(entry["delivered"] - entry["late"], entry["delivered"])
+                                       if entry and entry["delivered"] else None)
+    return found
+
+
+def basket_suppliers(model, components, stats):
+    """The suppliers of a basket, worst first by exact on-time share, then supplier id; a supplier with no
+    delivered shipment is last and has null figures (D-18, D-43)."""
+    shares = supplier_shares(model, components, stats)
+    rows = []
+    for sid in sorted(shares, key=lambda sid: (shares[sid] is None, shares[sid] or 0, sid)):
+        if shares[sid] is None:
+            rows.append({"supplier": sid, "name": model["suppliers"][sid], "onTimePct": None, "latePct": None,
+                         "status": None})
+            continue
+        entry = stats[sid]
+        figures = on_time_figures(entry)
+        rows.append({"supplier": sid, "name": model["suppliers"][sid], "onTimePct": figures["onTimePct"],
+                     "latePct": percent(entry["late"], entry["delivered"]), "status": figures["status"]})
+    return rows
+
+
+def suppliers_of_basket(model, components, stats):
+    if not model["ships"]:
+        return {"state": "noData", "fix": None}
+    if engine_fails(stats):
+        # D-50: the engine fails the whole answer, so no on-time figure of a basket is readable either
+        return {"state": "unavailable", "fix": FIX_KPI}
+    return ok_block(list=basket_suppliers(model, components, stats))
+
+
+def basket_detail(model, today, end, body, components, late, late_card_):
+    """The row detail of a basket (D-25, D-42). Components and held lots are the Phase 4 answer as it is."""
+    rows = [{"item": c["item"], "name": c["name"], "quantityPerBasket": c["quantityPerBasket"],
+             "goodStock": c["goodStock"], "heldStock": c["heldStock"], "maxBaskets": c["maxBaskets"],
+             "limiting": c["item"] in body["limitingComponents"], "usedLots": c["usedLots"]}
+            for c in body["components"]]
+    if late_card_["state"] != "ok":
+        late_pos = not_ok(late_card_)
+    else:
+        mine = [x for x in late_po_lines(model, today) if lot_oracle.sql_key(x["item"]) in components]
+        mine.sort(key=lambda x: (not x["overdue"], x["committed"], x["po"], x["item"]))
+        late_pos = ok_block(pos=len({x["po"] for x in mine}),
+                            rows=[{"po": x["po"], "supplier": x["supplier"],
+                                   "supplierName": model["suppliers"][x["supplier"]], "item": x["item"],
+                                   "units": x["units"], "requested": x["requested"], "committed": x["committed"],
+                                   "overdue": x["overdue"], "promisedLate": x["promisedLate"]} for x in mine])
+    stores = {}
+    for entry in at_risk_orders(model, body["basket"], end):
+        store = stores.setdefault(entry["customer"], {"store": entry["customer"],
+                                                      "name": model["customers"].get(entry["customer"]) or None,
+                                                      "orders": 0, "earliest": entry["requested"][:10]})
+        store["orders"] += 1
+        store["earliest"] = min(store["earliest"], entry["requested"][:10])
+    return {"components": ok_block(rows=rows), "heldLots": ok_block(rows=[dict(x) for x in body["heldLots"]]),
+            "latePos": late_pos,
+            "stores": ok_block(rows=sorted(stores.values(), key=lambda x: (x["earliest"], x["store"])))}
+
+
+def build_baskets(model, today, window, end, holds, board, cards):
+    """One entry per distinct BOM product, by basket id (contract part 2, baskets). cards are the part 1
+    cards: a basket block follows the state of the card it is built from."""
+    bodies = basket_packables(model, today, window, holds, board)
+    late = late_lines(model, today) if cards["late"]["state"] == "ok" else []
+    stats = on_time_stats(model)
+    entries = []
+    for basket in basket_ids(model):
+        body, components = bodies[basket], basket_components(model, basket)
+        zones = list(dict.fromkeys(x["zone"] for x in body["heldLots"]))
+        entries.append({
+            "basket": basket, "name": body["name"],
+            "packable": ok_block(packable=body["packable"], packableIncludingHeld=body["packableIncludingHeld"],
+                                 zones=zones, limiting=body["limitingComponents"], summary=body["summary"]),
+            "orders": ok_block(count=len(at_risk_orders(model, basket, end))),
+            "late": basket_late(late, components, cards["late"]),
+            "expiring": basket_expiring(model, components, today, window, cards["expiring"]),
+            "suppliers": suppliers_of_basket(model, components, stats),
+            "held": ok_block(units=sum(x["quantity"] for x in body["heldLots"]), zones=zones),
+            "detail": basket_detail(model, today, end, body, components, late, cards["late"]),
+        })
+    return entries
+
+
+def number_text(value):
+    """A count with thousands separators, the same on every host (no locale)."""
+    return "{:,}".format(value)
+
+
+def plural(count, word):
+    """'1 PO', '2 POs', '12,840 units'."""
+    return "%s %s%s" % (number_text(count), word, "" if count == 1 else "s")
+
+
+def day_text(day):
+    """yyyy-mm-dd as 'Mon D, YYYY'."""
+    value = datetime.date.fromisoformat(day)
+    return "%s %d, %d" % (MONTHS[value.month - 1], value.day, value.year)
+
+
+def default_view(baskets):
+    """D-22: fewest packable today, then most store orders at risk, then basket id; without a readable
+    packable or order count the order is the basket id and the line says so (D-46 (b))."""
+    if not baskets:
+        return {"state": "noData", "fix": None}
+    if any(b["packable"]["state"] != "ok" or b["orders"]["state"] != "ok" for b in baskets):
+        return ok_block(order=sorted(b["basket"] for b in baskets), line=DEFAULT_UNAVAILABLE_LINE)
+    ranked = sorted(baskets, key=lambda b: (b["packable"]["packable"], -b["orders"]["count"], b["basket"]))
+    return ok_block(order=[b["basket"] for b in ranked], line=DEFAULT_LINE)
+
+
+def on_time_view(model, baskets):
+    """D-18, D-43: the baskets by the exact on-time share of their worst supplier, lowest first; a basket
+    with no supplier percentage is last; basket id last."""
+    if not baskets:
+        return {"state": "noData", "fix": None}
+    broken = next((b["suppliers"] for b in baskets if b["suppliers"]["state"] != "ok"), None)
+    if broken is not None:
+        return not_ok(broken)
+    stats = on_time_stats(model)
+    worst = {}
+    for b in baskets:
+        shares = [x for x in supplier_shares(model, basket_components(model, b["basket"]), stats).values()
+                  if x is not None]
+        worst[b["basket"]] = min(shares) if shares else None
+    ranked = sorted(baskets, key=lambda b: (worst[b["basket"]] is None, worst[b["basket"]] or 0, b["basket"]))
+    return ok_block(order=[b["basket"] for b in ranked], line="Ordered by: lowest supplier on-time delivery.")
+
+
+def filtered_view(baskets, block, ties, tail):
+    """The baskets whose first figure of the block is above 0, largest first, then the tie figures (more
+    first), then basket id; the line counts the baskets shown out of all of them."""
+    if not baskets:
+        return {"state": "noData", "fix": None}
+    broken = next((b[block] for b in baskets if b[block]["state"] != "ok"), None)
+    if broken is not None:
+        return not_ok(broken)
+    figures = ties[0]
+    shown = sorted((b for b in baskets if b[block][figures] > 0),
+                   key=lambda b: tuple(-b[block][f] for f in ties) + (b["basket"],))
+    total = len(baskets)
+    return ok_block(order=[b["basket"] for b in shown],
+                    line="Showing %d of %d basket%s with %s" % (len(shown), total, "" if total == 1 else "s", tail))
+
+
+def late_view(baskets):
+    """D-17, D-41: baskets with late POs, by late units, then late POs, then basket id."""
+    return filtered_view(baskets, "late", ["units", "pos"], "late supplier POs, largest first.")
+
+
+def expiring_view(baskets):
+    """D-17: baskets with expiring components, by expiring units."""
+    return filtered_view(baskets, "expiring", ["units"], "expiring components, most units first.")
+
+
+def issues_view(baskets):
+    """D-19: the baskets with units held by humidity, most units first, then basket id."""
+    return filtered_view(baskets, "held", ["units"], "components held by humidity, most units first.")
+
+
+# ---------------------------------------------------------------------------------------------------
+# This week (D-24, D-43, D-46 (c)): four sentences, no recommended action
+
+BOARD_NOTE = lot_oracle.BOARD_WARNING
+
+
+def theme_open(theme, text):
+    return {"theme": theme, "state": "ok", "fix": None, "text": text}
+
+
+def theme_not_ok(theme, block):
+    return {"theme": theme, "state": block["state"], "fix": block["fix"]}
+
+
+def packable_sentence(baskets, views, board):
+    if not baskets:
+        return theme_not_ok("packable", {"state": "noData", "fix": None})
+    broken = next((b["packable"] for b in baskets if b["packable"]["state"] != "ok"), None)
+    if broken is not None:
+        return theme_not_ok("packable", broken)
+    by_id = {b["basket"]: b for b in baskets}
+    order = views["default"]["order"] if views["default"]["state"] == "ok" else sorted(by_id)
+    cannot = [by_id[basket] for basket in order if by_id[basket]["packable"]["packable"] == 0]
+    if cannot:
+        parts = []
+        for b in cannot:
+            name = b["name"] or b["basket"]
+            held = b["packable"]["packableIncludingHeld"]
+            if held > 0:
+                name += " (%s if lots held in %s are cleared)" % (number_text(held), "/".join(b["packable"]["zones"]))
+            parts.append(name)
+        text = "Cannot be packed today: %s." % ", ".join(parts)
+    else:
+        text = "All %s can be packed today." % plural(len(baskets), "basket")
+    if not board["complete"]:
+        text += " " + BOARD_NOTE
+    return theme_open("packable", text)
+
+
+def supplier_sentence(suppliers):
+    if suppliers["state"] != "ok":
+        return theme_not_ok("supplier", suppliers)
+    most = max((r["overduePos"] for r in suppliers["rows"]), default=0)
+    if most == 0:
+        return theme_open("supplier", "No supplier PO is overdue today.")
+    tied = sorted((r for r in suppliers["rows"] if r["overduePos"] == most), key=lambda r: r["supplier"])
+    return theme_open("supplier", "Most overdue POs: %s, %s overdue." % (
+        ", ".join(r["name"] or r["supplier"] for r in tied), number_text(most)))
+
+
+def expiring_sentence(expiring, window):
+    if expiring["state"] != "ok":
+        return theme_not_ok("expiring", expiring)
+    if not expiring["items"]:
+        return theme_open("expiring", "No units in stock expire within %s." % plural(window, "day"))
+    most = max(x["units"] for x in expiring["items"])
+    tied = sorted((x for x in expiring["items"] if x["units"] == most), key=lambda x: x["item"])
+    names = ", ".join(x["name"] or x["item"] for x in tied)
+    return theme_open("expiring", "Most expiring stock: %s, %s within %s, earliest %s."
+                      % (names, plural(most, "unit"), plural(window, "day"),
+                         day_text(min(x["earliest"] for x in tied))))
+
+
+def issues_sentence(issues, board):
+    if issues["state"] != "ok":
+        return theme_not_ok("issues", issues)
+    if issues["total"] == 0:
+        if board["complete"]:
+            return theme_open("issues", "No open issues.")
+        return theme_open("issues", "No open issues recorded " + BOARD_NOTE + ".")
+    zones = ["%s %s" % (r["label"], r["level"] or "level unknown") for r in issues["rows"] if r["type"] == "humidity"]
+    text = "Open issues: %s. Humidity: %s. Other: %s." % (number_text(issues["total"]), ", ".join(zones) or "none",
+                                                          number_text(issues["other"]))
+    if not board["complete"]:
+        text += " " + BOARD_NOTE
+    return theme_open("issues", text)
+
+
+def this_week(baskets, views, cards, suppliers, board, window):
+    """The four server sentences in the order packable, supplier, expiring, issues (D-24)."""
+    return [packable_sentence(baskets, views, board), supplier_sentence(suppliers),
+            expiring_sentence(cards["expiring"], window), issues_sentence(cards["issues"], board)]
+
+
+# ---------------------------------------------------------------------------------------------------
 # The key
 
 def today_text(today):
@@ -555,18 +907,26 @@ def today_text(today):
 
 
 def build_data(model, today, window, order_window, holds, board):
-    """The expected body of /data, part 1 (no thisWeek, views or baskets)."""
-    end = datetime.date.fromisoformat(today) + datetime.timedelta(days=order_window)
+    """The expected body of /data: part 1 (meta, board, cards, suppliers) and part 2 (thisWeek, views, baskets)."""
+    end = order_window_end(today, order_window)
+    cards = {"onTime": on_time_card(model), "late": late_card(model, today),
+             "expiring": expiring_card(model, today, window),
+             "issues": issues_card(model, today, window, holds, board)}
+    baskets = build_baskets(model, today, window, end, holds, board, cards)
+    views = {"default": default_view(baskets), "onTime": on_time_view(model, baskets), "late": late_view(baskets),
+             "expiring": expiring_view(baskets), "issues": issues_view(baskets)}
+    suppliers = suppliers_block(model, today)
+    board_block = {"state": "ok", "fix": None, "complete": board["complete"], "lastHour": board["lastHour"]}
     return {
         "contract": CONTRACT,
         "meta": {"state": "ok", "fix": None, "today": today, "todayText": today_text(today),
-                 "expiryWindowDays": window, "orderWindowDays": order_window,
-                 "orderWindowEnd": end.isoformat()},
-        "board": {"state": "ok", "fix": None, "complete": board["complete"], "lastHour": board["lastHour"]},
-        "cards": {"onTime": on_time_card(model), "late": late_card(model, today),
-                  "expiring": expiring_card(model, today, window),
-                  "issues": issues_card(model, today, window, holds, board)},
-        "suppliers": suppliers_block(model, today),
+                 "expiryWindowDays": window, "orderWindowDays": order_window, "orderWindowEnd": end},
+        "board": board_block,
+        "thisWeek": this_week(baskets, views, cards, suppliers, board, window),
+        "cards": cards,
+        "views": views,
+        "baskets": baskets,
+        "suppliers": suppliers,
     }
 
 
@@ -661,6 +1021,10 @@ def console(key):
               % (row["supplier"], row["name"], row["overduePos"], row["promisedLatePos"],
                  "%s%% %s" % (figures["onTimePct"], figures["status"]) if figures["state"] == "ok"
                  else figures["state"]))
+    for name, view in key["data"]["views"].items():
+        print("view %s: %s" % (name, " ".join(view["order"]) if view["state"] == "ok" else view["state"]))
+    for theme in key["data"]["thisWeek"]:
+        print("thisWeek %s: %s" % (theme["theme"], theme["text"] if theme["state"] == "ok" else theme["state"]))
     bi = key["bi"]
     print("bi: %d ranking rows, %d late PO lines, %d supplier basket rows"
           % (len(bi["supplierRanking"]), len(bi["latePoLines"]), len(bi["supplierBaskets"])))
