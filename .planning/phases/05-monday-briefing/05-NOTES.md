@@ -50,3 +50,34 @@ header was not caused by that: it is the same after the rename.
 
 Stopped as the plan says (Task 1 step 6): `%DB_SC`, `%All`, another authentication and a login form were not
 tried. The author decides (D-47).
+
+## 05-02 Task 1: option-1 diagnostic (D-47) - still NO Basic challenge, stopped again for the author
+
+Author answer to the first checkpoint: option-1 (one-time diagnostic at a higher privilege, then step back to the
+least privilege that gives the challenge; nothing else). 2026-12-06, same container, no restart.
+
+| Role resource (Security.Roles.Modify, MatchRoles unchanged `:BasketRiskBriefingRead,...`) | Anonymous `GET /basketrisk/data` |
+|---|---|
+| `%DB_SC:RW` | `HTTP/1.1 401 Unauthorized`, no `WWW-Authenticate` |
+| `%DB_SC` (stored by IRIS as `%DB_SC:`, i.e. full access) | `HTTP/1.1 401 Unauthorized`, no `WWW-Authenticate` |
+
+Log of the anonymous request with the role at `%DB_SC` (`^%ISCLOG=3`, category Login, on for that one request):
+
+```
+Error <PROTECT> 206 ^%CSP.REST.1 ^|^^/external/dur/mgr/sc/data/|BasketRisk.API.Briefing.1
+```
+
+Identical to the run with `%DB_SC:R`. Conclusion: the permission level is NOT the cause. The unconditional
+application role is not held by the request process at the point where `%CSP.REST.Login` loads the dispatch class
+(the request is still unauthenticated, process user UnknownUser). `Security.Users.Get("UnknownUser")` shows an empty
+`Roles` value, so nothing else gives it read access to the SC database either.
+
+Stepped back: the role was set to `%DB_SC:R` again (`Security.Roles.Modify`), `bash scripts/setup_briefing.sh` reports
+`SETUP-BRIEFING-OK role=1 webapp=1 page=5649` (role check passes, so the code state equals the committed state), and
+the signed-in check still answers 200. Final privilege level of the briefing role: `%DB_SC:R` (unchanged, no wider
+privilege is kept anywhere).
+
+Logging: `^%ISCLOG` held an unread value from the first diagnostic that was killed. It is set to `0` now and `^ISCLOG`
+is killed (`$data(^ISCLOG)=0`); logging stays off.
+
+Not tried, by the author's limit: `%All`, other authentication methods, a login form, `UnknownUser` grants.
