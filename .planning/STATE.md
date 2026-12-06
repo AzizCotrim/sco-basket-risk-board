@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Monday Briefing
 status: executing
-stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-12-06T11:53:52.877Z"
+stopped_at: Completed 05-04-PLAN.md
+last_updated: "2026-12-06T12:12:52.532Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 5 execution started
-state_head: 1b05d014efbb1a5fe3c2593391b8e12bc1f94fbb
+state_head: 13ca105410f62b9146ca112394a6c5a3744e03a7
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 70
-  completed_plans: 60
+  completed_plans: 61
   percent: 67
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 5 (Monday Briefing) — EXECUTING
-Plan: 4 of 13
+Plan: 5 of 13
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 5 execution started
 
@@ -119,6 +119,7 @@ Progress: [███████░░░] 67%
 | Phase 05 P01 | 6 min | 2 tasks | 3 files |
 | Phase 05 P02 | 70min | 2 tasks | 6 files |
 | Phase 05 P03 | 5min | 1 tasks | 1 files |
+| Phase 05 P04 | 30 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -222,6 +223,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-01: humidity level in the briefing key comes from issue severity (3 critical, 2 alert); the oracle stops if open humidity issues differ from the state A holds
 - [Phase 05]: 05-02: author accepted no browser Basic dialog for /basketrisk (anonymous 401, empty body, no WWW-Authenticate); Phase 6 adds the read-only user and README documents pre-authenticated URL or curl -u; plan B is a front class mapped into IRISLOCALDATA
 - [Phase 05]: 05-02: KPI BasketRiskSupplierLate created in-process via KpiApiImpl.CreateKpiDefinition; GetKpiValue envelope is {kpiName, expandDimension?, values[]} with rounded integer value
+- [Phase 05]: 05-04: engine dump of %request silenced with %response.IgnoreRESTOutput for the GetKpiValue call; supplier table needs today so a settings failure makes it unavailable (PRODUCTION) while cards.onTime stays
+- [Phase 05]: 05-04: a supplier absent from the engine answer reads noData; a failed KPI read makes every on-time and status cell unavailable (KPI) and keeps the PO columns
 
 ### Pending Todos
 
@@ -247,6 +250,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T11:53:52.434Z
-Stopped at: Completed 05-03-PLAN.md
+Last session: 2026-12-06T12:12:52.087Z
+Stopped at: Completed 05-04-PLAN.md
 Resume file: None

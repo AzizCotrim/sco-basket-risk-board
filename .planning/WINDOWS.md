@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 3
+open_count: 5
 waived_count: 0
 fixed_count: 0
-total_count: 3
-last_updated: 2026-12-03T11:58:41.593Z
+total_count: 5
+last_updated: 2026-12-06T12:12:02.962Z
 ---
 
 # Broken Windows Ledger
@@ -18,6 +18,8 @@ last_updated: 2026-12-03T11:58:41.593Z
 | 1 | 02 | unrun-verify | .planning/phases/02-humidity-pipeline/02-08-PLAN.md |  | 02-08 Task 3 Workbench human-check of the humidity issues (D-01) not run | open |  | 2026-12-02T00:46:31.890Z |  |
 | 2 | 03 | deviation | .planning/phases/03-zones-and-impact/03-02-SUMMARY.md |  | 03-02 RED evidence has no machine proof: tdd-red-evidence rejects IRIS %UnitTest output (INVALID_RED invalid_record); GREEN went ahead on manual assessment | open |  | 2026-12-03T10:22:10.642Z |  |
 | 3 | 03 | unrun-verify | .planning/phases/03-zones-and-impact/03-08-PLAN.md |  | 03-08 Task 3 Workbench human-check of the humidity issues and the BasketRisk data model not run | open |  | 2026-12-03T11:58:41.593Z |  |
+| 4 | 05 | stub | web/index.html | 188 | Card buttons Order baskets by supplier and Show affected baskets are disabled until 05-09 wires the card views | open |  | 2026-12-06T12:12:02.862Z |  |
+| 5 | 05 | stub | web/index.html | 199 | Basket Risk Board section holds only its heading and Loading until 05-08 builds the board | open |  | 2026-12-06T12:12:02.962Z |  |
 
 ````json
 [
@@ -57,6 +59,32 @@ last_updated: 2026-12-03T11:58:41.593Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-03T11:58:41.593Z",
+    "resolved_at": null,
+    "milestone": null
+  },
+  {
+    "id": 4,
+    "kind": "stub",
+    "phase": "05",
+    "file": "web/index.html",
+    "line": 188,
+    "description": "Card buttons Order baskets by supplier and Show affected baskets are disabled until 05-09 wires the card views",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-06T12:12:02.862Z",
+    "resolved_at": null,
+    "milestone": null
+  },
+  {
+    "id": 5,
+    "kind": "stub",
+    "phase": "05",
+    "file": "web/index.html",
+    "line": 199,
+    "description": "Basket Risk Board section holds only its heading and Loading until 05-08 builds the board",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-06T12:12:02.962Z",
     "resolved_at": null,
     "milestone": null
   }

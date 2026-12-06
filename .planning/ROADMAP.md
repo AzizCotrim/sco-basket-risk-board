@@ -240,7 +240,7 @@ Plans:
   4. The share of stock expiring (quantity within 21 days) and the count of open issues are shown
   5. Each KPI points to the baskets it affects, so Sam can see which baskets sit behind each number
   6. An interactive Power BI report connected to the SCO data goes from late suppliers → POs → baskets, so Sam can decide which supplier to chase
-**Plans**: 3/13 plans executed in 10 waves
+**Plans**: 4/13 plans executed in 10 waves
 
 Plans:
 **Wave 1**
@@ -249,7 +249,7 @@ Plans:
 - [x] 05-03-PLAN.md — Tracer: README Power BI connection steps and the Windows port probe, no checkpoint; the author installs Power BI Desktop and the IRIS ODBC driver and tests the connection in parallel (D-31, D-36), recorded at the D-37 point or by the 05-12 precondition
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 05-04-PLAN.md — Tracer: late POs and on-time cards plus Who to chase from Supply and the SCO KPI engine with every guard, equal to the key
+- [x] 05-04-PLAN.md — Tracer: late POs and on-time cards plus Who to chase from Supply and the SCO KPI engine with every guard, equal to the key
 - [ ] 05-05-PLAN.md — Answer key part 2: baskets, the five views and the This week sentences, committed alone before the board code
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -328,5 +328,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
 | 4. Lot API | 33/33 | Complete    | 2026-12-05 |
-| 5. Monday Briefing | 3/13 | In Progress | - |
+| 5. Monday Briefing | 4/13 | In Progress | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |
