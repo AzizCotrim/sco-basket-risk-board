@@ -4,9 +4,11 @@
 /// rewritten. No user is created and no existing role is changed (D-22).
 ///
 /// The role BasketRiskBriefingRead holds one resource, %DB_SC:R, and is applied to the web application
-/// unconditionally: it lets the anonymous request enter namespace SC far enough for the browser to be
-/// challenged with Basic authentication, and it never grants a write. The application allows password
-/// authentication only, so an anonymous request still cannot reach a route.
+/// unconditionally; it never grants a write. The application allows password authentication only, so an
+/// anonymous request cannot reach a route: it gets 401 with an empty body. It gets NO WWW-Authenticate
+/// header, so a browser shows no password dialog (author-accepted deviation of 05-02, see 05-NOTES.md:
+/// the unconditional role is not held before login, so the SC database cannot be read to load the
+/// dispatch class). Open the page signed in (pre-authenticated URL or curl -u).
 Class BasketRisk.Setup.Briefing Extends %RegisteredObject
 {
 
@@ -139,8 +141,149 @@ ClassMethod InstallPage(source As %String = "/tmp/basketrisk-web/index.html", Ou
     quit $$$OK
 }
 
-/// Role, web application and page file, each with one marker line: "@@BRIEFING-ROLE-OK",
-/// "@@BRIEFING-WEBAPP-OK <name>", "@@BRIEFING-PAGE-OK <bytes>" or the matching "-ERROR <text>" line.
+/// The KPI definition of the on-time card (D-05, D-06, D-07, D-08). The thresholds are the author's
+/// numbers and the base condition keeps the real clock out of the KPI: only delivered shipments are
+/// counted, and a delivered shipment depends on stored dates only.
+ClassMethod KpiDefinition() As %DynamicObject
+{
+    quit {
+        "name": (..#KPINAME),
+        "label": "Supplier Late Deliveries",
+        "description": "Share of delivered supply shipments more than 8 hours after the committed arrival",
+        "type": "DeepSee",
+        "baseObject": "SupplyShipment",
+        "status": "Active",
+        "watchingThreshold": 35,
+        "warningThreshold": 40,
+        "issueKpi": false,
+        "deepseeKpiSpec": {
+            "namespace": "SC",
+            "cube": "SupplyShipmentCube",
+            "kpiMeasure": "%COUNT",
+            "valueType": "percentage",
+            "kpiConditions": ["[actualVsCommittedDelivery].[H1].[status].&[Late]"],
+            "baseConditions": ["[actualTimeOfArrival].[H1].[value].&[Delivered]"],
+            "kpiDimensions": [{"name": "supplier", "label": "Supplier", "cubeDimension": "[supplier].[H1].[name]"}]
+        }
+    }
+}
+
+/// The path of the first field in which two KPI definitions differ, or "". The order is name, label,
+/// description, type, baseObject, status, watchingThreshold, warningThreshold, issueKpi, then the
+/// members of deepseeKpiSpec. Numbers compare numerically, booleans as 0 or 1, arrays by their JSON text.
+ClassMethod Differs(have As %DynamicObject, want As %DynamicObject) As %String
+{
+    set top=$listbuild("name","label","description","type","baseObject","status","watchingThreshold","warningThreshold","issueKpi")
+    for i=1:1:$listlength(top) {
+        set field=$list(top,i)
+        if '..SameValue(have.%Get(field),want.%Get(field)) return field
+    }
+    set haveSpec=have.%Get("deepseeKpiSpec"),wantSpec=want.%Get("deepseeKpiSpec")
+    if '$isobject(haveSpec) quit "deepseeKpiSpec"
+    set inner=$listbuild("namespace","cube","kpiMeasure","valueType","kpiConditions","baseConditions","kpiDimensions")
+    for i=1:1:$listlength(inner) {
+        set field=$list(inner,i)
+        if '..SameValue(haveSpec.%Get(field),wantSpec.%Get(field)) return "deepseeKpiSpec."_field
+    }
+    quit ""
+}
+
+/// 1 when two JSON values are the same: numbers numerically, other scalars as text, arrays and
+/// objects by their JSON text.
+ClassMethod SameValue(a, b) As %Boolean [ Private ]
+{
+    if $isobject(a)||$isobject(b) {
+        if '$isobject(a)||'$isobject(b) quit 0
+        quit a.%ToJSON()=b.%ToJSON()
+    }
+    if $isvalidnum(a),$isvalidnum(b) quit +a=+b
+    quit a=b
+}
+
+/// Reads the stored KPI definition by name into def (a %DynamicObject), or "" when it does not exist.
+/// The engine reads and writes %request and %response, so it gets its own.
+ClassMethod ReadKpi(name As %String = {..#KPINAME}, Output def As %DynamicObject) As %Status
+{
+    set def=""
+    new %request,%response
+    set %request=##class(%CSP.Request).%New(),%response=##class(%CSP.Response).%New()
+    set sc=$$$OK
+    try {
+        set stored=##class(SC.Core.API.KPI.KpiApiImpl).GetKpiDefinitionByName(name)
+        if $isobject(stored) {
+            set sc=stored.%JSONExportToString(.json)
+            if $$$ISOK(sc) set def={}.%FromJSON(json)
+        }
+    } catch ex {
+        set sc=ex.AsStatus()
+    }
+    quit sc
+}
+
+/// Creates the KPI definition when it does not exist. Idempotent. A stored definition that differs is
+/// an error naming the first differing field: it is never updated or deleted (T-05-09). After a create
+/// the stored definition is read back and must equal KpiDefinition().
+ClassMethod EnsureKpi(name As %String = {..#KPINAME}) As %Status
+{
+    set want=..KpiDefinition()
+    set sc=..ReadKpi(name,.have)
+    if $$$ISERR(sc) quit sc
+    if '$isobject(have) {
+        set sc=..CreateKpi(want)
+        if $$$ISERR(sc) quit sc
+        set sc=..ReadKpi(name,.have)
+        if $$$ISERR(sc) quit sc
+        if '$isobject(have) quit $$$ERROR($$$GeneralError,"KPI "_name_" is not stored after the create")
+    }
+    set differs=..Differs(have,want)
+    if differs'="" quit $$$ERROR($$$GeneralError,"KPI "_name_" exists with a different "_differs_": "_..Show(have,differs)_" instead of "_..Show(want,differs))
+    quit $$$OK
+}
+
+/// The one SCO call that creates a KPI definition. An object answer is an error text.
+ClassMethod CreateKpi(definition As %DynamicObject) As %Status [ Private ]
+{
+    new %request,%response
+    set %request=##class(%CSP.Request).%New(),%response=##class(%CSP.Response).%New()
+    set sc=$$$OK
+    try {
+        set result=##class(SC.Core.API.KPI.KpiApiImpl).CreateKpiDefinition(definition)
+        set code=+%response.Status
+        if code>=400 {
+            set text=$select($isobject(result):result.%ToJSON(),1:$get(result))
+            set sc=$$$ERROR($$$GeneralError,"CreateKpiDefinition answered "_code_": "_text)
+        }
+    } catch ex {
+        set sc=ex.AsStatus()
+    }
+    quit sc
+}
+
+/// The value of one path of a definition, as text, for an error message.
+ClassMethod Show(def As %DynamicObject, path As %String) As %String [ Private ]
+{
+    set value=def
+    for i=1:1:$length(path,".") {
+        if '$isobject(value) quit
+        set value=value.%Get($piece(path,".",i))
+    }
+    quit $select($isobject(value):value.%ToJSON(),1:value)
+}
+
+/// Builds the SupplyShipment cube synchronously. The minute synch task may hold the cube: a failed
+/// build is an error and is not retried. Prints nothing; the fact count is returned in facts.
+ClassMethod BuildCube(Output facts As %Integer) As %Status
+{
+    set facts=0
+    set sc=##class(%DeepSee.Utils).%BuildCube("SupplyShipmentCube",0,0)
+    if $$$ISERR(sc) quit sc
+    set facts=##class(%DeepSee.Utils).%GetCubeFactCount("SupplyShipmentCube")
+    quit $$$OK
+}
+
+/// Role, web application, page file, KPI definition and cube build, each with one marker line:
+/// "@@BRIEFING-ROLE-OK", "@@BRIEFING-WEBAPP-OK <name>", "@@BRIEFING-PAGE-OK <bytes>",
+/// "@@BRIEFING-KPI-OK <name>", "@@BRIEFING-CUBE-OK facts=<n>" or the matching "-ERROR <text>" line.
 /// Stops at the first error.
 ClassMethod Install() As %Status
 {
@@ -153,6 +296,12 @@ ClassMethod Install() As %Status
     set sc=..InstallPage(,.bytes)
     if $$$ISERR(sc) quit ..Fail("PAGE",sc)
     do ##class(BasketRisk.Setup.Production).Out("@@BRIEFING-PAGE-OK "_bytes)
+    set sc=..EnsureKpi()
+    if $$$ISERR(sc) quit ..Fail("KPI",sc)
+    do ##class(BasketRisk.Setup.Production).Out("@@BRIEFING-KPI-OK "_..#KPINAME)
+    set sc=..BuildCube(.facts)
+    if $$$ISERR(sc) quit ..Fail("CUBE",sc)
+    do ##class(BasketRisk.Setup.Production).Out("@@BRIEFING-CUBE-OK facts="_facts)
     quit $$$OK
 }
 

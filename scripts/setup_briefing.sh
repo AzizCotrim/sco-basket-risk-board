@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Set up the Monday briefing in SCO: the minimal role, the web application and the page file (D-47, D-28).
+# Set up the Monday briefing in SCO: the minimal role, the web application, the page file, the KPI
+# definition and the cube build (D-47, D-28, D-05, D-07, D-08).
 #
 # Usage:
 #   bash scripts/compile.sh          # first: this script never compiles
@@ -8,11 +9,13 @@
 # Steps: copy web/ to /tmp/basketrisk-web/ in the container, then run
 # BasketRisk.Setup.Briefing.Install(): create the role BasketRiskBriefingRead (%DB_SC:R only) and the web
 # application /basketrisk when absent (an existing one that differs is reported by its first differing
-# field and never rewritten), and copy the page file into the durable data directory. Safe to rerun.
+# field and never rewritten), copy the page file into the durable data directory, create the SCO KPI
+# definition BasketRiskSupplierLate when absent (in-process through KpiApiImpl.CreateKpiDefinition, which
+# works; the REST fallback of the plan was not needed) and build the SupplyShipmentCube. Safe to rerun.
 # A host lock serializes the work on the one container.
 #
-# Output: the IRIS lines, then "SETUP-BRIEFING-OK role=1 webapp=1 page=<bytes>" (exit 0) or
-# "SETUP-BRIEFING-FAIL <reason>" (exit 1; 2 when the lock cannot be taken).
+# Output: the IRIS lines, then "SETUP-BRIEFING-OK role=1 webapp=1 page=<bytes> kpi=1 cube=<facts>"
+# (exit 0) or "SETUP-BRIEFING-FAIL <reason>" (exit 1; 2 when the lock cannot be taken).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -39,9 +42,12 @@ printf '%s\n' "$out"
 role=$(sed -n '/^@@BRIEFING-ROLE-OK$/p' <<<"$out")
 webapp=$(sed -n '/^@@BRIEFING-WEBAPP-OK /p' <<<"$out")
 page=$(sed -n 's/^@@BRIEFING-PAGE-OK \([0-9][0-9]*\)$/\1/p' <<<"$out")
+kpi=$(sed -n '/^@@BRIEFING-KPI-OK /p' <<<"$out")
+cube=$(sed -n 's/^@@BRIEFING-CUBE-OK facts=\([0-9][0-9]*\)$/\1/p' <<<"$out")
 
-if [ "$rc" -eq 0 ] && [ -n "$role" ] && [ -n "$webapp" ] && [ -n "$page" ]; then
-  echo "SETUP-BRIEFING-OK role=1 webapp=1 page=$page"
+if [ "$rc" -eq 0 ] && [ -n "$role" ] && [ -n "$webapp" ] && [ -n "$page" ] \
+   && [ -n "$kpi" ] && [ -n "$cube" ] && [ "$cube" -gt 0 ]; then
+  echo "SETUP-BRIEFING-OK role=1 webapp=1 page=$page kpi=1 cube=$cube"
   exit 0
 fi
 
