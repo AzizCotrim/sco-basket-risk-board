@@ -1,0 +1,2007 @@
+{
+  "contract": 1,
+  "generatedBy": "scripts/briefing_oracle.py",
+  "inputs": {
+    "dump_sha256": "ebe34f965d74f0a1e0e09840eea3355f3359c110f08869f97d727ce146c80654",
+    "lot_oracle_sha256": "022edf55c57406daf2b0ace1747356073799aabfda24842d63bdf3253315687a",
+    "humidity_key_sha256": "2913fbf2b9f884bd012e539652c7317cdb7835c168b55995002643f820acfc0e",
+    "zone_key_sha256": "348b47e0188b4d1f02e903067f053b1b84f2e532f9c61c50ce22fdea4e37b279",
+    "exposure_sha256": "9016736700d1c40d71d375f822f8a811adebd16b3cbe9b4a9338763731cbbc67"
+  },
+  "state": {
+    "today": "2026-12-11",
+    "expiryWindowDays": 21,
+    "orderWindowDays": 7,
+    "uidPrefix": "BasketRisk-humidity-",
+    "board": {
+      "complete": true,
+      "lastHour": "2026-11-26T17:00"
+    },
+    "holds": {
+      "DOCK": "critical",
+      "RECEIVING": "critical",
+      "STORAGE": "alert"
+    },
+    "kpi": {
+      "name": "BasketRiskSupplierLate",
+      "watching": 35,
+      "warning": 40
+    }
+  },
+  "data": {
+    "contract": 1,
+    "meta": {
+      "state": "ok",
+      "fix": null,
+      "today": "2026-12-11",
+      "todayText": "Fri, Dec 11, 2026",
+      "expiryWindowDays": 21,
+      "orderWindowDays": 7,
+      "orderWindowEnd": "2026-12-18"
+    },
+    "board": {
+      "state": "ok",
+      "fix": null,
+      "complete": true,
+      "lastHour": "2026-11-26T17:00"
+    },
+    "cards": {
+      "onTime": {
+        "state": "ok",
+        "fix": null,
+        "delivered": 1667,
+        "onTime": 994,
+        "late": 673,
+        "onTimePct": "59.6",
+        "latePct": "40.4",
+        "watching": 35,
+        "warning": 40,
+        "worst": [
+          {
+            "supplier": "SUP-0001",
+            "name": "North Pole Confections",
+            "onTimePct": "55.6",
+            "latePct": "44.4",
+            "status": "warning"
+          }
+        ]
+      },
+      "late": {
+        "state": "ok",
+        "fix": null,
+        "overduePos": 22,
+        "overdueUnits": 12840,
+        "promisedLatePos": 48,
+        "promisedLateUnits": 20562,
+        "bothPos": 9
+      },
+      "expiring": {
+        "state": "ok",
+        "fix": null,
+        "stockUnits": 122783,
+        "expiringUnits": 61189,
+        "expiringPct": "49.8",
+        "expiringLots": 51,
+        "expiredUnits": 5091,
+        "expiredPct": "4.1",
+        "expiredLots": 8,
+        "items": [
+          {
+            "item": "PART003",
+            "name": "Butter Sugar Cookies (12 ct)",
+            "units": 18894,
+            "earliest": "2026-12-14"
+          },
+          {
+            "item": "PART014",
+            "name": "Cranberry Granola Bars (6 ct)",
+            "units": 10742,
+            "earliest": "2026-12-12"
+          },
+          {
+            "item": "PART002",
+            "name": "Peppermint Bark (8 oz)",
+            "units": 3889,
+            "earliest": "2026-12-15"
+          },
+          {
+            "item": "PART012",
+            "name": "Mixed Holiday Nuts (16 oz)",
+            "units": 3850,
+            "earliest": "2026-12-17"
+          },
+          {
+            "item": "PART015",
+            "name": "Chocolate Covered Pretzels (8 oz)",
+            "units": 3810,
+            "earliest": "2026-12-27"
+          },
+          {
+            "item": "PART009",
+            "name": "Hot Cocoa Mix (6 pk)",
+            "units": 3760,
+            "earliest": "2026-12-14"
+          },
+          {
+            "item": "PART007",
+            "name": "Milk Chocolate Truffles (12 ct)",
+            "units": 2880,
+            "earliest": "2026-12-21"
+          },
+          {
+            "item": "PART006",
+            "name": "Shortbread Tin",
+            "units": 2849,
+            "earliest": "2026-12-19"
+          },
+          {
+            "item": "PART010",
+            "name": "Roasted Cinnamon Almonds (8 oz)",
+            "units": 2700,
+            "earliest": "2026-12-12"
+          },
+          {
+            "item": "PART013",
+            "name": "Caramel Popcorn Tin",
+            "units": 2420,
+            "earliest": "2026-12-15"
+          },
+          {
+            "item": "PART016",
+            "name": "Gift Basket & Wrap Set",
+            "units": 2290,
+            "earliest": "2026-12-15"
+          },
+          {
+            "item": "PART011",
+            "name": "Honey Roasted Cashews (8 oz)",
+            "units": 1659,
+            "earliest": "2026-12-14"
+          },
+          {
+            "item": "PART005",
+            "name": "Gingerbread House Kit",
+            "units": 1116,
+            "earliest": "2026-12-20"
+          },
+          {
+            "item": "PART008",
+            "name": "Dark Chocolate Santas",
+            "units": 240,
+            "earliest": "2026-12-20"
+          },
+          {
+            "item": "PART004",
+            "name": "Gingerbread Cookies (10 ct)",
+            "units": 90,
+            "earliest": "2026-12-15"
+          }
+        ]
+      },
+      "issues": {
+        "state": "ok",
+        "fix": null,
+        "total": 3,
+        "humidity": 3,
+        "other": 0,
+        "noBaskets": [
+          "RECEIVING"
+        ],
+        "rows": [
+          {
+            "uid": "BasketRisk-humidity-DOCK",
+            "type": "humidity",
+            "label": "DOCK",
+            "status": "open",
+            "level": "critical",
+            "baskets": [
+              {
+                "basket": "PROD001",
+                "name": "Classic Holiday Cookie Basket",
+                "units": 11263
+              },
+              {
+                "basket": "PROD007",
+                "name": "Winter Wonderland Grand Basket",
+                "units": 9700
+              },
+              {
+                "basket": "PROD008",
+                "name": "Office Party Sharing Tray",
+                "units": 9633
+              },
+              {
+                "basket": "PROD004",
+                "name": "Gingerbread House Kit Basket",
+                "units": 533
+              },
+              {
+                "basket": "PROD002",
+                "name": "Peppermint Lovers Basket",
+                "units": 30
+              }
+            ]
+          },
+          {
+            "uid": "BasketRisk-humidity-RECEIVING",
+            "type": "humidity",
+            "label": "RECEIVING",
+            "status": "open",
+            "level": "critical",
+            "baskets": []
+          },
+          {
+            "uid": "BasketRisk-humidity-STORAGE",
+            "type": "humidity",
+            "label": "STORAGE",
+            "status": "open",
+            "level": "alert",
+            "baskets": [
+              {
+                "basket": "PROD001",
+                "name": "Classic Holiday Cookie Basket",
+                "units": 1110
+              },
+              {
+                "basket": "PROD004",
+                "name": "Gingerbread House Kit Basket",
+                "units": 320
+              },
+              {
+                "basket": "PROD007",
+                "name": "Winter Wonderland Grand Basket",
+                "units": 250
+              },
+              {
+                "basket": "PROD008",
+                "name": "Office Party Sharing Tray",
+                "units": 70
+              },
+              {
+                "basket": "PROD002",
+                "name": "Peppermint Lovers Basket",
+                "units": 40
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "suppliers": {
+      "state": "ok",
+      "fix": null,
+      "rows": [
+        {
+          "supplier": "SUP-0003",
+          "name": "Cocoa Ridge Chocolatiers",
+          "overduePos": 8,
+          "promisedLatePos": 10,
+          "onTime": {
+            "state": "ok",
+            "fix": null,
+            "delivered": 276,
+            "onTime": 185,
+            "onTimePct": "67.0",
+            "latePct": "33.0",
+            "status": "below"
+          }
+        },
+        {
+          "supplier": "SUP-0004",
+          "name": "Harvest Hollow Nut Co.",
+          "overduePos": 4,
+          "promisedLatePos": 9,
+          "onTime": {
+            "state": "ok",
+            "fix": null,
+            "delivered": 259,
+            "onTime": 160,
+            "onTimePct": "61.8",
+            "latePct": "38.2",
+            "status": "watching"
+          }
+        },
+        {
+          "supplier": "SUP-0002",
+          "name": "Golden Oven Bakery",
+          "overduePos": 3,
+          "promisedLatePos": 10,
+          "onTime": {
+            "state": "ok",
+            "fix": null,
+            "delivered": 292,
+            "onTime": 165,
+            "onTimePct": "56.5",
+            "latePct": "43.5",
+            "status": "warning"
+          }
+        },
+        {
+          "supplier": "SUP-0005",
+          "name": "Prairie Crunch Snacks",
+          "overduePos": 3,
+          "promisedLatePos": 6,
+          "onTime": {
+            "state": "ok",
+            "fix": null,
+            "delivered": 267,
+            "onTime": 153,
+            "onTimePct": "57.3",
+            "latePct": "42.7",
+            "status": "warning"
+          }
+        },
+        {
+          "supplier": "SUP-0001",
+          "name": "North Pole Confections",
+          "overduePos": 3,
+          "promisedLatePos": 5,
+          "onTime": {
+            "state": "ok",
+            "fix": null,
+            "delivered": 304,
+            "onTime": 169,
+            "onTimePct": "55.6",
+            "latePct": "44.4",
+            "status": "warning"
+          }
+        },
+        {
+          "supplier": "SUP-0006",
+          "name": "Ribbon & Box Packaging",
+          "overduePos": 1,
+          "promisedLatePos": 8,
+          "onTime": {
+            "state": "ok",
+            "fix": null,
+            "delivered": 269,
+            "onTime": 162,
+            "onTimePct": "60.2",
+            "latePct": "39.8",
+            "status": "watching"
+          }
+        }
+      ]
+    }
+  },
+  "bi": {
+    "context": {
+      "businessToday": "2026-12-11",
+      "watching": 35,
+      "warning": 40
+    },
+    "supplierRanking": [
+      {
+        "supplier": "SUP-0003",
+        "name": "Cocoa Ridge Chocolatiers",
+        "overduePos": 8,
+        "promisedLatePos": 10,
+        "delivered": 276,
+        "lateDelivered": 91,
+        "onTimePct": "67.0",
+        "status": "below",
+        "chaseRank": 1
+      },
+      {
+        "supplier": "SUP-0004",
+        "name": "Harvest Hollow Nut Co.",
+        "overduePos": 4,
+        "promisedLatePos": 9,
+        "delivered": 259,
+        "lateDelivered": 99,
+        "onTimePct": "61.8",
+        "status": "watching",
+        "chaseRank": 2
+      },
+      {
+        "supplier": "SUP-0002",
+        "name": "Golden Oven Bakery",
+        "overduePos": 3,
+        "promisedLatePos": 10,
+        "delivered": 292,
+        "lateDelivered": 127,
+        "onTimePct": "56.5",
+        "status": "warning",
+        "chaseRank": 3
+      },
+      {
+        "supplier": "SUP-0005",
+        "name": "Prairie Crunch Snacks",
+        "overduePos": 3,
+        "promisedLatePos": 6,
+        "delivered": 267,
+        "lateDelivered": 114,
+        "onTimePct": "57.3",
+        "status": "warning",
+        "chaseRank": 4
+      },
+      {
+        "supplier": "SUP-0001",
+        "name": "North Pole Confections",
+        "overduePos": 3,
+        "promisedLatePos": 5,
+        "delivered": 304,
+        "lateDelivered": 135,
+        "onTimePct": "55.6",
+        "status": "warning",
+        "chaseRank": 5
+      },
+      {
+        "supplier": "SUP-0006",
+        "name": "Ribbon & Box Packaging",
+        "overduePos": 1,
+        "promisedLatePos": 8,
+        "delivered": 269,
+        "lateDelivered": 107,
+        "onTimePct": "60.2",
+        "status": "watching",
+        "chaseRank": 6
+      }
+    ],
+    "latePoLines": [
+      {
+        "po": "01d01324-248a-431e-8675-f81c3da17c75",
+        "supplier": "SUP-0002",
+        "item": "PART002",
+        "itemName": "Peppermint Bark (8 oz)",
+        "units": 120,
+        "requested": "2026-12-07",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "0a9f72b0-ac6e-4d69-b20a-fe353abcbeea",
+        "supplier": "SUP-0006",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 500,
+        "requested": "2026-12-15",
+        "committed": "2026-12-17",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "0ba8e611-4ec7-4e35-a8b9-4e1d31057054",
+        "supplier": "SUP-0003",
+        "item": "PART002",
+        "itemName": "Peppermint Bark (8 oz)",
+        "units": 330,
+        "requested": "2026-12-09",
+        "committed": "2026-12-11",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "0ba8e611-4ec7-4e35-a8b9-4e1d31057054",
+        "supplier": "SUP-0003",
+        "item": "PART011",
+        "itemName": "Honey Roasted Cashews (8 oz)",
+        "units": 190,
+        "requested": "2026-12-09",
+        "committed": "2026-12-11",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "0ba8e611-4ec7-4e35-a8b9-4e1d31057054",
+        "supplier": "SUP-0003",
+        "item": "PART015",
+        "itemName": "Chocolate Covered Pretzels (8 oz)",
+        "units": 420,
+        "requested": "2026-12-09",
+        "committed": "2026-12-11",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "179fa775-a8c4-45c1-8e75-20094692d170",
+        "supplier": "SUP-0001",
+        "item": "PART005",
+        "itemName": "Gingerbread House Kit",
+        "units": 330,
+        "requested": "2026-12-08",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "179fa775-a8c4-45c1-8e75-20094692d170",
+        "supplier": "SUP-0001",
+        "item": "PART007",
+        "itemName": "Milk Chocolate Truffles (12 ct)",
+        "units": 380,
+        "requested": "2026-12-08",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "179fa775-a8c4-45c1-8e75-20094692d170",
+        "supplier": "SUP-0001",
+        "item": "PART009",
+        "itemName": "Hot Cocoa Mix (6 pk)",
+        "units": 390,
+        "requested": "2026-12-08",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "1e204901-46dc-4c58-b77e-dc3c67f97b22",
+        "supplier": "SUP-0004",
+        "item": "PART011",
+        "itemName": "Honey Roasted Cashews (8 oz)",
+        "units": 150,
+        "requested": "2026-12-06",
+        "committed": "2026-12-08",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "1e204901-46dc-4c58-b77e-dc3c67f97b22",
+        "supplier": "SUP-0004",
+        "item": "PART015",
+        "itemName": "Chocolate Covered Pretzels (8 oz)",
+        "units": 180,
+        "requested": "2026-12-06",
+        "committed": "2026-12-08",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "1eac0a82-8d3c-4edd-8b16-587b499c7a0b",
+        "supplier": "SUP-0002",
+        "item": "PART007",
+        "itemName": "Milk Chocolate Truffles (12 ct)",
+        "units": 210,
+        "requested": "2026-12-11",
+        "committed": "2026-12-12",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "20b86e70-4344-4735-a199-020b8d6f5f25",
+        "supplier": "SUP-0006",
+        "item": "PART001",
+        "itemName": "Candy Canes (12 ct)",
+        "units": 150,
+        "requested": "2026-12-18",
+        "committed": "2026-12-21",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "20b86e70-4344-4735-a199-020b8d6f5f25",
+        "supplier": "SUP-0006",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 250,
+        "requested": "2026-12-18",
+        "committed": "2026-12-21",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "23582839-4f82-4124-adc2-23f191fbe3bf",
+        "supplier": "SUP-0005",
+        "item": "PART006",
+        "itemName": "Shortbread Tin",
+        "units": 80,
+        "requested": "2026-12-10",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "23582839-4f82-4124-adc2-23f191fbe3bf",
+        "supplier": "SUP-0005",
+        "item": "PART013",
+        "itemName": "Caramel Popcorn Tin",
+        "units": 230,
+        "requested": "2026-12-10",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "26af9348-0229-4133-8a28-2d6a52265582",
+        "supplier": "SUP-0005",
+        "item": "PART016",
+        "itemName": "Gift Basket & Wrap Set",
+        "units": 410,
+        "requested": "2026-12-02",
+        "committed": "2026-12-05",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "28a975c8-c273-4a03-ad4e-7966b1e0c52e",
+        "supplier": "SUP-0003",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 380,
+        "requested": "2026-12-08",
+        "committed": "2026-12-08",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "28a975c8-c273-4a03-ad4e-7966b1e0c52e",
+        "supplier": "SUP-0003",
+        "item": "PART007",
+        "itemName": "Milk Chocolate Truffles (12 ct)",
+        "units": 150,
+        "requested": "2026-12-08",
+        "committed": "2026-12-08",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "28c8931a-3052-4f5c-b021-3c11d7fd3dfa",
+        "supplier": "SUP-0001",
+        "item": "PART008",
+        "itemName": "Dark Chocolate Santas",
+        "units": 50,
+        "requested": "2026-12-15",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "2f68421d-1b40-48d9-ad24-8b4606521a6e",
+        "supplier": "SUP-0003",
+        "item": "PART001",
+        "itemName": "Candy Canes (12 ct)",
+        "units": 440,
+        "requested": "2026-12-10",
+        "committed": "2026-12-09",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "2f68421d-1b40-48d9-ad24-8b4606521a6e",
+        "supplier": "SUP-0003",
+        "item": "PART002",
+        "itemName": "Peppermint Bark (8 oz)",
+        "units": 370,
+        "requested": "2026-12-10",
+        "committed": "2026-12-09",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "2f68421d-1b40-48d9-ad24-8b4606521a6e",
+        "supplier": "SUP-0003",
+        "item": "PART015",
+        "itemName": "Chocolate Covered Pretzels (8 oz)",
+        "units": 60,
+        "requested": "2026-12-10",
+        "committed": "2026-12-09",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "338e6dbc-8922-4689-b3e8-c7286e09f6e1",
+        "supplier": "SUP-0005",
+        "item": "PART016",
+        "itemName": "Gift Basket & Wrap Set",
+        "units": 23,
+        "requested": "2026-12-16",
+        "committed": "2026-12-18",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "339293e5-3078-485a-91b4-13438c7d611d",
+        "supplier": "SUP-0004",
+        "item": "PART005",
+        "itemName": "Gingerbread House Kit",
+        "units": 220,
+        "requested": "2026-12-17",
+        "committed": "2026-12-20",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "34369205-9e30-48f9-b09c-16cee8b82bdf",
+        "supplier": "SUP-0003",
+        "item": "PART014",
+        "itemName": "Cranberry Granola Bars (6 ct)",
+        "units": 280,
+        "requested": "2026-12-02",
+        "committed": "2026-12-03",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "41c236b0-1564-4940-8c54-e8751d2aeaf8",
+        "supplier": "SUP-0003",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 240,
+        "requested": "2026-12-11",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "47825db3-2940-4323-a45e-26976c730b94",
+        "supplier": "SUP-0006",
+        "item": "PART002",
+        "itemName": "Peppermint Bark (8 oz)",
+        "units": 430,
+        "requested": "2026-12-03",
+        "committed": "2026-12-04",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "47825db3-2940-4323-a45e-26976c730b94",
+        "supplier": "SUP-0006",
+        "item": "PART010",
+        "itemName": "Roasted Cinnamon Almonds (8 oz)",
+        "units": 450,
+        "requested": "2026-12-03",
+        "committed": "2026-12-04",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "47825db3-2940-4323-a45e-26976c730b94",
+        "supplier": "SUP-0006",
+        "item": "PART011",
+        "itemName": "Honey Roasted Cashews (8 oz)",
+        "units": 170,
+        "requested": "2026-12-03",
+        "committed": "2026-12-04",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "4fae028c-93f3-4528-b233-99d91d4b3bc2",
+        "supplier": "SUP-0004",
+        "item": "PART005",
+        "itemName": "Gingerbread House Kit",
+        "units": 160,
+        "requested": "2026-12-10",
+        "committed": "2026-12-11",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "51b79b48-3051-4dc6-8da6-e6d35078446b",
+        "supplier": "SUP-0003",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 200,
+        "requested": "2026-12-16",
+        "committed": "2026-12-18",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "549b1239-0df3-41d5-8243-aee22f081852",
+        "supplier": "SUP-0002",
+        "item": "PART006",
+        "itemName": "Shortbread Tin",
+        "units": 130,
+        "requested": "2026-12-17",
+        "committed": "2026-12-19",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "558b9f32-4e6e-4752-a08f-b58757439b20",
+        "supplier": "SUP-0004",
+        "item": "PART002",
+        "itemName": "Peppermint Bark (8 oz)",
+        "units": 170,
+        "requested": "2026-12-07",
+        "committed": "2026-12-06",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "558b9f32-4e6e-4752-a08f-b58757439b20",
+        "supplier": "SUP-0004",
+        "item": "PART007",
+        "itemName": "Milk Chocolate Truffles (12 ct)",
+        "units": 220,
+        "requested": "2026-12-07",
+        "committed": "2026-12-06",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "558b9f32-4e6e-4752-a08f-b58757439b20",
+        "supplier": "SUP-0004",
+        "item": "PART008",
+        "itemName": "Dark Chocolate Santas",
+        "units": 110,
+        "requested": "2026-12-07",
+        "committed": "2026-12-06",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "5a92ab97-e005-4a11-bd48-b1ad692fe535",
+        "supplier": "SUP-0006",
+        "item": "PART013",
+        "itemName": "Caramel Popcorn Tin",
+        "units": 170,
+        "requested": "2026-12-18",
+        "committed": "2026-12-20",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "5a92ab97-e005-4a11-bd48-b1ad692fe535",
+        "supplier": "SUP-0006",
+        "item": "PART014",
+        "itemName": "Cranberry Granola Bars (6 ct)",
+        "units": 490,
+        "requested": "2026-12-18",
+        "committed": "2026-12-20",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "5bd30eb4-c030-42eb-abab-81211525c531",
+        "supplier": "SUP-0006",
+        "item": "PART010",
+        "itemName": "Roasted Cinnamon Almonds (8 oz)",
+        "units": 200,
+        "requested": "2026-12-12",
+        "committed": "2026-12-13",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "5bd30eb4-c030-42eb-abab-81211525c531",
+        "supplier": "SUP-0006",
+        "item": "PART012",
+        "itemName": "Mixed Holiday Nuts (16 oz)",
+        "units": 200,
+        "requested": "2026-12-12",
+        "committed": "2026-12-13",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "5ee65ed4-9385-420b-9ee1-0738dd4058e4",
+        "supplier": "SUP-0003",
+        "item": "PART014",
+        "itemName": "Cranberry Granola Bars (6 ct)",
+        "units": 500,
+        "requested": "2026-12-08",
+        "committed": "2026-12-08",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "68fddb00-c0e5-4780-a22f-ffbf5e3be2cc",
+        "supplier": "SUP-0001",
+        "item": "PART009",
+        "itemName": "Hot Cocoa Mix (6 pk)",
+        "units": 260,
+        "requested": "2026-12-05",
+        "committed": "2026-12-04",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "68fddb00-c0e5-4780-a22f-ffbf5e3be2cc",
+        "supplier": "SUP-0001",
+        "item": "PART012",
+        "itemName": "Mixed Holiday Nuts (16 oz)",
+        "units": 390,
+        "requested": "2026-12-05",
+        "committed": "2026-12-04",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "68fddb00-c0e5-4780-a22f-ffbf5e3be2cc",
+        "supplier": "SUP-0001",
+        "item": "PART015",
+        "itemName": "Chocolate Covered Pretzels (8 oz)",
+        "units": 220,
+        "requested": "2026-12-05",
+        "committed": "2026-12-04",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "6cf1a069-9339-4400-9673-99529d69627d",
+        "supplier": "SUP-0002",
+        "item": "PART009",
+        "itemName": "Hot Cocoa Mix (6 pk)",
+        "units": 120,
+        "requested": "2026-12-12",
+        "committed": "2026-12-13",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "6cf1a069-9339-4400-9673-99529d69627d",
+        "supplier": "SUP-0002",
+        "item": "PART015",
+        "itemName": "Chocolate Covered Pretzels (8 oz)",
+        "units": 370,
+        "requested": "2026-12-12",
+        "committed": "2026-12-13",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "714e5d52-0ad5-4ca6-be9f-6d1ce72cbfa2",
+        "supplier": "SUP-0005",
+        "item": "PART005",
+        "itemName": "Gingerbread House Kit",
+        "units": 210,
+        "requested": "2026-12-12",
+        "committed": "2026-12-15",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "714e5d52-0ad5-4ca6-be9f-6d1ce72cbfa2",
+        "supplier": "SUP-0005",
+        "item": "PART009",
+        "itemName": "Hot Cocoa Mix (6 pk)",
+        "units": 370,
+        "requested": "2026-12-12",
+        "committed": "2026-12-15",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "75ec0d2d-690f-4f17-a5a9-0049c7bacb58",
+        "supplier": "SUP-0002",
+        "item": "PART004",
+        "itemName": "Gingerbread Cookies (10 ct)",
+        "units": 130,
+        "requested": "2026-12-14",
+        "committed": "2026-12-17",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "75ec0d2d-690f-4f17-a5a9-0049c7bacb58",
+        "supplier": "SUP-0002",
+        "item": "PART009",
+        "itemName": "Hot Cocoa Mix (6 pk)",
+        "units": 210,
+        "requested": "2026-12-14",
+        "committed": "2026-12-17",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "7623d064-ea14-45a9-8900-8b269666652c",
+        "supplier": "SUP-0006",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 260,
+        "requested": "2026-12-11",
+        "committed": "2026-12-12",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "7623d064-ea14-45a9-8900-8b269666652c",
+        "supplier": "SUP-0006",
+        "item": "PART011",
+        "itemName": "Honey Roasted Cashews (8 oz)",
+        "units": 490,
+        "requested": "2026-12-11",
+        "committed": "2026-12-12",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "76dc6879-dae6-450b-8a19-aafc82fedac3",
+        "supplier": "SUP-0002",
+        "item": "PART016",
+        "itemName": "Gift Basket & Wrap Set",
+        "units": 360,
+        "requested": "2026-12-13",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "78f60a44-6b9c-49a9-84c2-1d4037ee258c",
+        "supplier": "SUP-0005",
+        "item": "PART006",
+        "itemName": "Shortbread Tin",
+        "units": 490,
+        "requested": "2026-12-15",
+        "committed": "2026-12-17",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "78f60a44-6b9c-49a9-84c2-1d4037ee258c",
+        "supplier": "SUP-0005",
+        "item": "PART011",
+        "itemName": "Honey Roasted Cashews (8 oz)",
+        "units": 90,
+        "requested": "2026-12-15",
+        "committed": "2026-12-17",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "7ac32b3e-ef81-43b7-ae7f-8687deaf34f3",
+        "supplier": "SUP-0006",
+        "item": "PART014",
+        "itemName": "Cranberry Granola Bars (6 ct)",
+        "units": 490,
+        "requested": "2026-12-15",
+        "committed": "2026-12-17",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "806a90f4-bec8-4346-afc6-6bc8d32e944e",
+        "supplier": "SUP-0001",
+        "item": "PART010",
+        "itemName": "Roasted Cinnamon Almonds (8 oz)",
+        "units": 110,
+        "requested": "2026-12-11",
+        "committed": "2026-12-14",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "825abb85-f501-436f-bf74-affeaf2b6f92",
+        "supplier": "SUP-0003",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 380,
+        "requested": "2026-12-12",
+        "committed": "2026-12-09",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "825abb85-f501-436f-bf74-affeaf2b6f92",
+        "supplier": "SUP-0003",
+        "item": "PART008",
+        "itemName": "Dark Chocolate Santas",
+        "units": 450,
+        "requested": "2026-12-12",
+        "committed": "2026-12-09",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "825abb85-f501-436f-bf74-affeaf2b6f92",
+        "supplier": "SUP-0003",
+        "item": "PART016",
+        "itemName": "Gift Basket & Wrap Set",
+        "units": 350,
+        "requested": "2026-12-12",
+        "committed": "2026-12-09",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "83e2114b-a75e-42d9-aa86-e6d4460e2f6b",
+        "supplier": "SUP-0001",
+        "item": "PART005",
+        "itemName": "Gingerbread House Kit",
+        "units": 80,
+        "requested": "2026-12-14",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "844d5b58-2ff5-4023-8d5c-e68d6a277a2e",
+        "supplier": "SUP-0005",
+        "item": "PART016",
+        "itemName": "Gift Basket & Wrap Set",
+        "units": 300,
+        "requested": "2026-12-07",
+        "committed": "2026-12-07",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "88f3e10f-4b96-424f-83e3-8af5208c483e",
+        "supplier": "SUP-0004",
+        "item": "PART004",
+        "itemName": "Gingerbread Cookies (10 ct)",
+        "units": 80,
+        "requested": "2026-12-11",
+        "committed": "2026-12-13",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "8c40efcd-acda-4fcc-82e4-e763a21c4145",
+        "supplier": "SUP-0003",
+        "item": "PART006",
+        "itemName": "Shortbread Tin",
+        "units": 185,
+        "requested": "2026-12-16",
+        "committed": "2026-12-17",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "8e91662e-2cfa-44f7-8540-81b0f321f3bd",
+        "supplier": "SUP-0004",
+        "item": "PART004",
+        "itemName": "Gingerbread Cookies (10 ct)",
+        "units": 250,
+        "requested": "2026-12-16",
+        "committed": "2026-12-17",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "91e950b1-a5b6-4661-bc9a-8d4278eae751",
+        "supplier": "SUP-0003",
+        "item": "PART007",
+        "itemName": "Milk Chocolate Truffles (12 ct)",
+        "units": 120,
+        "requested": "2026-12-04",
+        "committed": "2026-12-07",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "91e950b1-a5b6-4661-bc9a-8d4278eae751",
+        "supplier": "SUP-0003",
+        "item": "PART014",
+        "itemName": "Cranberry Granola Bars (6 ct)",
+        "units": 260,
+        "requested": "2026-12-04",
+        "committed": "2026-12-07",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "999cefd0-3134-4166-8867-c8cb2d52f99f",
+        "supplier": "SUP-0002",
+        "item": "PART005",
+        "itemName": "Gingerbread House Kit",
+        "units": 300,
+        "requested": "2026-12-06",
+        "committed": "2026-12-07",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "9c24cb4b-33a2-4a28-9e0a-f1fc2f834150",
+        "supplier": "SUP-0003",
+        "item": "PART009",
+        "itemName": "Hot Cocoa Mix (6 pk)",
+        "units": 150,
+        "requested": "2026-12-12",
+        "committed": "2026-12-13",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "a559d4f8-2f4f-439d-9be4-77ee728a11b2",
+        "supplier": "SUP-0006",
+        "item": "PART006",
+        "itemName": "Shortbread Tin",
+        "units": 170,
+        "requested": "2026-12-11",
+        "committed": "2026-12-12",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "a559d4f8-2f4f-439d-9be4-77ee728a11b2",
+        "supplier": "SUP-0006",
+        "item": "PART009",
+        "itemName": "Hot Cocoa Mix (6 pk)",
+        "units": 230,
+        "requested": "2026-12-11",
+        "committed": "2026-12-12",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "a559d4f8-2f4f-439d-9be4-77ee728a11b2",
+        "supplier": "SUP-0006",
+        "item": "PART010",
+        "itemName": "Roasted Cinnamon Almonds (8 oz)",
+        "units": 480,
+        "requested": "2026-12-11",
+        "committed": "2026-12-12",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "a5a7b280-ce94-477a-a007-4169362f136c",
+        "supplier": "SUP-0004",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 460,
+        "requested": "2026-12-17",
+        "committed": "2026-12-19",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "a5a7b280-ce94-477a-a007-4169362f136c",
+        "supplier": "SUP-0004",
+        "item": "PART014",
+        "itemName": "Cranberry Granola Bars (6 ct)",
+        "units": 150,
+        "requested": "2026-12-17",
+        "committed": "2026-12-19",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "a5a7b280-ce94-477a-a007-4169362f136c",
+        "supplier": "SUP-0004",
+        "item": "PART016",
+        "itemName": "Gift Basket & Wrap Set",
+        "units": 400,
+        "requested": "2026-12-17",
+        "committed": "2026-12-19",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "a9058b61-68b6-4b23-a58d-e5d6405b8e2d",
+        "supplier": "SUP-0003",
+        "item": "PART007",
+        "itemName": "Milk Chocolate Truffles (12 ct)",
+        "units": 235,
+        "requested": "2026-12-18",
+        "committed": "2026-12-21",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "b1a312eb-aa1e-4c16-98d8-3a15f5640d3c",
+        "supplier": "SUP-0005",
+        "item": "PART004",
+        "itemName": "Gingerbread Cookies (10 ct)",
+        "units": 400,
+        "requested": "2026-12-12",
+        "committed": "2026-12-14",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "b1a312eb-aa1e-4c16-98d8-3a15f5640d3c",
+        "supplier": "SUP-0005",
+        "item": "PART010",
+        "itemName": "Roasted Cinnamon Almonds (8 oz)",
+        "units": 330,
+        "requested": "2026-12-12",
+        "committed": "2026-12-14",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "b1a312eb-aa1e-4c16-98d8-3a15f5640d3c",
+        "supplier": "SUP-0005",
+        "item": "PART016",
+        "itemName": "Gift Basket & Wrap Set",
+        "units": 450,
+        "requested": "2026-12-12",
+        "committed": "2026-12-14",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "b2bded6f-b15b-45f9-b09e-d6fea95e9aa5",
+        "supplier": "SUP-0004",
+        "item": "PART002",
+        "itemName": "Peppermint Bark (8 oz)",
+        "units": 440,
+        "requested": "2026-12-05",
+        "committed": "2026-12-02",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "b2bded6f-b15b-45f9-b09e-d6fea95e9aa5",
+        "supplier": "SUP-0004",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 460,
+        "requested": "2026-12-05",
+        "committed": "2026-12-02",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "b2bded6f-b15b-45f9-b09e-d6fea95e9aa5",
+        "supplier": "SUP-0004",
+        "item": "PART009",
+        "itemName": "Hot Cocoa Mix (6 pk)",
+        "units": 190,
+        "requested": "2026-12-05",
+        "committed": "2026-12-02",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "b74bd3f9-0e95-4af4-aac5-9f903ddc5c53",
+        "supplier": "SUP-0004",
+        "item": "PART008",
+        "itemName": "Dark Chocolate Santas",
+        "units": 168,
+        "requested": "2026-12-15",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "bec3c4d4-65c1-4e6e-997a-12c21e8fdf6b",
+        "supplier": "SUP-0004",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 260,
+        "requested": "2026-12-18",
+        "committed": "2026-12-21",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "bec3c4d4-65c1-4e6e-997a-12c21e8fdf6b",
+        "supplier": "SUP-0004",
+        "item": "PART007",
+        "itemName": "Milk Chocolate Truffles (12 ct)",
+        "units": 190,
+        "requested": "2026-12-18",
+        "committed": "2026-12-21",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "c14fb3be-4545-4a4e-bf25-874b26c366c5",
+        "supplier": "SUP-0004",
+        "item": "PART001",
+        "itemName": "Candy Canes (12 ct)",
+        "units": 280,
+        "requested": "2026-12-14",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "c14fb3be-4545-4a4e-bf25-874b26c366c5",
+        "supplier": "SUP-0004",
+        "item": "PART003",
+        "itemName": "Butter Sugar Cookies (12 ct)",
+        "units": 270,
+        "requested": "2026-12-14",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "c18bd42a-6aab-4b43-bfdd-ae581f95679c",
+        "supplier": "SUP-0002",
+        "item": "PART011",
+        "itemName": "Honey Roasted Cashews (8 oz)",
+        "units": 100,
+        "requested": "2026-12-12",
+        "committed": "2026-12-13",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "c18bd42a-6aab-4b43-bfdd-ae581f95679c",
+        "supplier": "SUP-0002",
+        "item": "PART016",
+        "itemName": "Gift Basket & Wrap Set",
+        "units": 130,
+        "requested": "2026-12-12",
+        "committed": "2026-12-13",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "c37c4b79-8559-41e6-93c9-7defd796c988",
+        "supplier": "SUP-0003",
+        "item": "PART001",
+        "itemName": "Candy Canes (12 ct)",
+        "units": 250,
+        "requested": "2026-12-15",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "cad3866f-65ff-4808-a9ca-d0660cf7c236",
+        "supplier": "SUP-0005",
+        "item": "PART014",
+        "itemName": "Cranberry Granola Bars (6 ct)",
+        "units": 151,
+        "requested": "2026-12-14",
+        "committed": "2026-12-15",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "d05abebe-11bd-4bb6-82af-dadfebcb5f95",
+        "supplier": "SUP-0002",
+        "item": "PART011",
+        "itemName": "Honey Roasted Cashews (8 oz)",
+        "units": 190,
+        "requested": "2026-12-08",
+        "committed": "2026-12-07",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "d05abebe-11bd-4bb6-82af-dadfebcb5f95",
+        "supplier": "SUP-0002",
+        "item": "PART015",
+        "itemName": "Chocolate Covered Pretzels (8 oz)",
+        "units": 450,
+        "requested": "2026-12-08",
+        "committed": "2026-12-07",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "d3e1de17-53e9-4a21-a0f9-1779aee3266e",
+        "supplier": "SUP-0004",
+        "item": "PART007",
+        "itemName": "Milk Chocolate Truffles (12 ct)",
+        "units": 470,
+        "requested": "2026-12-10",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "d3e1de17-53e9-4a21-a0f9-1779aee3266e",
+        "supplier": "SUP-0004",
+        "item": "PART014",
+        "itemName": "Cranberry Granola Bars (6 ct)",
+        "units": 170,
+        "requested": "2026-12-10",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "de6bb296-1ecf-411a-a5ec-dfac8901d119",
+        "supplier": "SUP-0001",
+        "item": "PART002",
+        "itemName": "Peppermint Bark (8 oz)",
+        "units": 270,
+        "requested": "2026-12-17",
+        "committed": "2026-12-18",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "de6bb296-1ecf-411a-a5ec-dfac8901d119",
+        "supplier": "SUP-0001",
+        "item": "PART013",
+        "itemName": "Caramel Popcorn Tin",
+        "units": 260,
+        "requested": "2026-12-17",
+        "committed": "2026-12-18",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "e12842a2-7b38-4967-b9dd-b3eea74f5fbd",
+        "supplier": "SUP-0001",
+        "item": "PART004",
+        "itemName": "Gingerbread Cookies (10 ct)",
+        "units": 310,
+        "requested": "2026-12-11",
+        "committed": "2026-12-08",
+        "overdue": true,
+        "promisedLate": false
+      },
+      {
+        "po": "e249b73b-934b-45ba-aa11-22aadee9ef3b",
+        "supplier": "SUP-0003",
+        "item": "PART005",
+        "itemName": "Gingerbread House Kit",
+        "units": 300,
+        "requested": "2026-12-08",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "e249b73b-934b-45ba-aa11-22aadee9ef3b",
+        "supplier": "SUP-0003",
+        "item": "PART012",
+        "itemName": "Mixed Holiday Nuts (16 oz)",
+        "units": 150,
+        "requested": "2026-12-08",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "e249b73b-934b-45ba-aa11-22aadee9ef3b",
+        "supplier": "SUP-0003",
+        "item": "PART014",
+        "itemName": "Cranberry Granola Bars (6 ct)",
+        "units": 440,
+        "requested": "2026-12-08",
+        "committed": "2026-12-10",
+        "overdue": true,
+        "promisedLate": true
+      },
+      {
+        "po": "e5342aeb-39e3-4afc-90bd-76153549de09",
+        "supplier": "SUP-0003",
+        "item": "PART006",
+        "itemName": "Shortbread Tin",
+        "units": 220,
+        "requested": "2026-12-14",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "e5342aeb-39e3-4afc-90bd-76153549de09",
+        "supplier": "SUP-0003",
+        "item": "PART010",
+        "itemName": "Roasted Cinnamon Almonds (8 oz)",
+        "units": 240,
+        "requested": "2026-12-14",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "e5342aeb-39e3-4afc-90bd-76153549de09",
+        "supplier": "SUP-0003",
+        "item": "PART015",
+        "itemName": "Chocolate Covered Pretzels (8 oz)",
+        "units": 300,
+        "requested": "2026-12-14",
+        "committed": "2026-12-16",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "ebae7263-4cf0-41a3-a43e-8e3f76e1e2bb",
+        "supplier": "SUP-0002",
+        "item": "PART006",
+        "itemName": "Shortbread Tin",
+        "units": 500,
+        "requested": "2026-12-10",
+        "committed": "2026-12-13",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "f78e134d-0138-407e-8913-b28b1228d1f3",
+        "supplier": "SUP-0002",
+        "item": "PART002",
+        "itemName": "Peppermint Bark (8 oz)",
+        "units": 110,
+        "requested": "2026-12-08",
+        "committed": "2026-12-11",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "f78e134d-0138-407e-8913-b28b1228d1f3",
+        "supplier": "SUP-0002",
+        "item": "PART015",
+        "itemName": "Chocolate Covered Pretzels (8 oz)",
+        "units": 280,
+        "requested": "2026-12-08",
+        "committed": "2026-12-11",
+        "overdue": false,
+        "promisedLate": true
+      },
+      {
+        "po": "f78e134d-0138-407e-8913-b28b1228d1f3",
+        "supplier": "SUP-0002",
+        "item": "PART016",
+        "itemName": "Gift Basket & Wrap Set",
+        "units": 80,
+        "requested": "2026-12-08",
+        "committed": "2026-12-11",
+        "overdue": false,
+        "promisedLate": true
+      }
+    ],
+    "supplierBaskets": [
+      {
+        "supplier": "SUP-0001",
+        "basket": "PROD001",
+        "basketName": "Classic Holiday Cookie Basket",
+        "lateUnits": 960,
+        "latePos": 3,
+        "nextDate": "2026-12-14"
+      },
+      {
+        "supplier": "SUP-0001",
+        "basket": "PROD002",
+        "basketName": "Peppermint Lovers Basket",
+        "lateUnits": 920,
+        "latePos": 3,
+        "nextDate": "2026-12-14"
+      },
+      {
+        "supplier": "SUP-0001",
+        "basket": "PROD003",
+        "basketName": "Chocolate Deluxe Basket",
+        "lateUnits": 920,
+        "latePos": 4,
+        "nextDate": "2026-12-15"
+      },
+      {
+        "supplier": "SUP-0001",
+        "basket": "PROD004",
+        "basketName": "Gingerbread House Kit Basket",
+        "lateUnits": 720,
+        "latePos": 3,
+        "nextDate": "2026-12-15"
+      },
+      {
+        "supplier": "SUP-0001",
+        "basket": "PROD005",
+        "basketName": "Nutcracker Nut Sampler",
+        "lateUnits": 500,
+        "latePos": 2,
+        "nextDate": "2026-12-14"
+      },
+      {
+        "supplier": "SUP-0001",
+        "basket": "PROD006",
+        "basketName": "Fireside Snack Box",
+        "lateUnits": 1130,
+        "latePos": 3,
+        "nextDate": "2026-12-14"
+      },
+      {
+        "supplier": "SUP-0001",
+        "basket": "PROD007",
+        "basketName": "Winter Wonderland Grand Basket",
+        "lateUnits": 1440,
+        "latePos": 4,
+        "nextDate": "2026-12-15"
+      },
+      {
+        "supplier": "SUP-0001",
+        "basket": "PROD008",
+        "basketName": "Office Party Sharing Tray",
+        "lateUnits": 580,
+        "latePos": 3,
+        "nextDate": "2026-12-15"
+      },
+      {
+        "supplier": "SUP-0002",
+        "basket": "PROD001",
+        "basketName": "Classic Holiday Cookie Basket",
+        "lateUnits": 1660,
+        "latePos": 7,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0002",
+        "basket": "PROD002",
+        "basketName": "Peppermint Lovers Basket",
+        "lateUnits": 1130,
+        "latePos": 6,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0002",
+        "basket": "PROD003",
+        "basketName": "Chocolate Deluxe Basket",
+        "lateUnits": 2110,
+        "latePos": 7,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0002",
+        "basket": "PROD004",
+        "basketName": "Gingerbread House Kit Basket",
+        "lateUnits": 1000,
+        "latePos": 5,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0002",
+        "basket": "PROD005",
+        "basketName": "Nutcracker Nut Sampler",
+        "lateUnits": 860,
+        "latePos": 4,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0002",
+        "basket": "PROD006",
+        "basketName": "Fireside Snack Box",
+        "lateUnits": 2000,
+        "latePos": 6,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0002",
+        "basket": "PROD007",
+        "basketName": "Winter Wonderland Grand Basket",
+        "lateUnits": 1080,
+        "latePos": 5,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0002",
+        "basket": "PROD008",
+        "basketName": "Office Party Sharing Tray",
+        "lateUnits": 1800,
+        "latePos": 6,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0003",
+        "basket": "PROD001",
+        "basketName": "Classic Holiday Cookie Basket",
+        "lateUnits": 2105,
+        "latePos": 7,
+        "nextDate": "2026-12-13"
+      },
+      {
+        "supplier": "SUP-0003",
+        "basket": "PROD002",
+        "basketName": "Peppermint Lovers Basket",
+        "lateUnits": 1890,
+        "latePos": 5,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0003",
+        "basket": "PROD003",
+        "basketName": "Chocolate Deluxe Basket",
+        "lateUnits": 2785,
+        "latePos": 7,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0003",
+        "basket": "PROD004",
+        "basketName": "Gingerbread House Kit Basket",
+        "lateUnits": 1340,
+        "latePos": 4,
+        "nextDate": "2026-12-14"
+      },
+      {
+        "supplier": "SUP-0003",
+        "basket": "PROD005",
+        "basketName": "Nutcracker Nut Sampler",
+        "lateUnits": 930,
+        "latePos": 4,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0003",
+        "basket": "PROD006",
+        "basketName": "Fireside Snack Box",
+        "lateUnits": 2760,
+        "latePos": 9,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0003",
+        "basket": "PROD007",
+        "basketName": "Winter Wonderland Grand Basket",
+        "lateUnits": 3195,
+        "latePos": 9,
+        "nextDate": "2026-12-14"
+      },
+      {
+        "supplier": "SUP-0003",
+        "basket": "PROD008",
+        "basketName": "Office Party Sharing Tray",
+        "lateUnits": 2780,
+        "latePos": 7,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0004",
+        "basket": "PROD001",
+        "basketName": "Classic Holiday Cookie Basket",
+        "lateUnits": 2370,
+        "latePos": 6,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0004",
+        "basket": "PROD002",
+        "basketName": "Peppermint Lovers Basket",
+        "lateUnits": 1480,
+        "latePos": 4,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0004",
+        "basket": "PROD003",
+        "basketName": "Chocolate Deluxe Basket",
+        "lateUnits": 2348,
+        "latePos": 7,
+        "nextDate": "2026-12-15"
+      },
+      {
+        "supplier": "SUP-0004",
+        "basket": "PROD004",
+        "basketName": "Gingerbread House Kit Basket",
+        "lateUnits": 1390,
+        "latePos": 6,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0004",
+        "basket": "PROD005",
+        "basketName": "Nutcracker Nut Sampler",
+        "lateUnits": 550,
+        "latePos": 2,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0004",
+        "basket": "PROD006",
+        "basketName": "Fireside Snack Box",
+        "lateUnits": 1090,
+        "latePos": 4,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0004",
+        "basket": "PROD007",
+        "basketName": "Winter Wonderland Grand Basket",
+        "lateUnits": 3390,
+        "latePos": 8,
+        "nextDate": "2026-12-11"
+      },
+      {
+        "supplier": "SUP-0004",
+        "basket": "PROD008",
+        "basketName": "Office Party Sharing Tray",
+        "lateUnits": 2638,
+        "latePos": 9,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0005",
+        "basket": "PROD001",
+        "basketName": "Classic Holiday Cookie Basket",
+        "lateUnits": 2523,
+        "latePos": 7,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0005",
+        "basket": "PROD002",
+        "basketName": "Peppermint Lovers Basket",
+        "lateUnits": 1553,
+        "latePos": 5,
+        "nextDate": "2026-12-13"
+      },
+      {
+        "supplier": "SUP-0005",
+        "basket": "PROD003",
+        "basketName": "Chocolate Deluxe Basket",
+        "lateUnits": 1183,
+        "latePos": 4,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0005",
+        "basket": "PROD004",
+        "basketName": "Gingerbread House Kit Basket",
+        "lateUnits": 1793,
+        "latePos": 5,
+        "nextDate": "2026-12-13"
+      },
+      {
+        "supplier": "SUP-0005",
+        "basket": "PROD005",
+        "basketName": "Nutcracker Nut Sampler",
+        "lateUnits": 1603,
+        "latePos": 5,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0005",
+        "basket": "PROD006",
+        "basketName": "Fireside Snack Box",
+        "lateUnits": 1934,
+        "latePos": 7,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0005",
+        "basket": "PROD007",
+        "basketName": "Winter Wonderland Grand Basket",
+        "lateUnits": 1623,
+        "latePos": 6,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0005",
+        "basket": "PROD008",
+        "basketName": "Office Party Sharing Tray",
+        "lateUnits": 1583,
+        "latePos": 4,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0006",
+        "basket": "PROD001",
+        "basketName": "Classic Holiday Cookie Basket",
+        "lateUnits": 1410,
+        "latePos": 4,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0006",
+        "basket": "PROD002",
+        "basketName": "Peppermint Lovers Basket",
+        "lateUnits": 810,
+        "latePos": 3,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0006",
+        "basket": "PROD003",
+        "basketName": "Chocolate Deluxe Basket",
+        "lateUnits": 430,
+        "latePos": 1,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0006",
+        "basket": "PROD004",
+        "basketName": "Gingerbread House Kit Basket",
+        "lateUnits": 150,
+        "latePos": 1,
+        "nextDate": "2026-12-14"
+      },
+      {
+        "supplier": "SUP-0006",
+        "basket": "PROD005",
+        "basketName": "Nutcracker Nut Sampler",
+        "lateUnits": 1990,
+        "latePos": 4,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0006",
+        "basket": "PROD006",
+        "basketName": "Fireside Snack Box",
+        "lateUnits": 1380,
+        "latePos": 3,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0006",
+        "basket": "PROD007",
+        "basketName": "Winter Wonderland Grand Basket",
+        "lateUnits": 1530,
+        "latePos": 5,
+        "nextDate": "2026-12-12"
+      },
+      {
+        "supplier": "SUP-0006",
+        "basket": "PROD008",
+        "basketName": "Office Party Sharing Tray",
+        "lateUnits": 1010,
+        "latePos": 3,
+        "nextDate": "2026-12-12"
+      }
+    ]
+  }
+}
