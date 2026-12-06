@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Basket Risk Board</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #F7F8FA;
+  --surface: #FFFFFF;
+  --accent: #1D4ED8;
+  --accent-tint: #EFF6FF;
+  --text: #111827;
+  --text-muted: #4B5563;
+  --border: #D1D5DB;
+  --high-ink: #991B1B;
+  --high-bg: #FEE2E2;
+  --mid-ink: #78350F;
+  --mid-bg: #FEF3C7;
+  --neutral-ink: #374151;
+  --neutral-bg: #F3F4F6;
+  --xs: 4px;
+  --sm: 8px;
+  --md: 16px;
+  --lg: 24px;
+  --xl: 32px;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body {
+  margin: 0;
+  padding: 0 var(--lg) 48px var(--lg);
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--page);
+}
+.container { max-width: 1200px; margin: 0 auto; }
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--md);
+  padding: var(--lg) 0 var(--md) 0;
+}
+h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.subtitle { margin: var(--xs) 0 0 0; color: var(--text-muted); font-size: 14px; }
+.meta { margin: var(--sm) 0 0 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 14px; }
+.meta li { margin: 0; }
+button {
+  min-height: 48px;
+  padding: 0 var(--md);
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  cursor: pointer;
+}
+button:disabled { cursor: default; opacity: 0.7; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.message {
+  margin: 0 0 var(--xl) 0;
+  padding: var(--md);
+  color: var(--mid-ink);
+  background: var(--mid-bg);
+  border-left: 4px solid var(--mid-ink);
+  border-radius: 4px;
+}
+.message[hidden] { display: none; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="top">
+    <div>
+      <h1>Basket Risk Board</h1>
+      <p class="subtitle">Monday briefing &middot; CrunchCo Distribution</p>
+      <ul class="meta">
+        <li id="business-today">Business today: Loading&hellip;</li>
+        <li id="loaded-at">Loaded: not yet</li>
+      </ul>
+    </div>
+    <button type="button" id="refresh">Refresh briefing</button>
+  </header>
+  <p id="message" class="message" role="status" hidden></p>
+  <main id="briefing"></main>
+  <p id="live" class="sr-only" role="status" aria-live="polite"></p>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  var NOT_SIGNED_IN = "Not signed in. Reload the page and enter your user and password.";
+  var NOT_LOADED = "The briefing data could not be loaded. Check the containers with docker ps, then press Refresh briefing.";
+
+  var button = document.getElementById("refresh");
+  var businessToday = document.getElementById("business-today");
+  var loadedAt = document.getElementById("loaded-at");
+  var message = document.getElementById("message");
+  var live = document.getElementById("live");
+  var inFlight = false;
+  var ELLIPSIS = String.fromCharCode(8230);
+
+  function showMessage(text) {
+    message.textContent = text;
+    message.hidden = false;
+  }
+
+  function clearOldValues() {
+    businessToday.textContent = "Business today: Loading" + ELLIPSIS;
+    loadedAt.textContent = "Loaded: not yet";
+    message.textContent = "";
+    message.hidden = true;
+    live.textContent = "";
+  }
+
+  function pad(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function browserNow() {
+    var d = new Date();
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function render(data) {
+    var meta = data && data.meta;
+    if (!meta || data.contract !== 1) {
+      throw new Error("unexpected answer");
+    }
+    if (typeof meta.todayText === "string" && meta.todayText !== "") {
+      businessToday.textContent = "Business today: " + meta.todayText;
+    } else {
+      businessToday.textContent = "Business today: unavailable";
+    }
+    loadedAt.textContent = "Loaded: " + browserNow();
+    live.textContent = "Briefing loaded";
+  }
+
+  function setBusy(busy) {
+    inFlight = busy;
+    button.disabled = busy;
+    button.textContent = busy ? "Refreshing" + ELLIPSIS : "Refresh briefing";
+  }
+
+  function load() {
+    if (inFlight) {
+      return;
+    }
+    setBusy(true);
+    clearOldValues();
+    fetch("data", { credentials: "same-origin", cache: "no-store" })
+      .then(function (response) {
+        if (response.status === 401) {
+          var unauthorized = new Error("401");
+          unauthorized.status = 401;
+          throw unauthorized;
+        }
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+        return response.json();
+      })
+      .then(function (data) {
+        render(data);
+        setBusy(false);
+      })
+      .catch(function (error) {
+        businessToday.textContent = "Business today: unavailable";
+        showMessage(error && error.status === 401 ? NOT_SIGNED_IN : NOT_LOADED);
+        setBusy(false);
+      });
+  }
+
+  button.addEventListener("click", load);
+  document.addEventListener("DOMContentLoaded", load);
+}());
+</script>
+</body>
+</html>
