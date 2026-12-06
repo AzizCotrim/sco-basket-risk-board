@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Monday Briefing
 status: executing
-stopped_at: Completed 05-05-PLAN.md
-last_updated: "2026-12-06T12:21:03.080Z"
+stopped_at: Completed 05-06-PLAN.md
+last_updated: "2026-12-06T12:29:48.597Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 5 execution started
-state_head: 065340d32eabfc0295d96562c3fb50cb22eb8c81
+state_head: 1dbfee880f521e9e4fa7dcc79ca7f45cf5230575
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 70
-  completed_plans: 62
+  completed_plans: 63
   percent: 67
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 5 (Monday Briefing) — EXECUTING
-Plan: 6 of 13
+Plan: 7 of 13
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 5 execution started
 
@@ -121,6 +121,7 @@ Progress: [███████░░░] 67%
 | Phase 05 P03 | 5min | 1 tasks | 1 files |
 | Phase 05 P04 | 30 min | 2 tasks | 8 files |
 | Phase 05 P05 | 35min | 2 tasks | 3 files |
+| Phase 05 P06 | 35min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -228,6 +229,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-04: a supplier absent from the engine answer reads noData; a failed KPI read makes every on-time and status cell unavailable (KPI) and keeps the PO columns
 - [Phase 05]: 05-05: D-50 reaches the baskets: with the KPI engine failing, basket suppliers and views.onTime are unavailable with the KPI fix line
 - [Phase 05]: 05-05: an open sales order with no requested day or no customer stops the oracle with its id
+- [Phase 05]: 05-06: Stock.Context and Stock.Settings share a private Stock.Base so a bad OrderWindowDays cannot break the Lot API
 
 ### Pending Todos
 
@@ -253,6 +255,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T12:21:02.630Z
-Stopped at: Completed 05-05-PLAN.md
+Last session: 2026-12-06T12:29:48.134Z
+Stopped at: Completed 05-06-PLAN.md
 Resume file: None
