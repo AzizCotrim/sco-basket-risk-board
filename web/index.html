@@ -87,23 +87,114 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   white-space: nowrap;
   border: 0;
 }
+section.block { margin: 0 0 var(--xl) 0; }
+h2 { margin: 0 0 var(--md) 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+h3 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; overflow-wrap: anywhere; }
+.muted { color: var(--text-muted); }
+.label { font-size: 14px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--md); }
+@media (max-width: 1023px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+.card {
+  min-width: 220px;
+  padding: var(--md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.card[hidden] { display: none; }
+.card-body { display: flex; flex-direction: column; gap: var(--sm); flex: 1 1 auto; }
+.card-body p { margin: 0; }
+.card button.card-button {
+  align-self: flex-start;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+}
+.value { font-size: 32px; font-weight: 600; line-height: 1.2; }
+.pair { display: flex; flex-wrap: wrap; gap: var(--md); }
+.pair > div { flex: 1 1 96px; display: flex; flex-direction: column; gap: var(--xs); }
+.pair .caption { font-size: 14px; color: var(--text-muted); }
+.def { margin: 0; font-size: 14px; color: var(--text-muted); }
+.blocked {
+  padding: var(--sm) var(--md);
+  border: 2px dashed var(--text-muted);
+  border-radius: 4px;
+}
+.blocked p { margin: var(--xs) 0 0 0; font-size: 14px; }
+.blocked strong { font-weight: 600; }
+.inline-unavailable { font-weight: 600; border-bottom: 2px dashed var(--text-muted); }
+.loading { margin: 0; color: var(--text-muted); }
+.chip {
+  display: inline-block;
+  padding: var(--xs) var(--sm);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  border-left: 4px solid currentColor;
+  border-radius: 4px;
+}
+.chip-high { color: var(--high-ink); background: var(--high-bg); }
+.chip-mid { color: var(--mid-ink); background: var(--mid-bg); }
+.chip-neutral { color: var(--neutral-ink); background: var(--neutral-bg); }
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: var(--sm) var(--md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+th { font-weight: 600; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { position: sticky; left: 0; background: var(--surface); }
+td .code { display: block; color: var(--text-muted); }
+td .name { font-weight: 600; }
+.note { margin: var(--sm) 0 0 0; font-size: 14px; color: var(--text-muted); }
 </style>
 </head>
 <body>
 <div class="container">
-  <header class="top">
+  <header class="top" data-area="header">
     <div>
       <h1>Basket Risk Board</h1>
       <p class="subtitle">Monday briefing &middot; CrunchCo Distribution</p>
       <ul class="meta">
         <li id="business-today">Business today: Loading&hellip;</li>
+        <li id="today-fix" hidden></li>
         <li id="loaded-at">Loaded: not yet</li>
       </ul>
     </div>
     <button type="button" id="refresh">Refresh briefing</button>
   </header>
   <p id="message" class="message" role="status" hidden></p>
-  <main id="briefing"></main>
+  <main id="briefing">
+    <section class="block" aria-labelledby="h-cards">
+      <h2 id="h-cards" class="sr-only">KPI cards</h2>
+      <div class="cards" id="cards">
+        <article class="card" id="card-late" data-area="card-late" aria-labelledby="t-late">
+          <h3 id="t-late">Late supplier POs</h3>
+          <div class="card-body" id="body-late"></div>
+          <button type="button" class="card-button" id="btn-late" disabled>Show affected baskets</button>
+        </article>
+      </div>
+    </section>
+    <section class="block" id="sec-board" data-area="board" aria-labelledby="h-board">
+      <h2 id="h-board">Basket Risk Board</h2>
+      <div id="board"></div>
+    </section>
+    <section class="block" id="sec-chase" data-area="chase" aria-labelledby="h-chase">
+      <h2 id="h-chase">Who to chase</h2>
+      <div id="chase"></div>
+    </section>
+  </main>
   <p id="live" class="sr-only" role="status" aria-live="polite"></p>
 </div>
 <script>
@@ -112,14 +203,191 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   var NOT_SIGNED_IN = "Not signed in. Reload the page and enter your user and password.";
   var NOT_LOADED = "The briefing data could not be loaded. Check the containers with docker ps, then press Refresh briefing.";
+  var ELLIPSIS = String.fromCharCode(8230);
+  var MIDDOT = String.fromCharCode(183);
 
   var button = document.getElementById("refresh");
   var businessToday = document.getElementById("business-today");
+  var todayFix = document.getElementById("today-fix");
   var loadedAt = document.getElementById("loaded-at");
   var message = document.getElementById("message");
   var live = document.getElementById("live");
+  var bodyLate = document.getElementById("body-late");
+  var board = document.getElementById("board");
+  var chase = document.getElementById("chase");
   var inFlight = false;
-  var ELLIPSIS = String.fromCharCode(8230);
+
+  /* ---------- small DOM helpers: text only, through textContent and created nodes ---------- */
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  function clear(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function isNumber(value) {
+    return typeof value === "number" && isFinite(value);
+  }
+
+  function count(n) {
+    return Number(n).toLocaleString("en-US");
+  }
+
+  function plural(n, one, many) {
+    return count(n) + " " + (n === 1 ? one : many);
+  }
+
+  function loadingNode() {
+    return el("p", "loading", "Loading" + ELLIPSIS);
+  }
+
+  function setLoading(node) {
+    clear(node);
+    node.appendChild(loadingNode());
+  }
+
+  /* A fix line: the commands in it render in a code element. */
+  function fixNode(text) {
+    var p = el("p");
+    var pattern = /(scripts\/[A-Za-z_]+\.sh|do ##class\([A-Za-z.]+\)\.[A-Za-z]+\(\))/g;
+    var last = 0;
+    var match;
+    while ((match = pattern.exec(text)) !== null) {
+      if (match.index > last) {
+        p.appendChild(document.createTextNode(text.substring(last, match.index)));
+      }
+      p.appendChild(el("code", null, match[0]));
+      last = match.index + match[0].length;
+    }
+    if (last < text.length) {
+      p.appendChild(document.createTextNode(text.substring(last)));
+    }
+    return p;
+  }
+
+  /* Unavailable: dashed border, the word, then the fix line. Never a number. */
+  function unavailableNode(fix) {
+    var box = el("div", "blocked");
+    box.setAttribute("data-unavailable", "1");
+    box.appendChild(el("strong", null, "Unavailable"));
+    box.appendChild(fixNode(typeof fix === "string" && fix !== "" ? fix : NOT_LOADED));
+    return box;
+  }
+
+  function noDataNode() {
+    var box = el("div");
+    box.appendChild(el("strong", null, "No data loaded"));
+    box.appendChild(el("p", null, "Load the CrunchCo dataset (see the README), then press Refresh briefing."));
+    return box;
+  }
+
+  /* The node for a block that is not ok or not usable, or null for a block that may show its figures.
+     fields names the numbers the block needs: an absent or non-numeric one makes it unavailable. */
+  function stateNode(block, fields) {
+    if (!block || typeof block !== "object") {
+      return unavailableNode(NOT_LOADED);
+    }
+    if (block.state === "noData") {
+      return noDataNode();
+    }
+    if (block.state !== "ok") {
+      return unavailableNode(block.fix);
+    }
+    for (var i = 0; i < (fields || []).length; i += 1) {
+      if (!isNumber(block[fields[i]])) {
+        return unavailableNode(NOT_LOADED);
+      }
+    }
+    return null;
+  }
+
+  /* ---------- header ---------- */
+
+  function renderMeta(meta, quiet) {
+    clear(todayFix);
+    todayFix.hidden = true;
+    businessToday.className = "";
+    businessToday.removeAttribute("data-unavailable");
+    if (meta && meta.state === "ok" && typeof meta.todayText === "string" && meta.todayText !== "") {
+      businessToday.textContent = "Business today: " + meta.todayText;
+      return;
+    }
+    businessToday.textContent = "Business today: unavailable";
+    businessToday.className = "inline-unavailable";
+    businessToday.setAttribute("data-unavailable", "1");
+    if (!quiet) {
+      todayFix.appendChild(fixNode(meta && typeof meta.fix === "string" && meta.fix !== "" ? meta.fix : NOT_LOADED));
+      todayFix.hidden = false;
+    }
+  }
+
+  /* ---------- card: Late supplier POs (D-01 to D-04) ---------- */
+
+  function pairColumn(value, caption, units) {
+    var column = el("div");
+    column.appendChild(el("span", "value", count(value)));
+    column.appendChild(el("span", "caption", caption));
+    column.appendChild(el("span", "label", plural(units, "unit", "units")));
+    return column;
+  }
+
+  function renderLate(block) {
+    clear(bodyLate);
+    var state = stateNode(block, ["overduePos", "overdueUnits", "promisedLatePos", "promisedLateUnits", "bothPos"]);
+    if (state) {
+      bodyLate.appendChild(state);
+      return;
+    }
+    var pair = el("div", "pair");
+    pair.appendChild(pairColumn(block.overduePos, "Overdue POs", block.overdueUnits));
+    pair.appendChild(pairColumn(block.promisedLatePos, "Promised late POs", block.promisedLateUnits));
+    bodyLate.appendChild(pair);
+    var both;
+    if (block.bothPos === 0) {
+      both = "No PO is in both numbers.";
+    } else if (block.bothPos === 1) {
+      both = "1 PO is in both numbers. Do not add them.";
+    } else {
+      both = count(block.bothPos) + " POs are in both numbers. Do not add them.";
+    }
+    bodyLate.appendChild(el("p", null, both));
+    bodyLate.appendChild(el("p", "def", "Supplier shipments in transit. Overdue: committed day before today. Promised late: committed day after requested day."));
+  }
+
+  /* ---------- sections ---------- */
+
+  function renderBoard(data) {
+    clear(board);
+    if (data.baskets === undefined) {
+      return;
+    }
+  }
+
+  function renderChase(data) {
+    clear(chase);
+    if (data.suppliers === undefined) {
+      return;
+    }
+  }
+
+  /* ---------- states of the whole page ---------- */
+
+  function setBusy(busy) {
+    inFlight = busy;
+    button.disabled = busy;
+    button.textContent = busy ? "Refreshing" + ELLIPSIS : "Refresh briefing";
+  }
 
   function showMessage(text) {
     message.textContent = text;
@@ -128,10 +396,17 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   function clearOldValues() {
     businessToday.textContent = "Business today: Loading" + ELLIPSIS;
+    businessToday.className = "";
+    businessToday.removeAttribute("data-unavailable");
+    clear(todayFix);
+    todayFix.hidden = true;
     loadedAt.textContent = "Loaded: not yet";
     message.textContent = "";
     message.hidden = true;
     live.textContent = "";
+    setLoading(bodyLate);
+    setLoading(board);
+    setLoading(chase);
   }
 
   function pad(n) {
@@ -144,24 +419,46 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     return months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
 
-  function render(data) {
-    var meta = data && data.meta;
-    if (!meta || data.contract !== 1) {
-      throw new Error("unexpected answer");
+  /* The polite announcement, counted from the rendered page: every page area that holds at least one
+     element in the Unavailable state is one block. Later blocks are counted without a change here. */
+  function announce() {
+    var areas = document.querySelectorAll("[data-area]");
+    var n = 0;
+    for (var i = 0; i < areas.length; i += 1) {
+      if (areas[i].querySelector("[data-unavailable]") || areas[i].hasAttribute("data-unavailable")) {
+        n += 1;
+      }
     }
-    if (typeof meta.todayText === "string" && meta.todayText !== "") {
-      businessToday.textContent = "Business today: " + meta.todayText;
+    if (n === 0) {
+      live.textContent = "Briefing loaded";
+    } else if (n === 1) {
+      live.textContent = "1 block unavailable";
     } else {
-      businessToday.textContent = "Business today: unavailable";
+      live.textContent = n + " blocks unavailable";
     }
-    loadedAt.textContent = "Loaded: " + browserNow();
-    live.textContent = "Briefing loaded";
   }
 
-  function setBusy(busy) {
-    inFlight = busy;
-    button.disabled = busy;
-    button.textContent = busy ? "Refreshing" + ELLIPSIS : "Refresh briefing";
+  function render(data) {
+    if (!data || typeof data !== "object" || data.contract !== 1 || !data.meta) {
+      throw new Error("unexpected answer");
+    }
+    var cards = data.cards || {};
+    renderMeta(data.meta);
+    renderLate(cards.late);
+    renderBoard(data);
+    renderChase(data);
+    loadedAt.textContent = "Loaded: " + browserNow();
+    announce();
+  }
+
+  /* The request itself failed: every block says so, nothing keeps an old value. */
+  function renderFailure(text) {
+    renderMeta({ state: "unavailable", fix: text }, true);
+    renderLate({ state: "unavailable", fix: text });
+    clear(board);
+    clear(chase);
+    showMessage(text);
+    announce();
   }
 
   function load() {
@@ -187,8 +484,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         setBusy(false);
       })
       .catch(function (error) {
-        businessToday.textContent = "Business today: unavailable";
-        showMessage(error && error.status === 401 ? NOT_SIGNED_IN : NOT_LOADED);
+        renderFailure(error && error.status === 401 ? NOT_SIGNED_IN : NOT_LOADED);
         setBusy(false);
       });
   }

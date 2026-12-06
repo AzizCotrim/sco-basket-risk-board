@@ -46,17 +46,19 @@ ClassMethod Index() As %Status
     quit $$$OK
 }
 
-/// GET /data: {contract, meta}. 05-04 replaces the body builder.
+/// GET /data: the briefing body of BasketRisk.Briefing.Data. The request never reaches the services: a
+/// query parameter changes nothing (the KPI engine runs in its own request). An error status of Build
+/// answers 500 with the fixed internal body.
 ClassMethod Data() As %Status
 {
     set (status,body)=""
     try {
         do %response.SetHeader("Cache-Control","no-store")
-        set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix,.boardComplete,.boardHour)
-        if $$$ISOK(sc) set sc=..OrderWindowDays(.orderDays)
+        do ##class(BasketRisk.Briefing.Data).LiveContext(.ctx)
+        set sc=##class(BasketRisk.Briefing.Data).Build(ctx,.built)
         if $$$ISOK(sc) {
             set status="200 OK"
-            set body=..Body(today,windowDays,orderDays)
+            set body=built
         } else {
             do ..Record(sc)
             do ..Problem(.status,.body)
@@ -66,41 +68,6 @@ ClassMethod Data() As %Status
         do ..Problem(.status,.body)
     }
     quit ..Send(status,body)
-}
-
-/// The data body: contract 1 and the meta block. today is yyyy-mm-dd and already a real date.
-ClassMethod Body(today As %String, expiryWindowDays As %Integer, orderWindowDays As %Integer) As %DynamicObject
-{
-    set horolog=$zdateh(today,3)
-    set meta={}
-    do meta.%Set("state","ok","string")
-    do meta.%Set("fix","","null")
-    do meta.%Set("today",today,"string")
-    do meta.%Set("todayText",$zdate(horolog,11)_", "_$zdate(horolog,5),"string")
-    do meta.%Set("expiryWindowDays",expiryWindowDays,"number")
-    do meta.%Set("orderWindowDays",orderWindowDays,"number")
-    do meta.%Set("orderWindowEnd",$zdate(horolog+orderWindowDays,3),"string")
-    set body={}
-    do body.%Set("contract",1,"number")
-    do body.%Set("meta",meta)
-    quit body
-}
-
-/// The OrderWindowDays setting of the issue Operation, read as the Lot API reads its settings: the
-/// effective value of the running production, class default included. A missing item or setting or a
-/// value that is not 1 to 999 is an error, never a fallback. Public only until 05-06 moves it into the
-/// stock settings.
-ClassMethod OrderWindowDays(Output days As %Integer) As %Status
-{
-    set days=""
-    set prod=##class(Ens.Config.Production).%OpenId(##class(BasketRisk.Setup.Production).#PRODUCTION)
-    if '$isobject(prod) quit $$$ERROR($$$GeneralError,"Production "_##class(BasketRisk.Setup.Production).#PRODUCTION_" not found")
-    set item=prod.FindItemByConfigName("BasketRisk.Issue.Operation")
-    if '$isobject(item) quit $$$ERROR($$$GeneralError,"production item BasketRisk.Issue.Operation not found")
-    if 'item.GetModifiedSetting("OrderWindowDays",.value) quit $$$ERROR($$$GeneralError,"setting OrderWindowDays of BasketRisk.Issue.Operation not found")
-    if '##class(BasketRisk.Lot.Stock).ValidWindow($get(value)) quit $$$ERROR($$$GeneralError,"the OrderWindowDays setting must be 1 to 999 days: "_$get(value))
-    set days=+value
-    quit $$$OK
 }
 
 /// The HTTP status and the fixed error body: no status text reaches the client.
