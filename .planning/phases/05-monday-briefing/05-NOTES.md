@@ -112,3 +112,54 @@ database: IRISLIB/ENSLIB are not durable, IRISTEMP is cleared on restart, IRISLO
 database. A dedicated new database would need a PUBLIC read permission on its resource, which is a new grant to
 UnknownUser (and everyone). None of these fits "no new grant, nothing beyond the description", so the executor did not
 create anything and returned a checkpoint (author's architecture decision).
+
+## 05-02 Task 1: author decision option-3, no browser Basic dialog in this phase (D-47 intent waived)
+
+Author answer to the third checkpoint: option-3. Keep `/basketrisk` as is. Signed in, the page and `/data` answer 200.
+Anonymous, both routes answer 401 with an empty body and no `WWW-Authenticate` header (nothing from SC is exposed).
+No front class, mapping, new database, grant to UnknownUser or login form is added. Checked after the last setup run
+(2026-12-06 11:51 UTC):
+
+```
+anonymous GET /basketrisk/index.html and /basketrisk/data
+HTTP/1.1 401 Unauthorized
+CACHE-CONTROL: no-cache
+CONTENT-LENGTH: 0
+(no WWW-Authenticate)    body: 0 bytes
+superuser:SYS GET index.html -> 200, bytes equal web/index.html; GET data -> 200, contract 1, today 2026-12-11
+```
+
+Plan B, not implemented (Phase 6 / gap-round item only if the dialog proves important): option-1 of the last
+checkpoint, map a package into IRISLOCALDATA so a small front dispatch class that UnknownUser can load answers the
+Basic challenge. Phase 6 should add the read-only demo user; the README should tell judges to open the page with a
+pre-authenticated URL or use `curl -u user:password`.
+
+## 05-02 Task 2: KPI BasketRiskSupplierLate and cube (D-05, D-07, D-08)
+
+Created in-process by `BasketRisk.Setup.Briefing.EnsureKpi` through `KpiApiImpl.CreateKpiDefinition` (the first run of
+`BriefingApiTest`/`setup_briefing.sh`; `%response.Status` stayed below 400). The REST fallback was not needed.
+`GetKpiDefinitionByName` returns a persistent `SC.Core.Analytics.KPI.KpiDefinition` (a `%JSON.Adaptor`); its
+`%JSONExportToString` gives exactly the plan definition, so `Differs(stored, KpiDefinition())` is "".
+
+Cube build: `@@BRIEFING-CUBE-OK facts=1777`. Setup line: `SETUP-BRIEFING-OK role=1 webapp=1 page=5649 kpi=1 cube=1777`
+(run twice, second run changes nothing).
+
+Engine answer of the saved KPI, `GetKpiValue` inside a fresh `%request` and `%response`, `%response.Status` 200 OK
+(research A3: the envelope is `{kpiName, values:[...]}`, plus `expandDimension` when expanded):
+
+```
+unexpanded:
+{"kpiName":"BasketRiskSupplierLate","values":[{"label":"kpi","value":41,"details":{"rawValue":673,"baseValue":1667}}]}
+
+%request.Data("expandDimension",1)="supplier":
+{"kpiName":"BasketRiskSupplierLate","expandDimension":"supplier","values":[
+ {"label":"Cocoa Ridge Chocolatiers","value":33,"details":{"rawValue":91,"baseValue":276}},
+ {"label":"Golden Oven Bakery","value":44,"details":{"rawValue":127,"baseValue":292}},
+ {"label":"Harvest Hollow Nut Co.","value":39,"details":{"rawValue":99,"baseValue":259}},
+ {"label":"North Pole Confections","value":45,"details":{"rawValue":135,"baseValue":304}},
+ {"label":"Prairie Crunch Snacks","value":43,"details":{"rawValue":114,"baseValue":267}},
+ {"label":"Ribbon & Box Packaging","value":40,"details":{"rawValue":107,"baseValue":269}}]}
+```
+
+Totals rawValue 673 and baseValue 1667. Per supplier counts equal CONTEXT (135/304, 127/292, 91/276, 99/259, 114/267,
+107/269). The `value` field is a rounded integer percentage (research C1); 05-04 must compute from the counts.
