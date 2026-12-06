@@ -81,3 +81,34 @@ Logging: `^%ISCLOG` held an unread value from the first diagnostic that was kill
 is killed (`$data(^ISCLOG)=0`); logging stays off.
 
 Not tried, by the author's limit: `%All`, other authentication methods, a login form, `UnknownUser` grants.
+
+## 05-02 Task 1: option-2 pre-check, which databases UnknownUser already reaches (D-47) - stopped for the author
+
+Author answer to the second checkpoint: option-2 (a tiny dispatch class with no data and no business rules, placed
+in a database/namespace UnknownUser can already enter without any new grant, serving the anonymous 401 with
+`WWW-Authenticate: Basic` and calling into SC after login). Constraint: if that cannot be done without a grant or a
+change beyond that description, stop. 2026-12-06, read-only queries only; nothing was created, mapped or changed.
+
+`Security.Users.Get("UnknownUser")`: Roles empty, Enabled 1. Anonymous reach therefore comes only from the PUBLIC
+permission of database resources (`Security.Resources`):
+
+| Resource | Public permission | Database directory | Durable? |
+|---|---|---|---|
+| %DB_IRISLIB | R (1) | /usr/irissys/mgr/irislib/ | no, image layer, lost when the container is recreated or upgraded |
+| %DB_ENSLIB | R (1) | /usr/irissys/mgr/enslib/ | no, same |
+| %DB_IRISLOCALDATA | R (1) | /external/dur/mgr/irislocaldata/ | yes (the /external mount), but an InterSystems system database written by the instance (IRIS.DAT touched at 11:41) |
+| %DB_IRISTEMP | RW (3) | /external/dur/mgr/iristemp/ | cleared at every IRIS start |
+| %DB_SC, %DB_USER, %DB_%DEFAULT, %DB_IRISSYS, %DB_SCSECONDARY and the rest | 0 | | |
+
+This explains the control: `/api/atelier` (namespace %SYS) answers the Basic challenge because its dispatch class
+`%Api.Atelier` lives in IRISLIB (public read). `/csp/user` (auth 96, includes unauthenticated) works for anonymous
+because it carries the unconditional application role `%DB_USER` and unauthenticated access is allowed; `/basketrisk`
+is password only (32), so the application role is not applied before login and the SC database stays unreadable.
+
+Consequence for option-2: no namespace of this instance has a default database that UnknownUser can read. The only
+databases UnknownUser reaches are library and system databases. A front class there would need (a) a package mapping
+added to namespace SC (`Config.MapPackages`, a change of the SC namespace configuration) and (b) code stored in a system
+database: IRISLIB/ENSLIB are not durable, IRISTEMP is cleared on restart, IRISLOCALDATA is durable but a system
+database. A dedicated new database would need a PUBLIC read permission on its resource, which is a new grant to
+UnknownUser (and everyone). None of these fits "no new grant, nothing beyond the description", so the executor did not
+create anything and returned a checkpoint (author's architecture decision).
