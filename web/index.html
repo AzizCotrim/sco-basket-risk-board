@@ -150,13 +150,16 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
   border-radius: 8px;
 }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
+table { min-width: 560px; }
 th, td { padding: var(--sm) var(--md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+tbody th { font-weight: 400; }
 th { font-weight: 600; white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 th:first-child, td:first-child { position: sticky; left: 0; background: var(--surface); }
-td .code { display: block; color: var(--text-muted); }
-td .name { font-weight: 600; }
+th .code, td .code { display: block; color: var(--text-muted); }
+th .name, td .name { font-weight: 600; }
+.worst { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
 .note { margin: var(--sm) 0 0 0; font-size: 14px; color: var(--text-muted); }
 </style>
 </head>
@@ -179,6 +182,11 @@ td .name { font-weight: 600; }
     <section class="block" aria-labelledby="h-cards">
       <h2 id="h-cards" class="sr-only">KPI cards</h2>
       <div class="cards" id="cards">
+        <article class="card" id="card-ontime" data-area="card-ontime" aria-labelledby="t-ontime">
+          <h3 id="t-ontime">Supplier on-time delivery</h3>
+          <div class="card-body" id="body-ontime"></div>
+          <button type="button" class="card-button" id="btn-ontime" disabled>Order baskets by supplier</button>
+        </article>
         <article class="card" id="card-late" data-area="card-late" aria-labelledby="t-late">
           <h3 id="t-late">Late supplier POs</h3>
           <div class="card-body" id="body-late"></div>
@@ -212,6 +220,7 @@ td .name { font-weight: 600; }
   var loadedAt = document.getElementById("loaded-at");
   var message = document.getElementById("message");
   var live = document.getElementById("live");
+  var bodyOnTime = document.getElementById("body-ontime");
   var bodyLate = document.getElementById("body-late");
   var board = document.getElementById("board");
   var chase = document.getElementById("chase");
@@ -332,6 +341,59 @@ td .name { font-weight: 600; }
     }
   }
 
+  /* ---------- supplier status chip (D-07, D-48): the server says the status, the page never compares ---------- */
+
+  var CHIPS = {
+    warning: ["Warning", "chip-high"],
+    watching: ["Watching", "chip-mid"],
+    below: ["Below watching", "chip-neutral"]
+  };
+
+  function inlineUnavailable() {
+    var span = el("span", "inline-unavailable", "Unavailable");
+    span.setAttribute("data-unavailable", "1");
+    return span;
+  }
+
+  /* Colour is never alone: the chip has its text and a 4px left bar. A status the page does not know is
+     Unavailable, never a neutral chip. */
+  function chip(status, latePct) {
+    var spec = Object.prototype.hasOwnProperty.call(CHIPS, status) ? CHIPS[status] : null;
+    if (!spec || typeof latePct !== "string") {
+      return inlineUnavailable();
+    }
+    return el("span", "chip " + spec[1], spec[0] + " " + MIDDOT + " " + latePct + "% late");
+  }
+
+  /* ---------- card: Supplier on-time delivery (D-05, D-06, D-09, D-10) ---------- */
+
+  function renderOnTime(block) {
+    clear(bodyOnTime);
+    var state = stateNode(block, ["delivered", "onTime"]);
+    if (state) {
+      bodyOnTime.appendChild(state);
+      return;
+    }
+    var worst = block.worst;
+    var usable = typeof block.onTimePct === "string" && Array.isArray(worst) && worst.length > 0;
+    for (var i = 0; usable && i < worst.length; i += 1) {
+      usable = worst[i] && typeof worst[i].name === "string" && typeof worst[i].onTimePct === "string";
+    }
+    if (!usable) {
+      bodyOnTime.appendChild(unavailableNode(NOT_LOADED));
+      return;
+    }
+    bodyOnTime.appendChild(el("span", "value", block.onTimePct + "%"));
+    bodyOnTime.appendChild(el("p", null, count(block.onTime) + " of " + count(block.delivered) + " delivered shipments on time"));
+    for (var j = 0; j < worst.length; j += 1) {
+      var line = el("p", "worst");
+      line.appendChild(el("span", null, "Worst supplier: " + worst[j].name + ", " + worst[j].onTimePct + "%"));
+      line.appendChild(chip(worst[j].status, worst[j].latePct));
+      bodyOnTime.appendChild(line);
+    }
+    bodyOnTime.appendChild(el("p", "def", "All delivered history, against the committed date (8-hour tolerance)."));
+  }
+
   /* ---------- card: Late supplier POs (D-01 to D-04) ---------- */
 
   function pairColumn(value, caption, units) {
@@ -374,11 +436,103 @@ td .name { font-weight: 600; }
     }
   }
 
+  function cell(className, child) {
+    var td = el("td", className);
+    if (typeof child === "string") {
+      td.textContent = child;
+    } else {
+      td.appendChild(child);
+    }
+    return td;
+  }
+
+  function poCell(value) {
+    return isNumber(value) ? cell("num", count(value)) : cell("num", inlineUnavailable());
+  }
+
+  function noDelivered() {
+    return el("span", "muted", "No delivered shipments");
+  }
+
+  /* The on-time and status cells of one supplier: the figures come from the SCO KPI, so a failure of it
+     leaves the PO columns and makes only these two cells Unavailable (D-09, D-29). */
+  function onTimeCells(row, failures) {
+    var cellData = row.onTime;
+    var onTimeTd = el("td", "num");
+    var statusTd = el("td");
+    if (cellData && cellData.state === "noData") {
+      onTimeTd.appendChild(noDelivered());
+      statusTd.appendChild(noDelivered());
+    } else if (cellData && cellData.state === "ok" && typeof cellData.onTimePct === "string" && isNumber(cellData.onTime) && isNumber(cellData.delivered)) {
+      onTimeTd.appendChild(el("span", "name", cellData.onTimePct + "%"));
+      onTimeTd.appendChild(el("span", "code", count(cellData.onTime) + " of " + count(cellData.delivered)));
+      statusTd.appendChild(chip(cellData.status, cellData.latePct));
+    } else {
+      onTimeTd.appendChild(inlineUnavailable());
+      statusTd.appendChild(inlineUnavailable());
+      failures.push(cellData && typeof cellData.fix === "string" ? cellData.fix : NOT_LOADED);
+    }
+    return [onTimeTd, statusTd];
+  }
+
+  function chaseTable(rows, failures) {
+    var table = el("table");
+    var head = el("tr");
+    var columns = [["Supplier", ""], ["Overdue POs", "num"], ["Promised late POs", "num"], ["Delivered on time", "num"], ["Status", ""]];
+    for (var c = 0; c < columns.length; c += 1) {
+      var th = el("th", columns[c][1], columns[c][0]);
+      th.setAttribute("scope", "col");
+      head.appendChild(th);
+    }
+    table.appendChild(el("thead")).appendChild(head);
+    var tbody = el("tbody");
+    for (var i = 0; i < rows.length; i += 1) {
+      var row = rows[i];
+      var tr = el("tr");
+      var name = el("th");
+      name.setAttribute("scope", "row");
+      name.appendChild(el("span", "name", typeof row.name === "string" && row.name !== "" ? row.name : String(row.supplier)));
+      name.appendChild(el("span", "code", String(row.supplier)));
+      tr.appendChild(name);
+      tr.appendChild(poCell(row.overduePos));
+      tr.appendChild(poCell(row.promisedLatePos));
+      var pair = onTimeCells(row, failures);
+      tr.appendChild(pair[0]);
+      tr.appendChild(pair[1]);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    return table;
+  }
+
   function renderChase(data) {
     clear(chase);
-    if (data.suppliers === undefined) {
+    var block = data.suppliers;
+    var state = stateNode(block, []);
+    if (state) {
+      chase.appendChild(state);
       return;
     }
+    if (!Array.isArray(block.rows)) {
+      chase.appendChild(unavailableNode(NOT_LOADED));
+      return;
+    }
+    if (block.rows.length === 0) {
+      chase.appendChild(el("p", null, "No suppliers found."));
+      return;
+    }
+    var failures = [];
+    var wrap = el("div", "table-wrap");
+    wrap.appendChild(chaseTable(block.rows, failures));
+    chase.appendChild(wrap);
+    if (failures.length > 0) {
+      chase.appendChild(unavailableNode(failures[0]));
+    }
+    var onTime = data.cards && data.cards.onTime;
+    if (onTime && onTime.state === "ok" && isNumber(onTime.watching) && isNumber(onTime.warning)) {
+      chase.appendChild(el("p", "note", "Status uses the share of delivered shipments that were late: watching " + onTime.watching + "%, warning " + onTime.warning + "%."));
+    }
+    chase.appendChild(el("p", "note", "A PO can be both overdue and promised late. Do not add the two columns."));
   }
 
   /* ---------- states of the whole page ---------- */
@@ -404,6 +558,7 @@ td .name { font-weight: 600; }
     message.textContent = "";
     message.hidden = true;
     live.textContent = "";
+    setLoading(bodyOnTime);
     setLoading(bodyLate);
     setLoading(board);
     setLoading(chase);
@@ -444,6 +599,7 @@ td .name { font-weight: 600; }
     }
     var cards = data.cards || {};
     renderMeta(data.meta);
+    renderOnTime(cards.onTime);
     renderLate(cards.late);
     renderBoard(data);
     renderChase(data);
@@ -454,9 +610,10 @@ td .name { font-weight: 600; }
   /* The request itself failed: every block says so, nothing keeps an old value. */
   function renderFailure(text) {
     renderMeta({ state: "unavailable", fix: text }, true);
+    renderOnTime({ state: "unavailable", fix: text });
     renderLate({ state: "unavailable", fix: text });
     clear(board);
-    clear(chase);
+    renderChase({ suppliers: { state: "unavailable", fix: text } });
     showMessage(text);
     announce();
   }

@@ -6,7 +6,9 @@
 /// shown as zero, None or good.
 ///
 /// Keys appear in the order of the contract: contract, meta, board, thisWeek, cards, views, baskets,
-/// suppliers. A key that no plan has built yet is left out.
+/// suppliers. A key that no plan has built yet is left out. The on-time figures come from the SCO KPI
+/// engine only (D-09): when it fails, the on-time card and every on-time and status cell are unavailable
+/// and the overdue and promised late numbers stay.
 Class BasketRisk.Briefing.Data Extends %RegisteredObject
 {
 
@@ -77,9 +79,12 @@ ClassMethod Build(ctx As %DynamicObject, Output body As %DynamicObject) As %Stat
         set body={}
         do body.%Set("contract",1,"number")
         do body.%Set("meta",..MetaBlock(ctx))
+        set facts=..OnTimeFacts(ctx)
         set cards={}
+        do cards.%Set("onTime",..OnTimeCard(facts))
         do cards.%Set("late",..LateCard(ctx))
         do body.%Set("cards",cards)
+        do body.%Set("suppliers",..SuppliersBlock(ctx,facts))
     } catch ex {
         set sc=ex.AsStatus()
         do ..Record(sc)
@@ -156,6 +161,143 @@ ClassMethod LateCard(ctx As %DynamicObject) As %DynamicObject
         set block=..Blocked("unavailable","OTHER")
     }
     quit block
+}
+
+/// What the on-time card and the supplier table share, read once: {shipments, kpi, kpiFailed}. shipments
+/// is the number of supply shipments (-1 when it could not be counted); kpi is the OnTime.Read result
+/// ("" when there is no shipment or the read failed); kpiFailed is 1 when the engine read failed or a
+/// guard refused its answer. A failure is logged here and never sent. Nothing here needs today (D-06).
+ClassMethod OnTimeFacts(ctx As %DynamicObject) As %DynamicObject
+{
+    set facts={"shipments":-1,"kpi":"","kpiFailed":0}
+    try {
+        $$$ThrowOnError(##class(BasketRisk.Briefing.Supply).ShipmentCount(.shipments))
+        set facts.shipments=shipments
+    } catch ex {
+        do ..Record(ex.AsStatus())
+    }
+    if facts.shipments>0 {
+        try {
+            $$$ThrowOnError(##class(BasketRisk.Briefing.OnTime).Read(ctx.kpiName,.kpi))
+            set facts.kpi=kpi
+        } catch ex {
+            do ..Record(ex.AsStatus())
+            set facts.kpiFailed=1
+        }
+    }
+    quit facts
+}
+
+/// The Supplier on-time delivery card (D-05, D-06, D-09, D-10, D-48): the delivered history in total and
+/// the worst supplier or suppliers. noData without any supply shipment, before any KPI call; a shipment
+/// count that failed is unavailable with OTHER; any engine or guard failure is unavailable with KPI.
+ClassMethod OnTimeCard(facts As %DynamicObject) As %DynamicObject
+{
+    set block=""
+    try {
+        if facts.shipments<0 {
+            set block=..Blocked("unavailable","OTHER")
+        } elseif facts.shipments=0 {
+            set block=..Blocked("noData")
+        } elseif facts.kpiFailed {
+            set block=..Blocked("unavailable","KPI")
+        } else {
+            set kpi=facts.kpi
+            set block=..Blocked("ok")
+            do block.%Set("delivered",kpi.delivered,"number")
+            do block.%Set("onTime",kpi.onTime,"number")
+            do block.%Set("late",kpi.late,"number")
+            do block.%Set("onTimePct",kpi.onTimePct,"string")
+            do block.%Set("latePct",kpi.latePct,"string")
+            do block.%Set("watching",kpi.watching,"number")
+            do block.%Set("warning",kpi.warning,"number")
+            do block.%Set("worst",kpi.worst)
+        }
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        set block=..Blocked("unavailable","OTHER")
+    }
+    quit block
+}
+
+/// Who to chase (D-26, D-43): every supplier with its overdue and promised late POs from the shipments in
+/// transit and its on-time cell from the engine, most overdue POs first, then most promised late POs, then
+/// supplier id. A KPI failure leaves the PO columns and makes only the on-time cells unavailable with KPI.
+/// The PO columns need today: a settings failure makes the block unavailable with PRODUCTION. No shipment
+/// at all is noData; no Supplier row is {state ok, rows []}.
+ClassMethod SuppliersBlock(ctx As %DynamicObject, facts As %DynamicObject) As %DynamicObject
+{
+    set block=""
+    try {
+        if ctx.settingsError'="" {
+            set block=..Blocked("unavailable","PRODUCTION")
+        } elseif facts.shipments<0 {
+            set block=..Blocked("unavailable","OTHER")
+        } elseif facts.shipments=0 {
+            set block=..Blocked("noData")
+        } else {
+            $$$ThrowOnError(##class(BasketRisk.Briefing.Supply).Late(ctx.today,.late))
+            set statement=##class(%SQL.Statement).%New()
+            $$$ThrowOnError(statement.%Prepare("SELECT uid, name FROM SC_Data.Supplier"))
+            set rs=statement.%Execute()
+            kill sorted
+            while rs.%Next() {
+                set id=rs.%Get("uid")
+                set po=late.bySupplier.%Get(id)
+                set overdue=$select($isobject(po):po.overduePos,1:0)
+                set promised=$select($isobject(po):po.promisedLatePos,1:0)
+                set row={}
+                do row.%Set("supplier",id,"string")
+                set name=rs.%Get("name")
+                do row.%Set("name",name,$select(name="":"null",1:"string"))
+                do row.%Set("overduePos",overdue,"number")
+                do row.%Set("promisedLatePos",promised,"number")
+                do row.%Set("onTime",..OnTimeCell(facts,id))
+                set sorted(-overdue,-promised,id)=row
+            }
+            if rs.%SQLCODE<0 $$$ThrowStatus($$$ERROR($$$GeneralError,"supplier SQLCODE "_rs.%SQLCODE_" "_rs.%Message))
+            set rows=[]
+            set a=""
+            for {
+                set a=$order(sorted(a))
+                if a="" quit
+                set b=""
+                for {
+                    set b=$order(sorted(a,b))
+                    if b="" quit
+                    set c=""
+                    for {
+                        set c=$order(sorted(a,b,c))
+                        if c="" quit
+                        do rows.%Push(sorted(a,b,c))
+                    }
+                }
+            }
+            set block=..Blocked("ok")
+            do block.%Set("rows",rows)
+        }
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        set block=..Blocked("unavailable","OTHER")
+    }
+    quit block
+}
+
+/// The on-time cell of one supplier: unavailable with KPI when the engine read failed, noData for a
+/// supplier the engine has no delivered shipment for (UI-SPEC: No delivered shipments), else the counts,
+/// the percentages from the counts and the D-48 status.
+ClassMethod OnTimeCell(facts As %DynamicObject, id As %String) As %DynamicObject
+{
+    if facts.kpiFailed quit ..Blocked("unavailable","KPI")
+    set one=facts.kpi.bySupplier.%Get(id)
+    if '$isobject(one) quit ..Blocked("noData")
+    set cell=..Blocked("ok")
+    do cell.%Set("delivered",one.delivered,"number")
+    do cell.%Set("onTime",one.onTime,"number")
+    do cell.%Set("onTimePct",one.onTimePct,"string")
+    do cell.%Set("latePct",one.latePct,"string")
+    do cell.%Set("status",one.status,"string")
+    quit cell
 }
 
 /// A block that holds only its state and its fix line. state is "ok", "unavailable" or "noData". fixKind
