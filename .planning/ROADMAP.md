@@ -268,7 +268,7 @@ Plans:
 - [ ] 05-10-PLAN.md — Tracer: row expansion in place (D-25): lots to use, held lots, late POs, suppliers, stores (runs only if the D-37 decision keeps it)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 05-11-PLAN.md — Tracer: This week, four server sentences (D-24) (runs only if the D-37 decision keeps it)
+- [ ] 05-11-PLAN.md — Tracer: This week, four server sentences (D-24), with its page section, README line and API schema entry, none of which exists before it (runs only if the D-37 decision keeps it)
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 05-12-PLAN.md — Tracer: four versioned BasketRisk_BI views with the page's rules and item and basket names, equal to the key (precondition: D-37 keeps Power BI and the connection is proven, D-31)
