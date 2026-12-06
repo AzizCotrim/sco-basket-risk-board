@@ -22,16 +22,17 @@ Parameter FIXPRODUCTION = "Check the production with do ##class(BasketRisk.Setup
 Parameter FIXOTHER = "Run scripts/check_briefing.sh to find the failing query, then press Refresh briefing.";
 
 /// The context of one request, read from the running production. ctx is {today, expiryWindowDays,
-/// orderWindowDays, uidPrefix, boardComplete, boardHour, boardSource, kpiName, settingsError}.
-/// settingsError is "" when the settings were read, else the internal text of the failure (logged here,
-/// never sent). It never fails: a settings failure is in settingsError and the blocks that need today
-/// answer unavailable (cards.onTime does not need today, D-06).
+/// orderWindowDays, uidPrefix, boardComplete, boardHour, boardSource, kpiName, settingsError, boardError}.
+/// settingsError and boardError are "" when that part was read, else the internal text of the failure
+/// (logged here, never sent). The settings (Stock.Settings) and the humidity board (BoardState.Read, then
+/// Stock.ValidBoard) are read apart: a settings failure sets settingsError and the blocks that need today
+/// answer unavailable (cards.onTime does not need today, D-06); a board failure sets boardError only, so
+/// the dates and the stock figures stay (D-39). It never fails.
 ClassMethod LiveContext(Output ctx As %DynamicObject) As %Status
 {
-    set (today,windowDays,orderDays,uidPrefix,boardComplete,boardHour,error)=""
+    set (today,windowDays,orderDays,uidPrefix,boardComplete,boardHour,error,boardError)=""
     try {
-        set sc=##class(BasketRisk.Lot.Stock).Context(.today,.windowDays,.uidPrefix,.boardComplete,.boardHour)
-        if $$$ISOK(sc) set sc=..OrderWindowDays(.orderDays)
+        set sc=##class(BasketRisk.Lot.Stock).Settings(.today,.windowDays,.orderDays,.uidPrefix)
     } catch ex {
         set sc=ex.AsStatus()
     }
@@ -39,6 +40,20 @@ ClassMethod LiveContext(Output ctx As %DynamicObject) As %Status
         do ..Record(sc)
         set error=$system.Status.GetErrorText(sc)
         if error="" set error="settings could not be read"
+    }
+    try {
+        set sc=##class(BasketRisk.Humidity.BoardState).Read(##class(BasketRisk.Lot.Stock).#SERVICE,.boardComplete,.boardHour)
+        if $$$ISOK(sc)&&'##class(BasketRisk.Lot.Stock).ValidBoard(boardComplete,boardHour) {
+            set sc=$$$ERROR($$$GeneralError,"the humidity board is not valid: complete="_boardComplete_" lastHour="_boardHour)
+        }
+    } catch ex {
+        set sc=ex.AsStatus()
+    }
+    if $$$ISERR(sc) {
+        do ..Record(sc)
+        set (boardComplete,boardHour)=""
+        set boardError=$system.Status.GetErrorText(sc)
+        if boardError="" set boardError="the humidity board could not be read"
     }
     set ctx={}
     do ctx.%Set("today",today,"string")
@@ -50,22 +65,7 @@ ClassMethod LiveContext(Output ctx As %DynamicObject) As %Status
     do ctx.%Set("boardSource",##class(BasketRisk.Lot.Stock).#SERVICE,"string")
     do ctx.%Set("kpiName",##class(BasketRisk.Setup.Briefing).#KPINAME,"string")
     do ctx.%Set("settingsError",error,"string")
-    quit $$$OK
-}
-
-/// The OrderWindowDays setting of the issue Operation, read as the Lot API reads its settings: the
-/// effective value of the running production, class default included. A missing item or setting or a
-/// value that is not 1 to 999 is an error, never a fallback.
-ClassMethod OrderWindowDays(Output days As %Integer) As %Status
-{
-    set days=""
-    set prod=##class(Ens.Config.Production).%OpenId(##class(BasketRisk.Setup.Production).#PRODUCTION)
-    if '$isobject(prod) quit $$$ERROR($$$GeneralError,"Production "_##class(BasketRisk.Setup.Production).#PRODUCTION_" not found")
-    set item=prod.FindItemByConfigName("BasketRisk.Issue.Operation")
-    if '$isobject(item) quit $$$ERROR($$$GeneralError,"production item BasketRisk.Issue.Operation not found")
-    if 'item.GetModifiedSetting("OrderWindowDays",.value) quit $$$ERROR($$$GeneralError,"setting OrderWindowDays of BasketRisk.Issue.Operation not found")
-    if '##class(BasketRisk.Lot.Stock).ValidWindow($get(value)) quit $$$ERROR($$$GeneralError,"the OrderWindowDays setting must be 1 to 999 days: "_$get(value))
-    set days=+value
+    do ctx.%Set("boardError",boardError,"string")
     quit $$$OK
 }
 
@@ -83,6 +83,7 @@ ClassMethod Build(ctx As %DynamicObject, Output body As %DynamicObject) As %Stat
         set cards={}
         do cards.%Set("onTime",..OnTimeCard(facts))
         do cards.%Set("late",..LateCard(ctx))
+        do cards.%Set("expiring",..ExpiringCard(ctx))
         do body.%Set("cards",cards)
         do body.%Set("suppliers",..SuppliersBlock(ctx,facts))
     } catch ex {
@@ -155,6 +156,27 @@ ClassMethod LateCard(ctx As %DynamicObject) As %DynamicObject
                 do block.%Set("promisedLateUnits",late.promisedLateUnits,"number")
                 do block.%Set("bothPos",late.bothPos,"number")
             }
+        }
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        set block=..Blocked("unavailable","OTHER")
+    }
+    quit block
+}
+
+/// The Expiring stock card (D-11, D-12): the share of units in stock that expire inside the window, the
+/// expired units apart and the items behind it. It needs today and the window: a settings failure makes it
+/// unavailable with PRODUCTION; a lot without a readable expirationDate or any other failure is unavailable
+/// with OTHER, never a lower count. An inventory table with no rows at all is noData.
+ClassMethod ExpiringCard(ctx As %DynamicObject) As %DynamicObject
+{
+    set block=""
+    try {
+        if ctx.settingsError'="" {
+            set block=..Blocked("unavailable","PRODUCTION")
+        } else {
+            $$$ThrowOnError(##class(BasketRisk.Briefing.Expiry).Lots(.rows,.totalRows))
+            $$$ThrowOnError(##class(BasketRisk.Briefing.Expiry).Card(rows,totalRows,ctx.today,ctx.expiryWindowDays,.block))
         }
     } catch ex {
         do ..Record(ex.AsStatus())

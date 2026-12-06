@@ -26,18 +26,46 @@ Parameter SERVICE = "BasketRisk.Humidity.Service";
 ClassMethod Context(Output today As %String, Output windowDays As %Integer, Output uidPrefix As %String, Output boardComplete As %Boolean, Output boardHour As %String) As %Status
 {
     set (today,windowDays,uidPrefix,boardComplete,boardHour)=""
-    set prod=##class(Ens.Config.Production).%OpenId(##class(BasketRisk.Setup.Production).#PRODUCTION)
-    if '$isobject(prod) quit $$$ERROR($$$GeneralError,"Production "_##class(BasketRisk.Setup.Production).#PRODUCTION_" not found")
-    set sc=..Setting(prod,..#SERVICE,"Today",.day)
+    set sc=..Base(.day,.window,.prefix)
     if $$$ISERR(sc) quit sc
-    if '##class(BasketRisk.Humidity.Weather).ValidToday(day) quit $$$ERROR($$$GeneralError,"the Today setting is not a real date (yyyy-mm-dd): "_day)
-    set sc=..Setting(prod,"BasketRisk.Issue.Operation","ExpiryWindowDays",.window)
-    if $$$ISERR(sc) quit sc
-    if '..ValidWindow(window) quit $$$ERROR($$$GeneralError,"the ExpiryWindowDays setting must be 1 to 999 days: "_window)
     set sc=##class(BasketRisk.Humidity.BoardState).Read(..#SERVICE,.complete,.hour)
     if $$$ISERR(sc) quit sc
-    set today=day,windowDays=+window,uidPrefix=##class(BasketRisk.Issue.Operation).#UIDPREFIX
+    set today=day,windowDays=window,uidPrefix=prefix
     set boardComplete=complete,boardHour=hour
+    quit $$$OK
+}
+
+/// The production settings without the humidity board, for the Monday briefing, which reads the board on
+/// its own so that an unreadable board does not hide the dates (D-39): today is the Today setting of the
+/// humidity Service, expiryWindowDays the ExpiryWindowDays and orderWindowDays the OrderWindowDays
+/// setting of the issue Operation, uidPrefix the prefix of the real humidity issues. The same checks as
+/// Context, and the order window must be 1 to 999 days too. An error leaves every output "".
+ClassMethod Settings(Output today As %String, Output expiryWindowDays As %Integer, Output orderWindowDays As %Integer, Output uidPrefix As %String) As %Status
+{
+    set (today,expiryWindowDays,orderWindowDays,uidPrefix)=""
+    set sc=..Base(.day,.window,.prefix,.prod)
+    if $$$ISERR(sc) quit sc
+    set sc=..Setting(prod,"BasketRisk.Issue.Operation","OrderWindowDays",.order)
+    if $$$ISERR(sc) quit sc
+    if '..ValidWindow(order) quit $$$ERROR($$$GeneralError,"the OrderWindowDays setting must be 1 to 999 days: "_order)
+    set today=day,expiryWindowDays=window,orderWindowDays=+order,uidPrefix=prefix
+    quit $$$OK
+}
+
+/// What Context and Settings share: today, the expiry window and the uid prefix of the running
+/// production, and the open production prod. The outputs are "" on an error.
+ClassMethod Base(Output day As %String, Output window As %Integer, Output prefix As %String, Output prod As Ens.Config.Production) As %Status [ Private ]
+{
+    set (day,window,prefix)=""
+    set prod=##class(Ens.Config.Production).%OpenId(##class(BasketRisk.Setup.Production).#PRODUCTION)
+    if '$isobject(prod) quit $$$ERROR($$$GeneralError,"Production "_##class(BasketRisk.Setup.Production).#PRODUCTION_" not found")
+    set sc=..Setting(prod,..#SERVICE,"Today",.found)
+    if $$$ISERR(sc) quit sc
+    if '##class(BasketRisk.Humidity.Weather).ValidToday(found) quit $$$ERROR($$$GeneralError,"the Today setting is not a real date (yyyy-mm-dd): "_found)
+    set sc=..Setting(prod,"BasketRisk.Issue.Operation","ExpiryWindowDays",.have)
+    if $$$ISERR(sc) quit sc
+    if '..ValidWindow(have) quit $$$ERROR($$$GeneralError,"the ExpiryWindowDays setting must be 1 to 999 days: "_have)
+    set day=found,window=+have,prefix=##class(BasketRisk.Issue.Operation).#UIDPREFIX
     quit $$$OK
 }
 
