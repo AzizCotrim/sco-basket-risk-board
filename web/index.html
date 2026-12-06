@@ -76,6 +76,15 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   border-radius: 4px;
 }
 .message[hidden] { display: none; }
+.message p { margin: var(--xs) 0 0 0; }
+.message p:first-child { margin-top: 0; }
+.card-warning {
+  padding: var(--sm) var(--md);
+  color: var(--mid-ink);
+  background: var(--mid-bg);
+  border-left: 4px solid var(--mid-ink);
+  border-radius: 4px;
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -181,12 +190,14 @@ th .name, td .name { font-weight: 600; }
       <ul class="meta">
         <li id="business-today">Business today: Loading&hellip;</li>
         <li id="today-fix" hidden></li>
+        <li id="humidity-meta">Humidity last evaluated: Loading&hellip;</li>
         <li id="loaded-at">Loaded: not yet</li>
       </ul>
     </div>
     <button type="button" id="refresh">Refresh briefing</button>
   </header>
   <p id="message" class="message" role="status" hidden></p>
+  <div id="banner" class="message" role="status" data-area="banner" hidden></div>
   <main id="briefing">
     <section class="block" aria-labelledby="h-cards">
       <h2 id="h-cards" class="sr-only">KPI cards</h2>
@@ -205,6 +216,11 @@ th .name, td .name { font-weight: 600; }
           <h3 id="t-expiring">Expiring stock</h3>
           <div class="card-body" id="body-expiring"></div>
           <button type="button" class="card-button" id="btn-expiring" aria-pressed="false" disabled>Show affected baskets</button>
+        </article>
+        <article class="card" id="card-issues" data-area="card-issues" aria-labelledby="t-issues">
+          <h3 id="t-issues">Open issues</h3>
+          <div class="card-body" id="body-issues"></div>
+          <button type="button" class="card-button" id="btn-issues" aria-pressed="false" disabled>Show affected baskets</button>
         </article>
       </div>
     </section>
@@ -243,6 +259,9 @@ th .name, td .name { font-weight: 600; }
   var bodyOnTime = document.getElementById("body-ontime");
   var bodyLate = document.getElementById("body-late");
   var bodyExpiring = document.getElementById("body-expiring");
+  var bodyIssues = document.getElementById("body-issues");
+  var humidityMeta = document.getElementById("humidity-meta");
+  var banner = document.getElementById("banner");
   var detailSection = document.getElementById("sec-detail");
   var detailTitle = document.getElementById("h-detail");
   var detail = document.getElementById("detail");
@@ -594,6 +613,197 @@ th .name, td .name { font-weight: 600; }
     detail.appendChild(wrap);
   }
 
+  /* ---------- humidity board (D-14, D-39): header line, banner and the warning of card 4 ---------- */
+
+  /* A stored hour yyyy-mm-ddThh:00 as "Nov 26, 2026 17:00". */
+  function hourText(text) {
+    var match = typeof text === "string" ? /^(\d{4}-\d{2}-\d{2})T(\d{2}):00$/.exec(text) : null;
+    var shown = match ? dayText(match[1]) : null;
+    return shown === null ? null : shown + " " + match[2] + ":00";
+  }
+
+  /* The board as {ok, complete, hour} or {ok: false, fix}: never a guess. A board that is not complete
+     says so; one the page cannot read is unavailable. */
+  function boardModel(data) {
+    var board = data ? data.board : null;
+    if (!board || typeof board !== "object") {
+      return { ok: false, fix: NOT_LOADED };
+    }
+    if (board.state !== "ok") {
+      return { ok: false, fix: typeof board.fix === "string" && board.fix !== "" ? board.fix : NOT_LOADED };
+    }
+    var hour = board.lastHour === null ? null : hourText(board.lastHour);
+    if (typeof board.complete !== "boolean" || (board.lastHour !== null && hour === null)) {
+      return { ok: false, fix: NOT_LOADED };
+    }
+    return { ok: true, complete: board.complete, hour: hour };
+  }
+
+  function incompleteText(model) {
+    return "Humidity board incomplete: check again before shipping. Last evaluated hour: " + (model.hour === null ? "never" : model.hour) + ".";
+  }
+
+  function renderHumidityMeta(model) {
+    humidityMeta.className = "";
+    humidityMeta.removeAttribute("data-unavailable");
+    if (model && model.ok) {
+      humidityMeta.textContent = "Humidity last evaluated: " + (model.hour === null ? "never" : model.hour);
+      return;
+    }
+    humidityMeta.textContent = "Humidity last evaluated: unavailable";
+    humidityMeta.className = "inline-unavailable";
+    humidityMeta.setAttribute("data-unavailable", "1");
+  }
+
+  function renderBanner(model) {
+    clear(banner);
+    banner.removeAttribute("data-unavailable");
+    banner.hidden = true;
+    if (!model) {
+      return;
+    }
+    if (model.ok && model.complete) {
+      return;
+    }
+    if (model.ok) {
+      banner.appendChild(el("p", null, incompleteText(model)));
+    } else {
+      var line = el("p", null, "Humidity board state unavailable: check again before shipping.");
+      banner.appendChild(line);
+      banner.appendChild(fixNode(model.fix));
+      banner.setAttribute("data-unavailable", "1");
+    }
+    banner.hidden = false;
+  }
+
+  /* ---------- card: Open issues (D-13, D-19) ---------- */
+
+  function basketsValid(list) {
+    if (!Array.isArray(list)) {
+      return false;
+    }
+    for (var i = 0; i < list.length; i += 1) {
+      var b = list[i];
+      if (!b || typeof b.basket !== "string" || !isNumber(b.units) || (b.name !== null && typeof b.name !== "string")) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /* The block when the card can show its figures, else null. */
+  function issuesModel(data) {
+    var block = data && data.cards ? data.cards.issues : null;
+    if (!block || block.state !== "ok" || !isNumber(block.total) || !isNumber(block.humidity) || !isNumber(block.other)) {
+      return null;
+    }
+    if (!Array.isArray(block.noBaskets) || !Array.isArray(block.rows)) {
+      return null;
+    }
+    for (var i = 0; i < block.noBaskets.length; i += 1) {
+      if (typeof block.noBaskets[i] !== "string") {
+        return null;
+      }
+    }
+    for (var j = 0; j < block.rows.length; j += 1) {
+      var row = block.rows[j];
+      var typeOk = row && (row.type === "humidity" || row.type === "other");
+      if (!typeOk || typeof row.uid !== "string" || typeof row.label !== "string" || typeof row.status !== "string" || (row.level !== null && typeof row.level !== "string") || !basketsValid(row.baskets)) {
+        return null;
+      }
+    }
+    return { block: block, board: boardModel(data) };
+  }
+
+  function noBasketsLine(labels) {
+    var shown = labels.slice(0, 3).join(", ");
+    if (labels.length > 3) {
+      shown += " and " + count(labels.length - 3) + " more";
+    }
+    return count(labels.length) + " with no baskets affected: " + shown;
+  }
+
+  function renderIssues(data) {
+    clear(bodyIssues);
+    var block = data.cards ? data.cards.issues : null;
+    var state = stateNode(block, []);
+    if (state) {
+      bodyIssues.appendChild(state);
+      return;
+    }
+    var model = issuesModel(data);
+    if (!model) {
+      bodyIssues.appendChild(unavailableNode(NOT_LOADED));
+      return;
+    }
+    var b = model.block;
+    bodyIssues.appendChild(el("span", "value", count(b.total)));
+    bodyIssues.appendChild(el("p", null, count(b.humidity) + " humidity " + MIDDOT + " " + count(b.other) + " other"));
+    if (b.noBaskets.length > 0) {
+      bodyIssues.appendChild(el("p", null, noBasketsLine(b.noBaskets)));
+    }
+    if (model.board.ok && !model.board.complete) {
+      bodyIssues.appendChild(el("p", "card-warning", incompleteText(model.board)));
+    }
+    bodyIssues.appendChild(el("p", "def", "SCO issues with any status other than closed."));
+  }
+
+  function levelCell(row) {
+    var td = el("td");
+    if (row.type !== "humidity") {
+      td.textContent = EMDASH;
+    } else if (row.level === "critical") {
+      td.appendChild(el("span", "chip chip-high", "Critical"));
+    } else if (row.level === "alert") {
+      td.appendChild(el("span", "chip chip-mid", "Alert"));
+    } else {
+      td.appendChild(el("span", "chip chip-mid", "Level unknown"));
+    }
+    return td;
+  }
+
+  function basketsCell(baskets) {
+    var td = el("td");
+    if (baskets.length === 0) {
+      td.textContent = "No baskets affected";
+      return td;
+    }
+    for (var i = 0; i < baskets.length; i += 1) {
+      var b = baskets[i];
+      var name = typeof b.name === "string" && b.name !== "" ? b.name + " " : "";
+      td.appendChild(el("p", null, name + b.basket + ": " + plural(b.units, "unit", "units")));
+    }
+    return td;
+  }
+
+  function issuesPanel(model) {
+    detailTitle.textContent = "Open issues";
+    var rows = model.block.rows;
+    if (rows.length === 0) {
+      detail.appendChild(el("p", null, "No open issues."));
+      return;
+    }
+    var table = el("table");
+    table.appendChild(headRow([["Issue", ""], ["Type", ""], ["SCO status", ""], ["Level", ""], ["Baskets affected", ""]]));
+    var tbody = el("tbody");
+    for (var i = 0; i < rows.length; i += 1) {
+      var tr = el("tr");
+      var th = el("th");
+      th.setAttribute("scope", "row");
+      th.appendChild(el("span", "name", rows[i].label));
+      tr.appendChild(th);
+      tr.appendChild(cell("", rows[i].type === "humidity" ? "Humidity" : "Other"));
+      tr.appendChild(cell("", rows[i].status === "" ? "No status" : rows[i].status));
+      tr.appendChild(levelCell(rows[i]));
+      tr.appendChild(basketsCell(rows[i].baskets));
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    var wrap = el("div", "table-wrap scroll");
+    wrap.appendChild(table);
+    detail.appendChild(wrap);
+  }
+
   /* ---------- card selection (D-16): at most one card, its panel under the cards ---------- */
 
   var VIEWS = {
@@ -602,6 +812,12 @@ th .name, td .name { font-weight: 600; }
       button: document.getElementById("btn-expiring"),
       model: expiringModel,
       panel: expiringPanel
+    },
+    issues: {
+      card: document.getElementById("card-issues"),
+      button: document.getElementById("btn-issues"),
+      model: issuesModel,
+      panel: issuesPanel
     }
   };
 
@@ -645,6 +861,8 @@ th .name, td .name { font-weight: 600; }
     for (var i = 0; i < keys.length; i += 1) {
       VIEWS[keys[i]].button.disabled = true;
       VIEWS[keys[i]].card.classList.remove("selected");
+      VIEWS[keys[i]].button.setAttribute("aria-pressed", "false");
+      VIEWS[keys[i]].button.textContent = "Show affected baskets";
     }
   }
 
@@ -793,6 +1011,11 @@ th .name, td .name { font-weight: 600; }
     setLoading(bodyOnTime);
     setLoading(bodyLate);
     setLoading(bodyExpiring);
+    setLoading(bodyIssues);
+    humidityMeta.textContent = "Humidity last evaluated: Loading" + ELLIPSIS;
+    humidityMeta.className = "";
+    humidityMeta.removeAttribute("data-unavailable");
+    renderBanner(null);
     lastData = null;
     suspendSelection();
     setLoading(board);
@@ -838,6 +1061,10 @@ th .name, td .name { font-weight: 600; }
     renderLate(cards.late);
     lastData = data;
     renderExpiring(data);
+    renderIssues(data);
+    var humidity = boardModel(data);
+    renderHumidityMeta(humidity);
+    renderBanner(humidity);
     applySelection();
     renderBoard(data);
     renderChase(data);
@@ -853,6 +1080,9 @@ th .name, td .name { font-weight: 600; }
     lastData = null;
     selected = null;
     renderExpiring({ cards: { expiring: { state: "unavailable", fix: text } } });
+    renderIssues({ cards: { issues: { state: "unavailable", fix: text } } });
+    renderHumidityMeta(null);
+    renderBanner(null);
     applySelection();
     clear(board);
     renderChase({ suppliers: { state: "unavailable", fix: text } });

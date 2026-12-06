@@ -80,10 +80,13 @@ ClassMethod Build(ctx As %DynamicObject, Output body As %DynamicObject) As %Stat
         do body.%Set("contract",1,"number")
         do body.%Set("meta",..MetaBlock(ctx))
         set facts=..OnTimeFacts(ctx)
+        set packed=..PackableFacts(ctx,.holds)
+        do body.%Set("board",..BoardBlock(ctx,packed))
         set cards={}
         do cards.%Set("onTime",..OnTimeCard(facts))
         do cards.%Set("late",..LateCard(ctx))
         do cards.%Set("expiring",..ExpiringCard(ctx))
+        do cards.%Set("issues",..IssuesCard(ctx,packed,.holds))
         do body.%Set("cards",cards)
         do body.%Set("suppliers",..SuppliersBlock(ctx,facts))
     } catch ex {
@@ -177,6 +180,86 @@ ClassMethod ExpiringCard(ctx As %DynamicObject) As %DynamicObject
         } else {
             $$$ThrowOnError(##class(BasketRisk.Briefing.Expiry).Lots(.rows,.totalRows))
             $$$ThrowOnError(##class(BasketRisk.Briefing.Expiry).Card(rows,totalRows,ctx.today,ctx.expiryWindowDays,.block))
+        }
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        set block=..Blocked("unavailable","OTHER")
+    }
+    quit block
+}
+
+/// What the humidity board and the issues card share, read once per answer: {ran, kind, failed, answers,
+/// board}. The 8 packable answers and the board they agree on come from Board.Packables, which runs only
+/// with readable settings and a readable board (ran 0 otherwise, failed 0). failed is 1 when it ran and
+/// failed (logged here, never sent), kind then "linkIncomplete", "board" or "". board is the board of
+/// Combine; when Packables failed for another reason than the board it is the board of the first read,
+/// and with nothing read it is "". holds(zone) = level is the last read of the holds.
+ClassMethod PackableFacts(ctx As %DynamicObject, Output holds) As %DynamicObject
+{
+    kill holds
+    set facts={"ran":0,"kind":"","failed":0,"answers":"","board":""}
+    if (ctx.settingsError'="")||(ctx.boardError'="") quit facts
+    try {
+        set facts.ran=1
+        set sc=##class(BasketRisk.Briefing.Board).Packables(ctx,.answers,.board,.found,.kind)
+        if $$$ISERR(sc) {
+            do ..Record(sc)
+            set facts.failed=1,facts.kind=kind
+            if kind'="board" set facts.board=##class(BasketRisk.Lot.Stock).BoardObject(ctx.boardComplete,ctx.boardHour)
+        } else {
+            set facts.answers=answers,facts.board=board
+            merge holds=found
+        }
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        set facts.failed=1,facts.kind=""
+        set facts.board=##class(BasketRisk.Lot.Stock).BoardObject(ctx.boardComplete,ctx.boardHour)
+    }
+    quit facts
+}
+
+/// The humidity board state (D-14, D-39): {state, fix, complete, lastHour}. Unavailable with PRODUCTION
+/// when the settings or the board could not be read or the last read of the board failed. An incomplete
+/// board is state ok with complete false and keeps every count. When the packable answers failed for
+/// another reason the board of the first read is shown.
+ClassMethod BoardBlock(ctx As %DynamicObject, packed As %DynamicObject) As %DynamicObject
+{
+    set block=""
+    try {
+        if (ctx.settingsError'="")||(ctx.boardError'="")||((packed.failed)&&(packed.kind="board")) {
+            set block=..Blocked("unavailable","PRODUCTION")
+        } else {
+            set board=packed.board
+            set block=..Blocked("ok")
+            do block.%Set("complete",board.complete,"boolean")
+            set hour=board.lastHour
+            do block.%Set("lastHour",hour,$select(hour="":"null",1:"string"))
+        }
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        set block=..Blocked("unavailable","OTHER")
+    }
+    quit block
+}
+
+/// The Open issues card (D-13, D-19, D-39, D-40): the open SCO issues with the baskets held in each humidity
+/// zone. It needs the settings, the board and the packable answers: unavailable with PRODUCTION when the
+/// settings or the board cannot be read, with LINK when a soft lot with stock has no zone link, with OTHER
+/// for any other failure. An incomplete board keeps the count.
+ClassMethod IssuesCard(ctx As %DynamicObject, packed As %DynamicObject, ByRef holds) As %DynamicObject
+{
+    set block=""
+    try {
+        if (ctx.settingsError'="")||(ctx.boardError'="")||((packed.failed)&&(packed.kind="board")) {
+            set block=..Blocked("unavailable","PRODUCTION")
+        } elseif (packed.failed)&&(packed.kind="linkIncomplete") {
+            set block=..Blocked("unavailable","LINK")
+        } elseif packed.failed {
+            set block=..Blocked("unavailable","OTHER")
+        } else {
+            $$$ThrowOnError(##class(BasketRisk.Briefing.Issues).Rows(.rows))
+            $$$ThrowOnError(##class(BasketRisk.Briefing.Issues).Zones(.zones))
+            $$$ThrowOnError(##class(BasketRisk.Briefing.Issues).Card(rows,ctx.uidPrefix,.zones,.holds,packed.answers,.block))
         }
     } catch ex {
         do ..Record(ex.AsStatus())
