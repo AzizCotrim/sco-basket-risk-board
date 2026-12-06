@@ -240,7 +240,42 @@ Plans:
   4. The share of stock expiring (quantity within 21 days) and the count of open issues are shown
   5. Each KPI points to the baskets it affects, so Sam can see which baskets sit behind each number
   6. An interactive Power BI report connected to the SCO data goes from late suppliers → POs → baskets, so Sam can decide which supplier to chase
-**Plans**: TBD
+**Plans**: 13 plans in 10 waves
+
+Plans:
+**Wave 1**
+- [ ] 05-01-PLAN.md — Tracer: stdlib briefing oracle from a raw SQL dump; answer key part 1 (cards, supplier table, board, BI rows) committed alone before any briefing code (D-35)
+- [ ] 05-02-PLAN.md — Tracer: minimal role and /basketrisk web app prove the password dialog (D-47 stop rule); page and /data served; KPI BasketRiskSupplierLate and cube build in an idempotent setup
+- [ ] 05-03-PLAN.md — Tracer: README connection steps; author installs Power BI Desktop and the IRIS ODBC driver and proves the connection to localhost:1972 (checkpoint, D-31)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 05-04-PLAN.md — Tracer: late POs and on-time cards plus Who to chase from Supply and the SCO KPI engine with every guard, equal to the key
+- [ ] 05-05-PLAN.md — Answer key part 2: baskets, the five views and the This week sentences, committed alone before the board code
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 05-06-PLAN.md — Tracer: expiring stock and open issues cards, consistent humidity board, banner and both detail panels (four cards done)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 05-07-PLAN.md — Tracer: scripts/check_briefing.sh four-way check (D-35), OpenAPI routes, README Monday briefing, preview of every UI state
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 05-08-PLAN.md — Tracer: Basket Risk Board with packable, store orders at risk (Impact rule made public) and held units; default and open-issues views
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 05-09-PLAN.md — Tracer: late, expiring and supplier columns and views; cards 1 to 3 filter and order the board
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 05-10-PLAN.md — Tracer: row expansion in place (D-25): lots to use, held lots, late POs, suppliers, stores
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 05-11-PLAN.md — Tracer: This week, four server sentences (D-24)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 05-12-PLAN.md — Tracer: four versioned BasketRisk_BI views with the page's rules, equal to the key
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 05-13-PLAN.md — Tracer: author builds the one-page Power BI report, exports a .pbit without data, screenshots (checkpoint, cut first per D-37)
+
 **UI hint**: yes
 **Notes**:
   - KPI definitions are brief decision 8 and are not changed here: "promised late", "overdue", expiring = quantity within 21 days, supplier on time = against committed date.
