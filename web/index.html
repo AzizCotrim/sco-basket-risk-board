@@ -213,7 +213,7 @@ td .under { display: block; margin-top: var(--xs); }
         <article class="card" id="card-late" data-area="card-late" aria-labelledby="t-late">
           <h3 id="t-late">Late supplier POs</h3>
           <div class="card-body" id="body-late"></div>
-          <button type="button" class="card-button" id="btn-late" disabled>Show affected baskets</button>
+          <button type="button" class="card-button" id="btn-late" aria-pressed="false" disabled>Show affected baskets</button>
         </article>
         <article class="card" id="card-expiring" data-area="card-expiring" aria-labelledby="t-expiring">
           <h3 id="t-expiring">Expiring stock</h3>
@@ -445,6 +445,14 @@ td .under { display: block; margin-top: var(--xs); }
 
   /* ---------- card: Late supplier POs (D-01 to D-04) ---------- */
 
+  var LATE_FIELDS = ["overduePos", "overdueUnits", "promisedLatePos", "promisedLateUnits", "bothPos"];
+
+  /* The block when the card can show its figures, else null. */
+  function lateModel(data) {
+    var block = data && data.cards ? data.cards.late : null;
+    return stateNode(block, LATE_FIELDS) === null ? { block: block } : null;
+  }
+
   function pairColumn(value, caption, units) {
     var column = el("div");
     column.appendChild(el("span", "value", count(value)));
@@ -455,7 +463,7 @@ td .under { display: block; margin-top: var(--xs); }
 
   function renderLate(block) {
     clear(bodyLate);
-    var state = stateNode(block, ["overduePos", "overdueUnits", "promisedLatePos", "promisedLateUnits", "bothPos"]);
+    var state = stateNode(block, LATE_FIELDS);
     if (state) {
       bodyLate.appendChild(state);
       return;
@@ -810,16 +818,27 @@ td .under { display: block; margin-top: var(--xs); }
 
   /* ---------- card selection (D-16): at most one card, its panel under the cards ---------- */
 
+  var SHOW_BASKETS = "Show affected baskets";
+
   var VIEWS = {
+    late: {
+      card: document.getElementById("card-late"),
+      button: document.getElementById("btn-late"),
+      label: SHOW_BASKETS,
+      model: lateModel,
+      panel: null
+    },
     expiring: {
       card: document.getElementById("card-expiring"),
       button: document.getElementById("btn-expiring"),
+      label: SHOW_BASKETS,
       model: expiringModel,
       panel: expiringPanel
     },
     issues: {
       card: document.getElementById("card-issues"),
       button: document.getElementById("btn-issues"),
+      label: SHOW_BASKETS,
       model: issuesModel,
       panel: issuesPanel
     }
@@ -849,9 +868,9 @@ td .under { display: block; margin-top: var(--xs); }
       var on = keys[j] === selected;
       VIEWS[keys[j]].card.classList.toggle("selected", on);
       VIEWS[keys[j]].button.setAttribute("aria-pressed", on ? "true" : "false");
-      VIEWS[keys[j]].button.textContent = on ? "Show all baskets" : "Show affected baskets";
+      VIEWS[keys[j]].button.textContent = on ? "Show all baskets" : VIEWS[keys[j]].label;
     }
-    if (selected !== null) {
+    if (selected !== null && VIEWS[selected].panel !== null) {
       VIEWS[selected].panel(models[selected]);
       detailSection.hidden = false;
     }
@@ -866,7 +885,7 @@ td .under { display: block; margin-top: var(--xs); }
       VIEWS[keys[i]].button.disabled = true;
       VIEWS[keys[i]].card.classList.remove("selected");
       VIEWS[keys[i]].button.setAttribute("aria-pressed", "false");
-      VIEWS[keys[i]].button.textContent = "Show affected baskets";
+      VIEWS[keys[i]].button.textContent = VIEWS[keys[i]].label;
     }
   }
 
@@ -932,8 +951,12 @@ td .under { display: block; margin-top: var(--xs); }
     return true;
   }
 
-  /* A column that is not usable says Unavailable with its fix line, never 0 or None. */
+  /* A column that is not usable says Unavailable with its fix line, never 0 or None; one whose source
+     table has no rows says No data loaded. */
   function blockedCell(className, block) {
+    if (block && block.state === "noData") {
+      return cell(className, noDataNode());
+    }
     var fix = block && block.state !== "ok" ? block.fix : NOT_LOADED;
     return cell(className, unavailableNode(fix));
   }
@@ -964,6 +987,21 @@ td .under { display: block; margin-top: var(--xs); }
     return cell("num", count(block.count));
   }
 
+  /* Late POs of the components of a basket (D-17, D-41): the server counts each unit once. */
+  function lateCell(block) {
+    var fields = ["pos", "units", "overduePos", "promisedLatePos", "bothPos"];
+    if (stateNode(block, fields) !== null) {
+      return blockedCell("", block);
+    }
+    if (block.pos === 0) {
+      return cell("", "None");
+    }
+    var td = el("td");
+    td.appendChild(el("span", null, plural(block.pos, "PO", "POs") + " " + MIDDOT + " " + plural(block.units, "unit", "units")));
+    td.appendChild(el("span", "under muted", count(block.overduePos) + " overdue, " + count(block.promisedLatePos) + " promised late, " + count(block.bothPos) + " in both"));
+    return td;
+  }
+
   function heldCell(block) {
     if (!block || block.state !== "ok" || !isNumber(block.units) || !isTextList(block.zones)) {
       return blockedCell("", block);
@@ -986,6 +1024,7 @@ td .under { display: block; margin-top: var(--xs); }
       ["Basket", "", null],
       ["Packable today", "num", incomplete],
       ["Store orders at risk", "num", end === null ? null : "Open, requested before " + end + ", overdue included"],
+      ["Late POs", "", null],
       ["Held by humidity", "", incomplete]
     ];
     var head = el("tr");
@@ -1011,6 +1050,7 @@ td .under { display: block; margin-top: var(--xs); }
       tr.appendChild(itemCell(rows[i].name, rows[i].basket));
       tr.appendChild(packableCell(rows[i].packable));
       tr.appendChild(ordersCell(rows[i].orders));
+      tr.appendChild(lateCell(rows[i].late));
       tr.appendChild(heldCell(rows[i].held));
       tbody.appendChild(tr);
     }

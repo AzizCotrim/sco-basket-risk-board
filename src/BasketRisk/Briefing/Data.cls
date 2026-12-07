@@ -85,11 +85,11 @@ ClassMethod Build(ctx As %DynamicObject, Output body As %DynamicObject) As %Stat
         do body.%Set("board",boardBlock)
         set cards={}
         do cards.%Set("onTime",..OnTimeCard(facts))
-        do cards.%Set("late",..LateCard(ctx))
+        do cards.%Set("late",..LateCard(ctx,.late))
         do cards.%Set("expiring",..ExpiringCard(ctx))
         do cards.%Set("issues",..IssuesCard(ctx,packed,.holds))
         do body.%Set("cards",cards)
-        do ..BasketBlocks(ctx,packed,boardBlock.state,.views,.baskets)
+        do ..BasketBlocks(ctx,packed,boardBlock.state,cards,late,.views,.baskets)
         do body.%Set("views",views)
         do body.%Set("baskets",baskets)
         do body.%Set("suppliers",..SuppliersBlock(ctx,facts))
@@ -144,9 +144,10 @@ ClassMethod MetaBlock(ctx As %DynamicObject) As %DynamicObject
 /// The Late supplier POs card (D-01 to D-04): overdue and promised late POs with their units, and the POs
 /// in both. noData without any supply shipment. It needs today, so a settings failure makes it
 /// unavailable with PRODUCTION; any other failure, an untrusted row included, is unavailable with OTHER.
-ClassMethod LateCard(ctx As %DynamicObject) As %DynamicObject
+/// late is the Supply.Classify result behind an ok card, for the board, else "".
+ClassMethod LateCard(ctx As %DynamicObject, Output late As %DynamicObject) As %DynamicObject
 {
-    set block=""
+    set (block,late)=""
     try {
         if ctx.settingsError'="" {
             set block=..Blocked("unavailable","PRODUCTION")
@@ -167,6 +168,7 @@ ClassMethod LateCard(ctx As %DynamicObject) As %DynamicObject
     } catch ex {
         do ..Record(ex.AsStatus())
         set block=..Blocked("unavailable","OTHER")
+        set late=""
     }
     quit block
 }
@@ -272,21 +274,34 @@ ClassMethod IssuesCard(ctx As %DynamicObject, packed As %DynamicObject, ByRef ho
     quit block
 }
 
-/// The board rows and their views (D-16, D-22), from the packable answers already read for this request.
-/// boardState is the state of the board block. When the baskets cannot be read, baskets is [] and every
-/// view is unavailable with OTHER: the page decides by the view, so an unread board is never shown as one
-/// without baskets.
-ClassMethod BasketBlocks(ctx As %DynamicObject, packed As %DynamicObject, boardState As %String, Output views As %DynamicObject, Output baskets As %DynamicArray)
+/// The board rows with their columns and views (D-16, D-17, D-22), from what this request has already
+/// read: the packable answers, the cards and the late lines (late, "" when the late card is not ok).
+/// boardState is the state of the board block. The columns of the KPIs are built over the components of the
+/// bill of materials, each from the source of its card, so each one fails on its own (D-29). When the
+/// baskets cannot be read, baskets is [] and every view is unavailable with OTHER: the page decides by the
+/// view, so an unread board is never shown as one without baskets.
+ClassMethod BasketBlocks(ctx As %DynamicObject, packed As %DynamicObject, boardState As %String, cards As %DynamicObject, late As %DynamicObject, Output views As %DynamicObject, Output baskets As %DynamicArray)
 {
     set (views,baskets)=""
     try {
         $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Rows(ctx,packed.answers,boardState,packed.kind,.baskets,.perBasket,.orders))
+        set read=1
+        try {
+            $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Components(.components))
+        } catch ex {
+            do ..Record(ex.AsStatus())
+            set read=0
+        }
+        set lateState=cards.late.state
+        set source=$select(lateState="ok":late,1:cards.late)
+        if 'read set lateState="unavailable",source=""
+        do ##class(BasketRisk.Briefing.Board).AddLate(baskets,.components,source,lateState)
         $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Views(baskets,boardState,.views))
     } catch ex {
         do ..Record(ex.AsStatus())
         set baskets=[]
         set views={}
-        for name="default","issues" {
+        for name="default","late","issues" {
             do views.%Set(name,..Blocked("unavailable","OTHER"))
         }
     }

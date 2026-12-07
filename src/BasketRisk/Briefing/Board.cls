@@ -1,6 +1,7 @@
 /// The Basket Risk Board: the Phase 4 packable answers of every basket, read once per briefing answer and kept
 /// consistent with the humidity board (research Pattern 5, Phase 4 D-43 (7)), the rows built from them (D-16,
-/// D-20, D-21, D-40) and the order of the views (D-16, D-19, D-22, D-46 (b)). The briefing does not reimplement packable,
+/// D-20, D-21, D-40), the columns of the other KPIs over the components of each basket (D-17, D-41) and the
+/// order of the views (D-16, D-19, D-22, D-46 (b)). The briefing does not reimplement packable,
 /// the expiry boundary, the hold rule or the store order rule: it calls Lot.Packable, which calls
 /// Stock.Reason and Stock.HoldsAndBoard, and Humidity.Impact.Orders.
 ///
@@ -14,6 +15,9 @@ Parameter LINEDEFAULT = "Ordered by: fewest packable today, then most store orde
 
 /// The line above the default board when packable or store orders is unavailable (D-46 (b)).
 Parameter LINEFALLBACK = "Default order unavailable: sorted by basket code.";
+
+/// The end of the line above the late view, after "Showing {n} of {total} basket(s)".
+Parameter TAILLATE = " with late supplier POs, largest first.";
 
 /// The end of the line above the issues view, after "Showing {n} of {total} basket(s)".
 Parameter TAILISSUES = " with components held by humidity, most units first.";
@@ -33,6 +37,100 @@ ClassMethod Baskets(Output baskets As %DynamicArray) As %Status
     if rs.%SQLCODE<0 quit $$$ERROR($$$GeneralError,"basket SQLCODE "_rs.%SQLCODE_" "_rs.%Message)
     set baskets=found
     quit $$$OK
+}
+
+/// The components of every basket from the bill of materials: components(basket, item)="", both as Key
+/// gives them. Neither packable nor the humidity board is needed, so the columns built over the components
+/// stay when those fail (D-29). A row without a basket or an item is an error: a component that cannot be
+/// matched would make a figure smaller.
+ClassMethod Components(Output components) As %Status
+{
+    kill components
+    set statement=##class(%SQL.Statement).%New()
+    set sc=statement.%Prepare("SELECT productId, itemId FROM SC_Data.BOM")
+    if $$$ISERR(sc) quit sc
+    set rs=statement.%Execute()
+    while rs.%Next() {
+        set basket=..Key(rs.%Get("productId")),item=..Key(rs.%Get("itemId"))
+        if (basket="")||(item="") return $$$ERROR($$$GeneralError,"a bill of materials row without a basket or an item")
+        set found(basket,item)=""
+    }
+    if rs.%SQLCODE<0 quit $$$ERROR($$$GeneralError,"component SQLCODE "_rs.%SQLCODE_" "_rs.%Message)
+    merge components=found
+    quit $$$OK
+}
+
+/// An id as SQL equality compares it (case and trailing blanks ignored), the form Lot.Packable matches
+/// items with.
+ClassMethod Key(id As %String) As %String
+{
+    quit $zconvert($zstrip(id,">W"),"U")
+}
+
+/// Sets the late block of every row: {state, fix, pos, units, overduePos, promisedLatePos, bothPos} over
+/// the lines of late (the one Supply.Classify result of the answer, which the late card also shows) whose
+/// item is a component of the basket. pos counts distinct POs, units adds every line once, also when it is
+/// both overdue and promised late (D-41), and bothPos counts the POs that are in both numbers. When
+/// lateState is not "ok", late is the block that says why and every row gets its state and fix line.
+ClassMethod AddLate(baskets As %DynamicArray, ByRef components, late As %DynamicObject, lateState As %String)
+{
+    set usable=(lateState="ok")&&$isobject($get(late))
+    if usable set usable=(late.%GetTypeOf("lines")="array")
+    set it=baskets.%GetIterator()
+    while it.%GetNext(.i,.row) {
+        if 'usable {
+            do row.%Set("late",..NotOk($get(late),lateState))
+            continue
+        }
+        try {
+            set block=..LateCell(..Key(row.basket),.components,late.lines)
+        } catch ex {
+            do ##class(BasketRisk.Briefing.Data).Record(ex.AsStatus())
+            set block=##class(BasketRisk.Briefing.Data).Blocked("unavailable","OTHER")
+        }
+        do row.%Set("late",block)
+    }
+}
+
+/// The late block of one basket (its Key) over the late lines.
+ClassMethod LateCell(basket As %String, ByRef components, lines As %DynamicArray) As %DynamicObject [ Private ]
+{
+    kill all,over,promised
+    set (pos,units,overduePos,promisedLatePos,bothPos)=0
+    set it=lines.%GetIterator()
+    while it.%GetNext(.i,.line) {
+        set item=..Key(line.item)
+        continue:item=""
+        continue:'$data(components(basket,item))
+        set po=line.po
+        set units=units+line.units
+        if '$data(all(po)) set all(po)="",pos=pos+1
+        if line.overdue,'$data(over(po)) set over(po)="",overduePos=overduePos+1
+        if line.promisedLate,'$data(promised(po)) set promised(po)="",promisedLatePos=promisedLatePos+1
+    }
+    set po=""
+    for {
+        set po=$order(over(po))
+        quit:po=""
+        if $data(promised(po)) set bothPos=bothPos+1
+    }
+    set cell=##class(BasketRisk.Briefing.Data).Blocked("ok")
+    do cell.%Set("pos",pos,"number")
+    do cell.%Set("units",units,"number")
+    do cell.%Set("overduePos",overduePos,"number")
+    do cell.%Set("promisedLatePos",promisedLatePos,"number")
+    do cell.%Set("bothPos",bothPos,"number")
+    quit cell
+}
+
+/// A block that is not ok, from the block of its source: noData stays noData; anything else is unavailable
+/// with the fix line of the source, or the generic one when the source has none. Never a figure.
+ClassMethod NotOk(source As %DynamicObject, state As %String) As %DynamicObject [ Private ]
+{
+    if state="noData" quit ##class(BasketRisk.Briefing.Data).Blocked("noData")
+    set block=##class(BasketRisk.Briefing.Data).Blocked("unavailable","OTHER")
+    if $isobject($get(source)),source.%Get("fix")'="" do block.%Set("fix",source.%Get("fix"),"string")
+    quit block
 }
 
 /// The packable answer of every basket for a context (the shape of Data.LiveContext, boardError "" and
@@ -235,10 +333,11 @@ ClassMethod HeldZones(answer As %DynamicObject) As %DynamicArray [ Private ]
     quit zones
 }
 
-/// The views of the board for the rows of Rows: {default, issues}, each {state, fix, order [basket id],
-/// line}. The server orders and filters; the page only prints the list. Without a row every view is noData
-/// (no bill of materials). The issues view is unavailable, never an empty list, with the PRODUCTION fix
-/// line when boardState is unavailable and with the line of the first held column that is not ok (D-39).
+/// The views of the board for the rows of Rows and their columns: {default, late, issues}, each {state,
+/// fix, order [basket id], line}. The server orders and filters; the page only prints the list. Without a
+/// row every view is noData (no bill of materials). A filtered view is never an empty list for a column
+/// that could not be read: it takes the state and fix line of the first such column. The issues view is
+/// also unavailable with the PRODUCTION fix line when boardState is unavailable (D-39).
 ClassMethod Views(baskets As %DynamicArray, boardState As %String, Output views As %DynamicObject) As %Status
 {
     set views=""
@@ -246,10 +345,12 @@ ClassMethod Views(baskets As %DynamicArray, boardState As %String, Output views 
     try {
         set found={}
         if baskets.%Size()=0 {
-            do found.%Set("default",##class(BasketRisk.Briefing.Data).Blocked("noData"))
-            do found.%Set("issues",##class(BasketRisk.Briefing.Data).Blocked("noData"))
+            for name="default","late","issues" {
+                do found.%Set(name,##class(BasketRisk.Briefing.Data).Blocked("noData"))
+            }
         } else {
             do found.%Set("default",..View(..DefaultOrder(baskets),$select(..Ordered(baskets):..#LINEDEFAULT,1:..#LINEFALLBACK)))
+            do found.%Set("late",..FilteredView(baskets,"late",..LateOrder(baskets),..#TAILLATE))
             do found.%Set("issues",..IssuesView(baskets,boardState))
         }
         set views=found
@@ -263,13 +364,21 @@ ClassMethod Views(baskets As %DynamicArray, boardState As %String, Output views 
 ClassMethod IssuesView(baskets As %DynamicArray, boardState As %String) As %DynamicObject [ Private ]
 {
     if boardState="unavailable" quit ##class(BasketRisk.Briefing.Data).Blocked("unavailable","PRODUCTION")
+    quit ..FilteredView(baskets,"held",..IssuesOrder(baskets),..#TAILISSUES)
+}
+
+/// A view that shows only the baskets of order, with the line that counts them out of all baskets, or the
+/// block of the first row whose column is not ok (or is missing).
+ClassMethod FilteredView(baskets As %DynamicArray, column As %String, order As %DynamicArray, tail As %String) As %DynamicObject [ Private ]
+{
     set it=baskets.%GetIterator()
     while it.%GetNext(.i,.row) {
-        // a block that is not ok holds only its state and fix line, so it stands for the view as it is
-        if row.held.state'="ok" return {"state":(row.held.state),"fix":(row.held.fix)}
+        set block=row.%Get(column)
+        if '$isobject(block) return ##class(BasketRisk.Briefing.Data).Blocked("unavailable","OTHER")
+        if block.state'="ok" return ..NotOk(block,block.state)
     }
-    set order=..IssuesOrder(baskets),total=baskets.%Size()
-    quit ..View(order,"Showing "_order.%Size()_" of "_total_" basket"_$select(total=1:"",1:"s")_..#TAILISSUES)
+    set total=baskets.%Size()
+    quit ..View(order,"Showing "_order.%Size()_" of "_total_" basket"_$select(total=1:"",1:"s")_tail)
 }
 
 /// One readable view: the basket ids in order and the line above the board.
@@ -315,6 +424,37 @@ ClassMethod DefaultOrder(baskets As %DynamicArray) As %DynamicArray
             set key=""
             for {
                 set key=$order(sorted(first,second,key),1,basket)
+                quit:key=""
+                do list.%Push(basket,"string")
+            }
+        }
+    }
+    quit list
+}
+
+/// The basket ids of the late POs view (D-17, D-41): only the baskets with late POs, most late units
+/// first, then more late POs, then basket id. Pure.
+ClassMethod LateOrder(baskets As %DynamicArray) As %DynamicArray
+{
+    set it=baskets.%GetIterator()
+    while it.%GetNext(.i,.row) {
+        set late=row.%Get("late")
+        continue:'$isobject(late)
+        continue:late.state'="ok"
+        continue:'(late.pos>0)
+        set sorted(-late.units,-late.pos,row.basket_" ")=row.basket
+    }
+    set list=[],units=""
+    for {
+        set units=$order(sorted(units))
+        quit:units=""
+        set pos=""
+        for {
+            set pos=$order(sorted(units,pos))
+            quit:pos=""
+            set key=""
+            for {
+                set key=$order(sorted(units,pos,key),1,basket)
                 quit:key=""
                 do list.%Push(basket,"string")
             }
