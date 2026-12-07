@@ -339,7 +339,7 @@ Then open http://127.0.0.1:8765/index.html. The states are `ok`, `unavailable`, 
 
 ## Power BI
 
-The external BI report reads the CrunchCo data in namespace `SC` through the IRIS ODBC driver on Windows. No `.pbix` file is stored in the repo (it would carry CrunchCo data); the report itself is added later in this section.
+The external BI report reads the CrunchCo data in namespace `SC` through the IRIS ODBC driver on Windows. No `.pbix` file is stored in the repo (it would carry CrunchCo data); the report is built from the steps below.
 
 ### Connect
 
@@ -361,3 +361,60 @@ If it fails:
 - The error names a driver or server version mismatch: install a 2026.1 driver from the WRC; the server image is 2026.1.
 - A license error appears while loading several tables: in Power BI Desktop, File, Options and settings, Options, Data Load, turn off parallel loading of tables.
 - The connection times out: from Windows PowerShell, `(Test-NetConnection -ComputerName localhost -Port 1972).TcpTestSucceeded` must print `True`.
+
+### Build the report
+
+One page that answers which supplier to chase: click a supplier and see its late POs and the baskets they affect. It imports four SQL views that already carry the rules of the briefing page, so the report computes none of them again. The views are created by `bash scripts/setup_briefing.sh` (see "Monday briefing"). Menu names below are those of Power BI Desktop in English.
+
+**Load and model**
+
+1. Connect as above, in Import mode. In the navigator select the four views of schema `BasketRisk_BI`: `Context`, `SupplierRanking`, `LatePOLine` and `SupplierBasket`. Load.
+2. In the Data pane rename the four tables, if needed, to exactly `Context`, `SupplierRanking`, `LatePOLine` and `SupplierBasket`.
+3. In Model view keep exactly two relationships, each one-to-many, active, single cross-filter direction: `SupplierRanking[supplier]` to `LatePOLine[supplier]`, and `SupplierRanking[supplier]` to `SupplierBasket[supplier]`. Delete any other relationship Power BI created by itself.
+4. Keep the imported data types. `onTimePct` and `nextDate` are text on purpose: do not turn `onTimePct` into a number (a locale with a decimal comma reads `67.0` as 670).
+5. Set Summarization to Don't summarize on every numeric and date column: `businessToday`, `watching`, `warning`, `overduePos`, `promisedLatePos`, `delivered`, `lateDelivered`, `chaseRank`, `units`, `requested`, `committed`, `overdue`, `promisedLate`, `lateUnits`, `latePos`.
+6. Select `SupplierRanking[name]`, then Sort by column, `chaseRank`.
+7. Add two measures to `SupplierRanking`. They only turn the status computed by the view into the colours of the briefing page; a blank status gets no colour.
+
+```
+OnTime ink = SWITCH(SELECTEDVALUE(SupplierRanking[status]), "warning", "#991B1B", "watching", "#78350F", "below", "#374151")
+OnTime background = SWITCH(SELECTEDVALUE(SupplierRanking[status]), "warning", "#FEE2E2", "watching", "#FEF3C7", "below", "#F3F4F6")
+```
+
+**Page**
+
+One page only, with no slicer. Set the font to Segoe UI (View, Themes, Customize current theme, Text). Add a text box with the page title `Which supplier to chase`, and next to it a card with `Context[businessToday]`, renamed `Business today`.
+
+Build the three visuals as tables and give each its title (Format visual, General, Title). Column names in the second column are the headers to show (Rename for this visual). Add date fields as the field itself, not as a date hierarchy.
+
+| Table title | Field = header, in this order | Place and order |
+|---|---|---|
+| `Supplier ranking` | `SupplierRanking[name]` = supplier, `overduePos` = overdue POs, `promisedLatePos` = promised late POs, `onTimePct` = % on time, `status` = status | Top left. Sort ascending by the supplier column, which follows `chaseRank` |
+| `Late POs` | `LatePOLine[po]` = PO, `SupplierRanking[name]` = supplier, `LatePOLine[itemName]` = item, `item` = item code, `units` = units, `requested` = requested date, `committed` = committed date, `overdue` = overdue, `promisedLate` = promised late (the two flags read 1 or 0) | Power BI default order |
+| `Affected baskets` | `SupplierBasket[basketName]` = basket, `basket` = basket code, `lateUnits` = units on late POs, `nextDate` = next date | Power BI default order. With no supplier selected it has one row per supplier and basket |
+
+Colour the `% on time` column of `Supplier ranking`: open the column menu, Conditional formatting, Background color, Format style Field value, based on `OnTime background`; then Font color the same way with `OnTime ink`. The result, with no green:
+
+| status | Text | Background |
+|---|---|---|
+| `warning` | `#991B1B` | `#FEE2E2` |
+| `watching` | `#78350F` | `#FEF3C7` |
+| `below` | `#374151` | `#F3F4F6` |
+| blank | no colour | no colour |
+
+Leave the default interaction between visuals: clicking a supplier in `Supplier ranking` filters `Late POs` and `Affected baskets`, and clicking it again clears the filter.
+
+### Export the template
+
+1. Clear every selection and every filter, so that no data value is saved with the report.
+2. File, Export, Power BI template. Save it as `powerbi/basket-risk-board.pbit`.
+3. Never save a `.pbix` inside this repository folder: it holds the data. `.gitignore` ignores `*.pbix`.
+
+### What the import shows
+
+- The figures are those of the last import; Refresh reads the views again.
+- A table keeps its title when a filter leaves it with no row.
+- A `0` is a value read by a successful import. Loading and import errors are Power BI's own messages.
+- Next date reads `none` when no shipment in transit of that supplier carrying a component of the basket is committed for today or later.
+- A blank `% on time` means the supplier has no delivered shipment. It is not 0% and it has no colour.
+- Long tables scroll inside their visual.
