@@ -68,6 +68,11 @@ articles (bonus tasks outside the phases).
 - **D-28:** Git history is not rewritten (`.planning/` and past CSVs become public). Scan for secrets and personal data before publishing.
 - **D-29:** The template `setup.sh` stays unedited; the README points judges to `bootstrap.sh` and mentions `setup.sh` only for the optional Workbench.
 
+- **D-30:** Refines D-24: the temporary eval items run on the production of the disposable development instance, not on the author's production.
+- **D-31:** At most one disposable instance runs next to the author's stack (D-25): stop the development instance before starting the local demo-mode instance.
+- **D-32:** Spikes and tests on disposable instances need no per-run approval. Approval stays mandatory for anything that stops or changes the author's environment, each clean-clone run (D-05) and every VPS connection (D-11).
+- **D-33:** Latest-by dates: clean-clone install working 12-12, first deploy 12-13, feature freeze 12-14, README and public repo 12-16, submission 12-18. They are ceilings: finishing earlier is better and no step waits for its date. A late deploy never holds the README or the submission (D-12).
+
 ### Claude's Discretion
 - How the dataset is loaded by script, the replay pace used during setup (and restoring settings), password and user creation, reverse proxy choice, pinned dataset commit, file layout under `docs/`.
 
