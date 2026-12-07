@@ -390,7 +390,7 @@ One page. Imports the versioned SQL views. Not part of the HTML.
 | Focal point | Supplier ranking, top left |
 | Visual 1 | Table `Supplier ranking`: supplier, overdue POs, promised late POs, % on time. Sorted by overdue, then promised late, then supplier code. % on time is coloured with the D-07 thresholds, using the High, Middle and Neutral styles above, with the status as a text column. % on time uses the 8-hour tolerance of the cube (D-45) |
 | Visual 2 | Table `Late POs`: PO, supplier, item, units, requested date, committed date, overdue flag, promised late flag |
-| Visual 3 | Table `Affected baskets`: basket, units on late POs (each unit once, D-41), next date = earliest committed arrival day, today or later, of an in-transit shipment carrying a component of that basket from the selected supplier, or `none` (D-44) |
+| Visual 3 | Table `Affected baskets`: basket, units on late POs (each unit once, D-41), next date = earliest committed arrival day, today or later, of an in-transit shipment carrying a component of that basket from the selected supplier, or `none` (D-44), and supplier as the last column (author, 2026-12-07, WR-04) |
 | Interaction | Clicking a supplier in visual 1 filters visuals 2 and 3 (D-33). Clicking it again clears. No other page, no slicer |
 | Colours and font | Same hex values as the page; Segoe UI |
 | Empty result | Measures show `0` only when the import succeeded; table title stays visible |

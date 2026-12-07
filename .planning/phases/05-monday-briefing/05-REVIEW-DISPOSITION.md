@@ -17,7 +17,7 @@ findings:
     title: "A split purchase order makes the whole late PO section Unavailable"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Power BI \"Affected baskets\" has no supplier column, so rows can merge"
   - id: WR-05
     severity: warning
@@ -59,7 +59,7 @@ findings:
     severity: info
     disposition: deferred
     title: "Repeated helpers and a second late read"
-open: 1
+open: 0
 total: 14
 recorded: 2026-12-07T11:55:14.000Z
 ---
@@ -76,7 +76,7 @@ has no separate `accepted` value.
 | WR-01 | warning | fixed | Author approved the fix on 2026-12-07; commit a4501ab: the humidity board is read again after the open issues |
 | WR-02 | warning | deferred | Author's gap-round criterion, 2026-12-07; the review counts it on the unsafe side, but only for a data shape the loaded data does not have; nothing changed |
 | WR-03 | warning | deferred | Author's gap-round criterion, 2026-12-07; nothing changed |
-| WR-04 | warning | open | Resolved by the author's decision on 2026-12-07 to add the supplier column to the Power BI "Affected baskets" table; pending: the report export, and the column list in README.md and 05-UI-SPEC.md (plan 05-13) |
+| WR-04 | warning | fixed | Author's decision on 2026-12-07 to add the supplier column; commit da26595: `SupplierRanking[name]` = supplier is the last column of "Affected baskets" in the committed template and in README.md, and `supplier-selected.png` and `supplier-ranking.png` show it; 05-UI-SPEC.md lists it too. The final committed `.pbit` has not been opened in Power BI Desktop (05-HUMAN-CHECKS.md) |
 | WR-05 | warning | deferred | Author's gap-round criterion, 2026-12-07; nothing changed |
 | WR-06 | warning | deferred | Author's gap-round criterion, 2026-12-07; nothing changed |
 | IN-01 | info | deferred | Author's gap-round criterion, 2026-12-07; nothing changed |

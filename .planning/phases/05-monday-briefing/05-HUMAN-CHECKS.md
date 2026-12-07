@@ -40,3 +40,6 @@ the page fed from `data/briefing-expected.json` instead of the server.
 - The error states of the preview (`scripts/preview_briefing.py`).
 - The reflow in a narrow window.
 - A screen reader.
+- Open the committed `powerbi/basket-risk-board.pbit` (commit `da26595`) once in Power BI Desktop. The cached
+  visual queries and `SecurityBindings` were removed from the author's export after the author last opened a
+  template, so this exact file has not been opened (05-13-SUMMARY.md).
