@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Compare the Monday briefing on the running board with the briefing answer key
 # (data/briefing-expected.json): the service classes, REST, the SCO KPI and independent SQL, plus the
-# oracle, the sign-in, the served page and the OpenAPI body (D-35). Read only: it reads the production
-# context, the tables and the GET routes and changes nothing.
+# oracle, the sign-in, the served page, the OpenAPI body and the Power BI views (D-35, D-32). Read only:
+# it reads the production context, the tables, the views and the GET routes and changes nothing.
 #
 #   bash scripts/check_briefing.sh [--key FILE] [--base URL] [--only LIST]
 #
@@ -40,6 +40,8 @@
 #            titles, and an h2 "This week" exactly when SECTIONS lists thisWeek
 #   openapi  the BriefingData schema of docs/openapi.json lists the top-level keys of the key data, all
 #            required (thisWeek exactly when SECTIONS lists it), and BlockState holds every block state
+#   bi       the four BasketRisk_BI views, read with constant SELECT statements in ODBC select mode,
+#            equal the bi section of the key row by row: flags as booleans, names as text or null
 #
 # Output: CHECK-BRIEFING-OK sections=<SECTIONS> checks=<checks run> (exit 0), or CHECK-BRIEFING-FAIL,
 # one line per difference "DIFF <check> <path> <expected> <actual>" (at most 50) and a last line
@@ -50,7 +52,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 SECTIONS=meta,board,cards,suppliers,baskets[].basket,baskets[].name,baskets[].packable,baskets[].orders,baskets[].held,views.default,views.issues,baskets[].late,baskets[].expiring,baskets[].suppliers,views.onTime,views.late,views.expiring,baskets[].detail,thisWeek
-ALL_CHECKS=oracle,service,rest,kpi,sql,auth,page,openapi
+ALL_CHECKS=oracle,service,rest,kpi,sql,auth,page,openapi,bi
 
 KEY=data/briefing-expected.json
 BASE=http://localhost:52773/basketrisk
@@ -593,6 +595,74 @@ def check_openapi(key):
         diff("openapi", "BlockState.enum", value, "missing")
 
 
+# The Power BI views: key name, constant SELECT, one kind per selected column and the order of the rows
+BI_VIEWS = (
+    ("context", "SELECT businessToday, watching, warning FROM BasketRisk_BI.Context",
+     (("businessToday", "text"), ("watching", "int"), ("warning", "int")), ()),
+    ("supplierRanking", "SELECT supplier, name, overduePos, promisedLatePos, delivered, lateDelivered,"
+     " onTimePct, status, chaseRank FROM BasketRisk_BI.SupplierRanking",
+     (("supplier", "text"), ("name", "text"), ("overduePos", "int"), ("promisedLatePos", "int"),
+      ("delivered", "int"), ("lateDelivered", "int"), ("onTimePct", "text"), ("status", "text"),
+      ("chaseRank", "int")), ("chaseRank",)),
+    ("latePoLines", "SELECT po, supplier, item, itemName, units, requested, committed, overdue, promisedLate"
+     " FROM BasketRisk_BI.LatePOLine",
+     (("po", "text"), ("supplier", "text"), ("item", "text"), ("itemName", "text"), ("units", "int"),
+      ("requested", "text"), ("committed", "text"), ("overdue", "bool"), ("promisedLate", "bool")),
+     ("po", "item")),
+    ("supplierBaskets", "SELECT supplier, basket, basketName, lateUnits, latePos, nextDate"
+     " FROM BasketRisk_BI.SupplierBasket",
+     (("supplier", "text"), ("basket", "text"), ("basketName", "text"), ("lateUnits", "int"),
+      ("latePos", "int"), ("nextDate", "text")), ("supplier", "basket")),
+)
+
+
+def view_line(name, sql, columns):
+    """One ObjectScript line: every row of a constant SELECT in ODBC select mode as a JSON array, a NULL
+    as null, then the SQLCODE. A statement that does not run ends with its error code, never with 100."""
+    return ('set st=##class(%%SQL.Statement).%%New() set st.%%SelectMode=1 set sc=st.%%Prepare(%s) '
+            'set code="prepare" if $system.Status.IsOK(sc) { set r=st.%%Execute() set code=r.%%SQLCODE '
+            'if code\'<0 { while r.%%Next() { set a=[] for i=1:1:%d { set v=r.%%GetData(i) '
+            'do a.%%Push(v,$select(v="":"null",1:"string")) } write !,"@@BIROW",$char(9),"%s",$char(9),'
+            'a.%%ToJSON(),! } set code=r.%%SQLCODE } } write !,"@@BIEND",$char(9),"%s",$char(9),code,!'
+            % (quoted(sql), len(columns), name, name))
+
+
+def view_value(kind, value):
+    """A view cell as the type the key uses. A value that does not fit stays text, so it differs."""
+    if value is None or kind == "text":
+        return value
+    if kind == "bool":
+        return {"1": True, "0": False}.get(value, value)
+    return int(value) if re.fullmatch(r"-?[0-9]+", value) else value
+
+
+def check_bi(key):
+    rows, ended = {}, {}
+    for line in iris([view_line(name, sql, columns) for name, sql, columns, _ in BI_VIEWS], "views"):
+        parts = line.split("\t", 2)
+        if parts[0] == "@@BIROW":
+            rows.setdefault(parts[1], []).append(json.loads(parts[2]))
+        elif parts[0] == "@@BIEND":
+            ended[parts[1]] = parts[2]
+    for name, _, columns, order in BI_VIEWS:
+        where = "bi." + name
+        if ended.get(name) != "100":
+            diff("bi", where, "SQLCODE 100", ended.get(name, "no answer"))
+            continue
+        expected = key.get("bi", {}).get(name)
+        if expected is None:
+            diff("bi", where, "present in the key", "missing")
+            continue
+        found = [{field: view_value(kind, value) for (field, kind), value in zip(columns, row)}
+                 for row in rows.get(name, [])]
+        if order:
+            found.sort(key=lambda row: tuple((row[field] is None, row[field]) for field in order))
+        if isinstance(expected, dict):
+            expected = [expected]
+        for path, x, y in differences(expected, found, where):
+            diff("bi", path, x, y)
+
+
 def main():
     key = read_key()
     printed = precondition(key["state"])
@@ -605,6 +675,7 @@ def main():
         "auth": check_auth,
         "page": check_page,
         "openapi": lambda: check_openapi(key),
+        "bi": lambda: check_bi(key),
     }
     for name in CHECKS:
         run_check[name]()
