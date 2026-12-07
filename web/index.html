@@ -178,6 +178,13 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 table { min-width: 560px; }
 table.compact { min-width: 0; }
+/* The table of card 3 is as narrow as its card: two equal columns for the figures, and each item on its own
+   full-width row above them, so nothing needs a horizontal scroll. */
+table.card-table { min-width: 0; table-layout: fixed; overflow-wrap: break-word; }
+.card-table th { white-space: normal; }
+.card-table tr:first-child > th { padding-bottom: 0; border-bottom: 0; }
+.card-table tr + tr > th, .card-table tr + tr > td { padding-top: 0; }
+.card-table tbody:not(:last-child) td { border-bottom: 1px solid var(--border); }
 .scroll { max-height: 384px; overflow: auto; }
 .scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom: 1px solid var(--border); }
 .scroll thead th:first-child { z-index: 2; }
@@ -661,6 +668,33 @@ tr.detail-row > td { position: static; }
     return table;
   }
 
+  /* The first items inside the card: the same three headings and figures as the panel table, with one row
+     group per item, the item above its units and date. */
+  function expiringCardTable(items) {
+    var table = el("table", "card-table");
+    var thead = headRow([["Item", ""]]);
+    var itemHead = thead.firstChild.firstChild;
+    itemHead.setAttribute("colspan", "2");
+    var figureHead = headRow([["Expiring units", "num"], ["Earliest expiry date", "num"]]).firstChild;
+    thead.appendChild(figureHead);
+    table.appendChild(thead);
+    for (var i = 0; i < items.length; i += 1) {
+      var tbody = el("tbody");
+      var nameRow = el("tr");
+      var name = itemCell(items[i].name, items[i].item);
+      name.setAttribute("scope", "rowgroup");
+      name.setAttribute("colspan", "2");
+      nameRow.appendChild(name);
+      var figures = el("tr");
+      figures.appendChild(cell("num", count(items[i].units)));
+      figures.appendChild(cell("num", dayNode(items[i].earliest)));
+      tbody.appendChild(nameRow);
+      tbody.appendChild(figures);
+      table.appendChild(tbody);
+    }
+    return table;
+  }
+
   function renderExpiring(data) {
     clear(bodyExpiring);
     var block = data.cards ? data.cards.expiring : null;
@@ -686,7 +720,7 @@ tr.detail-row > td { position: static; }
       bodyExpiring.appendChild(el("p", null, noExpiringText(model.window)));
     } else {
       var wrap = el("div", "table-wrap");
-      wrap.appendChild(expiringTable(b.items.slice(0, 3), "compact"));
+      wrap.appendChild(expiringCardTable(b.items.slice(0, 3)));
       bodyExpiring.appendChild(wrap);
       bodyExpiring.appendChild(el("p", "note", "All " + count(b.items.length) + " items are listed when this card is selected."));
     }
