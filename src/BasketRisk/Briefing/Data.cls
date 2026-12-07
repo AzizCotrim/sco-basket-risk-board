@@ -83,6 +83,8 @@ ClassMethod Build(ctx As %DynamicObject, Output body As %DynamicObject) As %Stat
         set packed=..PackableFacts(ctx,.holds)
         set boardBlock=..BoardBlock(ctx,packed)
         do body.%Set("board",boardBlock)
+        // thisWeek keeps its place in the contract and is written last, from the blocks below
+        do body.%Set("thisWeek","","null")
         set cards={}
         do cards.%Set("onTime",..OnTimeCard(facts))
         do cards.%Set("late",..LateCard(ctx,.late))
@@ -95,6 +97,13 @@ ClassMethod Build(ctx As %DynamicObject, Output body As %DynamicObject) As %Stat
         do body.%Set("views",views)
         do body.%Set("baskets",baskets)
         do body.%Set("suppliers",..SuppliersBlock(ctx,facts,.names,namesStatus))
+        // a failure leaves thisWeek null, which the page shows as unavailable; the other blocks stay
+        set weekStatus=##class(BasketRisk.Briefing.Week).Build(body,.week)
+        if $$$ISERR(weekStatus) {
+            do ..Record(weekStatus)
+        } else {
+            do body.%Set("thisWeek",week)
+        }
     } catch ex {
         set sc=ex.AsStatus()
         do ..Record(sc)

@@ -141,6 +141,19 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 }
 .blocked p { margin: var(--xs) 0 0 0; font-size: 14px; }
 .blocked strong { font-weight: 600; }
+.week {
+  margin: 0;
+  padding: var(--md);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.week .blocked p { margin: 0; font-size: 16px; }
 .inline-unavailable { font-weight: 600; border-bottom: 2px dashed var(--text-muted); }
 .loading { margin: 0; color: var(--text-muted); }
 .chip {
@@ -213,6 +226,10 @@ tr.detail-row > td { position: static; }
   <p id="message" class="message" role="status" hidden></p>
   <div id="banner" class="message" role="status" data-area="banner" hidden></div>
   <main id="briefing">
+    <section class="block" id="sec-week" data-area="week" aria-labelledby="h-week">
+      <h2 id="h-week">This week</h2>
+      <div id="week"></div>
+    </section>
     <section class="block" aria-labelledby="h-cards">
       <h2 id="h-cards" class="sr-only">KPI cards</h2>
       <div class="cards" id="cards">
@@ -282,6 +299,7 @@ tr.detail-row > td { position: static; }
   var detail = document.getElementById("detail");
   var board = document.getElementById("board");
   var chase = document.getElementById("chase");
+  var week = document.getElementById("week");
   var inFlight = false;
   var lastData = null;
   var selected = null;
@@ -380,6 +398,43 @@ tr.detail-row > td { position: static; }
       }
     }
     return null;
+  }
+
+  /* ---------- This week (D-23, D-24): the server writes each sentence, the page only prints it ---------- */
+
+  var THEMES = [["packable", "Packable"], ["supplier", "Supplier"], ["expiring", "Expiring"], ["issues", "Issues"]];
+  var NO_DATA_FIX = "Load the CrunchCo dataset (see the README), then press Refresh briefing.";
+
+  /* "{Theme}: unavailable. {fix}" in the unavailable style, never a sentence. */
+  function themeUnavailable(title, fix) {
+    var box = el("div", "blocked");
+    box.setAttribute("data-unavailable", "1");
+    var line = fixNode(fix);
+    line.insertBefore(el("strong", null, title + ": unavailable. "), line.firstChild);
+    box.appendChild(line);
+    return box;
+  }
+
+  /* Always four lines in the fixed order. thisWeek is the list of the answer; an entry that is absent, out
+     of its place or without its text is unavailable. */
+  function renderWeek(thisWeek, fix) {
+    clear(week);
+    var list = el("ul", "week");
+    for (var i = 0; i < THEMES.length; i += 1) {
+      var entry = Array.isArray(thisWeek) ? thisWeek[i] : null;
+      var known = Boolean(entry) && entry.theme === THEMES[i][0];
+      var item = el("li");
+      if (known && entry.state === "ok" && typeof entry.text === "string" && entry.text !== "") {
+        item.textContent = entry.text;
+      } else if (known && entry.state === "noData") {
+        item.appendChild(themeUnavailable(THEMES[i][1], NO_DATA_FIX));
+      } else {
+        var sent = known && entry.state !== "ok" && typeof entry.fix === "string" && entry.fix !== "";
+        item.appendChild(themeUnavailable(THEMES[i][1], sent ? entry.fix : fix || NOT_LOADED));
+      }
+      list.appendChild(item);
+    }
+    week.appendChild(list);
   }
 
   /* ---------- header ---------- */
@@ -1679,6 +1734,7 @@ tr.detail-row > td { position: static; }
     renderBanner(null);
     lastData = null;
     suspendSelection();
+    setLoading(week);
     setLoading(board);
     setLoading(chase);
   }
@@ -1718,6 +1774,7 @@ tr.detail-row > td { position: static; }
     }
     var cards = data.cards || {};
     renderMeta(data.meta);
+    renderWeek(data.thisWeek);
     renderOnTime(cards.onTime);
     renderLate(cards.late);
     lastData = data;
@@ -1737,6 +1794,7 @@ tr.detail-row > td { position: static; }
   /* The request itself failed: every block says so, nothing keeps an old value. */
   function renderFailure(text) {
     renderMeta({ state: "unavailable", fix: text }, true);
+    renderWeek(null, text);
     renderOnTime({ state: "unavailable", fix: text });
     renderLate({ state: "unavailable", fix: text });
     lastData = null;
