@@ -8,10 +8,10 @@ updated: 2026-12-07T19:10:00Z
 
 ## Current Test
 
-number: 2
-name: Preview error states
+number: 3
+name: Narrow window
 expected: |
-  The empty state is checked. Screenshots of the other states taken on 2026-12-07; waiting for the author to look at them.
+  Cards reflow to 2x2 and then 1 column; tables scroll inside their own box; the board stays readable
 awaiting: user response
 
 ## Tests
@@ -23,8 +23,8 @@ note: Reported by the author on 2026-12-07 (opens, filters and clears).
 
 ### 2. Run python3 -I scripts/preview_briefing.py --state STATE and open http://127.0.0.1:8765/index.html for unavailable, incomplete, unreadable, notoday, empty, nodata, http401 and fail (plans 05-07, 05-08, 05-09, 05-11)
 expected: A failed block reads Unavailable with its fix line and no number; the supplier column is never 0 percent; notoday keeps card 1; empty shows No baskets affected under card 4; incomplete shows the banner
-result: [pending]
-note: empty checked on 2026-12-07 from the author's browser screenshot (card 4 selected, No baskets affected). The other seven states are not yet reviewed by the author.
+result: pass
+note: empty checked from the author's browser screenshot; the author reported the screenshots of the other states pass ("as imagens passaram"), 2026-12-07.
 
 ### 3. Narrow the browser window below 1024px and below 640px (plan 05-04)
 expected: Cards reflow to 2x2 and then 1 column; tables scroll inside their own box; the board stays readable
@@ -71,9 +71,9 @@ result: [pending]
 ## Summary
 
 total: 12
-passed: 2
+passed: 3
 issues: 0
-pending: 9
+pending: 8
 skipped: 1
 blocked: 0
 
