@@ -313,6 +313,7 @@ ClassMethod BasketBlocks(ctx As %DynamicObject, packed As %DynamicObject, boardS
             }
         }
         do ##class(BasketRisk.Briefing.Board).AddLate(baskets,.components,lateSource,lateState)
+        do ##class(BasketRisk.Briefing.Detail).AddLatePos(baskets,.components,lateSource,lateState,.names,namesStatus)
         do ##class(BasketRisk.Briefing.Board).AddExpiring(baskets,.components,expiringSource,expiringState)
         do ##class(BasketRisk.Briefing.Board).AddSuppliers(baskets,.components,.pairs,onTimeSource,.names,onTimeState)
         $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Views(baskets,boardState,.views,onTimeSource))

@@ -1,14 +1,15 @@
 /// The row detail of the Basket Risk Board (D-25): for each basket, the components with the lots to use and the
-/// held lots (the Phase 4 packable answer as it is, D-20, D-42) and the stores with orders at risk (the one
-/// store order rule of Humidity.Impact, D-21). No rule is written here: this class only puts together what the
-/// request has already read.
+/// held lots (the Phase 4 packable answer as it is, D-20, D-42), the late supplier POs of its components (the
+/// late lines of Briefing.Supply, one row per PO and item) and the stores with orders at risk (the one store
+/// order rule of Humidity.Impact, D-21). Which line is late and which order is at risk is not decided here:
+/// this class only puts together what the request has already read.
 ///
 /// Every query is bound, every method only reads, and each section fails on its own: a section whose source
 /// could not be read is unavailable with a fix line, never an empty list (D-29, D-39).
 Class BasketRisk.Briefing.Detail Extends %RegisteredObject
 {
 
-/// Sets row.detail = {components, heldLots, stores} on every board row.
+/// Sets row.detail = {components, heldLots, stores} on every board row; AddLatePos adds latePos.
 ///
 /// - components and heldLots come from the packable answer of the basket (answers as Board.Packables gives
 ///   them, "" when it did not run or failed). When the packable column of the row is not ok they take its
@@ -55,6 +56,117 @@ ClassMethod Add(baskets As %DynamicArray, answers As %DynamicObject, ByRef perBa
         do detail.%Set("stores",stores)
         do row.%Set("detail",detail)
     }
+}
+
+/// Sets detail.latePos on every row that Add has given a detail, after it: the LatePos block of the basket.
+/// late is the Supply.Classify result of the answer, the one behind the late card and column, when lateState
+/// is "ok"; else it is the block that says why and every row takes its state and fix line. components is the
+/// array of Board.Components and names(supplier id) the supplier names, namesStatus the status of their read.
+/// A basket whose rows cannot be trusted is unavailable, never an empty list (D-29).
+ClassMethod AddLatePos(baskets As %DynamicArray, ByRef components, late As %DynamicObject, lateState As %String, ByRef names, namesStatus As %Status)
+{
+    set usable=(lateState="ok")&&$isobject($get(late))
+    if usable set usable=(late.%GetTypeOf("lines")="array")
+    set it=baskets.%GetIterator()
+    while it.%GetNext(.i,.row) {
+        try {
+            if usable {
+                $$$ThrowOnError(namesStatus)
+                $$$ThrowOnError(..LatePos(row.basket,.components,late,.names,.block))
+            } elseif (lateState'="ok")&&$isobject($get(late)) {
+                set block=..NotOk(late)
+            } else {
+                set block=##class(BasketRisk.Briefing.Data).Blocked("unavailable","OTHER")
+            }
+        } catch ex {
+            do ##class(BasketRisk.Briefing.Data).Record(ex.AsStatus())
+            set block=##class(BasketRisk.Briefing.Data).Blocked("unavailable","OTHER")
+        }
+        do row.detail.%Set("latePos",block)
+    }
+}
+
+/// The late supplier POs of one basket (D-25, D-41, D-43): {state, fix, pos, rows [{po, supplier,
+/// supplierName, item, units, requested, committed, overdue, promisedLate}]}, one row per PO and item over
+/// the late lines whose item is a component of the basket, every one of them. Lines of one PO and item add
+/// their units. Overdue rows come first, then the earliest committed day, then PO, then item; pos counts
+/// distinct POs. supplierName is names(supplier id), null without one. One PO and item with two suppliers,
+/// requested days or committed days is an error and block is "": merging them would show a false row.
+ClassMethod LatePos(basket As %String, ByRef components, late As %DynamicObject, ByRef names, Output block As %DynamicObject) As %Status
+{
+    set block=""
+    set sc=$$$OK
+    try {
+        set mine=##class(BasketRisk.Briefing.Board).Key(basket)
+        set pos=0
+        set it=late.lines.%GetIterator()
+        while it.%GetNext(.i,.line) {
+            set item=##class(BasketRisk.Briefing.Board).Key(line.item)
+            continue:item=""
+            continue:'$data(components(mine,item))
+            // the added space keeps every id a text subscript
+            set po=line.po_" ",item=item_" "
+            set same=$listbuild(line.supplier,line.requested,line.committed)
+            if $data(found(po,item),row) {
+                if found(po,item,"same")'=same $$$ThrowStatus($$$ERROR($$$GeneralError,"purchase order "_line.po_" item "_line.item_" has late lines with different suppliers or dates"))
+                set row.units=row.units+line.units
+                continue
+            }
+            set row={}
+            do row.%Set("po",line.po,"string")
+            do row.%Set("supplier",line.supplier,"string")
+            set name=$get(names(line.supplier))
+            do row.%Set("supplierName",name,$select(name="":"null",1:"string"))
+            do row.%Set("item",line.item,"string")
+            do row.%Set("units",line.units,"number")
+            do row.%Set("requested",line.requested,"string")
+            do row.%Set("committed",line.committed,"string")
+            do row.%Set("overdue",line.overdue,"boolean")
+            do row.%Set("promisedLate",line.promisedLate,"boolean")
+            set found(po,item)=row,found(po,item,"same")=same
+            if '$data(counted(po)) set counted(po)="",pos=pos+1
+        }
+
+        set po=""
+        for {
+            set po=$order(found(po))
+            quit:po=""
+            set item=""
+            for {
+                set item=$order(found(po,item),1,row)
+                quit:item=""
+                set sorted($select(row.overdue:0,1:1),row.committed_" ",po,item)=row
+            }
+        }
+        set rows=[],group=""
+        for {
+            set group=$order(sorted(group))
+            quit:group=""
+            set day=""
+            for {
+                set day=$order(sorted(group,day))
+                quit:day=""
+                set po=""
+                for {
+                    set po=$order(sorted(group,day,po))
+                    quit:po=""
+                    set item=""
+                    for {
+                        set item=$order(sorted(group,day,po,item),1,row)
+                        quit:item=""
+                        do rows.%Push(row)
+                    }
+                }
+            }
+        }
+        set result=##class(BasketRisk.Briefing.Data).Blocked("ok")
+        do result.%Set("pos",pos,"number")
+        do result.%Set("rows",rows)
+        set block=result
+    } catch ex {
+        set sc=ex.AsStatus()
+    }
+    quit sc
 }
 
 /// The components and heldLots blocks of one Lot.Packable answer: {components {state, fix, rows}, heldLots

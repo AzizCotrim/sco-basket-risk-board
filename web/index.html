@@ -1321,6 +1321,71 @@ tr.detail-row > td { position: static; }
     return td;
   }
 
+  function lateRowValid(one) {
+    return isText(one.po) && isText(one.supplier) && isTextOrNull(one.supplierName) && isText(one.item) && isNumber(one.units) &&
+      dayText(one.requested) !== null && dayText(one.committed) !== null && typeof one.overdue === "boolean" &&
+      typeof one.promisedLate === "boolean" && (one.overdue || one.promisedLate);
+  }
+
+  /* Section 4: every late PO and item of the components, in the server's order, in its own scroll box. */
+  function lateTable(block, names) {
+    if (!isNumber(block.pos) || !every(block.rows, lateRowValid) || (block.rows.length === 0) !== (block.pos === 0)) {
+      return null;
+    }
+    if (block.rows.length === 0) {
+      return el("p", null, "No late supplier PO for these components.");
+    }
+    var rows = [];
+    for (var i = 0; i < block.rows.length; i += 1) {
+      var one = block.rows[i];
+      var tags = el("td");
+      if (one.overdue) {
+        tags.appendChild(el("span", "chip chip-neutral", "Overdue"));
+      }
+      if (one.promisedLate) {
+        tags.appendChild(document.createTextNode(" "));
+        tags.appendChild(el("span", "chip chip-neutral", "Promised late"));
+      }
+      rows.push(tableRow([rowHeader(shortId(one.po)), itemNameCell(one.supplierName, one.supplier), itemNameCell(names[one.item], one.item),
+        cell("num", count(one.units)), cell("num", dayNode(one.requested)), cell("num", dayNode(one.committed)), tags]));
+    }
+    return detailTable([["PO", ""], ["Supplier", ""], ["Item", ""], ["Units", "num"], ["Requested date", "num"], ["Committed date", "num"], ["Tags", ""]], rows, true);
+  }
+
+  /* The count is in the title only when the block can be trusted: never "(0)" for one that failed. */
+  function lateTitle(block) {
+    var title = "Late supplier POs";
+    return block && block.state === "ok" && isNumber(block.pos) ? title + " (" + count(block.pos) + ")" : title;
+  }
+
+  /* Section 5: the suppliers of the board column, all of them, in the server's order, lowest first. */
+  function suppliersTable(block) {
+    if (!every(block.list, supplierValid)) {
+      return null;
+    }
+    if (block.list.length === 0) {
+      return el("p", null, "No supplier shipments for these components.");
+    }
+    var rows = [];
+    for (var i = 0; i < block.list.length; i += 1) {
+      var one = block.list[i];
+      var pct = el("td", "num");
+      var status = el("td");
+      if (one.onTimePct === null && one.latePct === null && one.status === null) {
+        pct.appendChild(noDelivered());
+        status.appendChild(noDelivered());
+      } else if (isText(one.onTimePct)) {
+        pct.textContent = one.onTimePct + "%";
+        status.appendChild(chip(one.status, one.latePct));
+      } else {
+        pct.appendChild(inlineUnavailable());
+        status.appendChild(inlineUnavailable());
+      }
+      rows.push(tableRow([itemCell(one.name, one.supplier), pct, status]));
+    }
+    return detailTable([["Supplier", ""], ["On-time %", "num"], ["Status", ""]], rows, false);
+  }
+
   function storeValid(one) {
     return isText(one.store) && isTextOrNull(one.name) && isNumber(one.orders) && dayText(one.earliest) !== null;
   }
@@ -1354,6 +1419,10 @@ tr.detail-row > td { position: static; }
     box.appendChild(detailSectionNode("Held lots", found.heldLots, incomplete, function (block) {
       return heldTable(block, itemNames(found.components));
     }));
+    box.appendChild(detailSectionNode(lateTitle(found.latePos), found.latePos, null, function (block) {
+      return lateTable(block, itemNames(found.components));
+    }));
+    box.appendChild(detailSectionNode("Suppliers of these components", row.suppliers, null, suppliersTable));
     box.appendChild(detailSectionNode("Stores with orders at risk", found.stores, null, storesTable));
     return box;
   }
