@@ -1,6 +1,6 @@
 /// The Basket Risk Board: the Phase 4 packable answers of every basket, read once per briefing answer and kept
 /// consistent with the humidity board (research Pattern 5, Phase 4 D-43 (7)), the rows built from them (D-16,
-/// D-20, D-21, D-40) and the order of the views (D-22, D-46 (b)). The briefing does not reimplement packable,
+/// D-20, D-21, D-40) and the order of the views (D-16, D-19, D-22, D-46 (b)). The briefing does not reimplement packable,
 /// the expiry boundary, the hold rule or the store order rule: it calls Lot.Packable, which calls
 /// Stock.Reason and Stock.HoldsAndBoard, and Humidity.Impact.Orders.
 ///
@@ -14,6 +14,9 @@ Parameter LINEDEFAULT = "Ordered by: fewest packable today, then most store orde
 
 /// The line above the default board when packable or store orders is unavailable (D-46 (b)).
 Parameter LINEFALLBACK = "Default order unavailable: sorted by basket code.";
+
+/// The end of the line above the issues view, after "Showing {n} of {total} basket(s)".
+Parameter TAILISSUES = " with components held by humidity, most units first.";
 
 /// The baskets: every distinct productId of SC_Data.BOM, by id.
 ClassMethod Baskets(Output baskets As %DynamicArray) As %Status
@@ -232,8 +235,10 @@ ClassMethod HeldZones(answer As %DynamicObject) As %DynamicArray [ Private ]
     quit zones
 }
 
-/// The views of the board for the rows of Rows: {default: {state, fix, order [basket id], line}}. The
-/// server orders; the page only prints the list. Without a row every view is noData (no bill of materials).
+/// The views of the board for the rows of Rows: {default, issues}, each {state, fix, order [basket id],
+/// line}. The server orders and filters; the page only prints the list. Without a row every view is noData
+/// (no bill of materials). The issues view is unavailable, never an empty list, with the PRODUCTION fix
+/// line when boardState is unavailable and with the line of the first held column that is not ok (D-39).
 ClassMethod Views(baskets As %DynamicArray, boardState As %String, Output views As %DynamicObject) As %Status
 {
     set views=""
@@ -242,14 +247,29 @@ ClassMethod Views(baskets As %DynamicArray, boardState As %String, Output views 
         set found={}
         if baskets.%Size()=0 {
             do found.%Set("default",##class(BasketRisk.Briefing.Data).Blocked("noData"))
+            do found.%Set("issues",##class(BasketRisk.Briefing.Data).Blocked("noData"))
         } else {
             do found.%Set("default",..View(..DefaultOrder(baskets),$select(..Ordered(baskets):..#LINEDEFAULT,1:..#LINEFALLBACK)))
+            do found.%Set("issues",..IssuesView(baskets,boardState))
         }
         set views=found
     } catch ex {
         set sc=ex.AsStatus()
     }
     quit sc
+}
+
+/// The issues view of a board with rows, or the block that says why it cannot be shown.
+ClassMethod IssuesView(baskets As %DynamicArray, boardState As %String) As %DynamicObject [ Private ]
+{
+    if boardState="unavailable" quit ##class(BasketRisk.Briefing.Data).Blocked("unavailable","PRODUCTION")
+    set it=baskets.%GetIterator()
+    while it.%GetNext(.i,.row) {
+        // a block that is not ok holds only its state and fix line, so it stands for the view as it is
+        if row.held.state'="ok" return {"state":(row.held.state),"fix":(row.held.fix)}
+    }
+    set order=..IssuesOrder(baskets),total=baskets.%Size()
+    quit ..View(order,"Showing "_order.%Size()_" of "_total_" basket"_$select(total=1:"",1:"s")_..#TAILISSUES)
 }
 
 /// One readable view: the basket ids in order and the line above the board.
@@ -298,6 +318,30 @@ ClassMethod DefaultOrder(baskets As %DynamicArray) As %DynamicArray
                 quit:key=""
                 do list.%Push(basket,"string")
             }
+        }
+    }
+    quit list
+}
+
+/// The basket ids of the open issues view (D-16, D-19, D-40): only the baskets with units held by humidity,
+/// most units first, then basket id. Pure.
+ClassMethod IssuesOrder(baskets As %DynamicArray) As %DynamicArray
+{
+    set it=baskets.%GetIterator()
+    while it.%GetNext(.i,.row) {
+        continue:row.held.state'="ok"
+        continue:'(row.held.units>0)
+        set sorted(-row.held.units,row.basket_" ")=row.basket
+    }
+    set list=[],units=""
+    for {
+        set units=$order(sorted(units))
+        quit:units=""
+        set key=""
+        for {
+            set key=$order(sorted(units,key),1,basket)
+            quit:key=""
+            do list.%Push(basket,"string")
         }
     }
     quit list

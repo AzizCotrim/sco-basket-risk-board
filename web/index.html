@@ -870,9 +870,24 @@ td .under { display: block; margin-top: var(--xs); }
     }
   }
 
+  /* The polite region says the line above the board of the new view, or counts the unavailable blocks when
+     that view has none. */
+  function announceView() {
+    var view = currentView(lastData);
+    if (view !== null && view.state === "ok" && viewRows(lastData, view) !== null) {
+      live.textContent = view.line;
+    } else {
+      announce();
+    }
+  }
+
   function toggle(key) {
     selected = selected === key ? null : key;
     applySelection();
+    if (lastData !== null) {
+      renderBoard(lastData);
+      announceView();
+    }
   }
 
   Object.keys(VIEWS).forEach(function (key) {
@@ -1003,12 +1018,19 @@ td .under { display: block; margin-top: var(--xs); }
     return table;
   }
 
-  /* The board of one view. A view that is absent or not ok is Unavailable: another order is never shown
-     in its place. */
+  /* The view the board shows: the selected card's, else the default. */
+  function currentView(data) {
+    var key = selected === null ? "default" : selected;
+    var view = data && data.views ? data.views[key] : null;
+    return view && typeof view === "object" ? view : null;
+  }
+
+  /* The board of the current view. A view that is absent or not ok is Unavailable: another order is never
+     shown in its place. */
   function renderBoard(data) {
     clear(board);
-    var view = data.views ? data.views["default"] : null;
-    if (!view || typeof view !== "object") {
+    var view = currentView(data);
+    if (view === null) {
       board.appendChild(unavailableNode(OTHER_FIX));
       return;
     }
@@ -1023,6 +1045,13 @@ td .under { display: block; margin-top: var(--xs); }
       return;
     }
     board.appendChild(el("p", "view-line", view.line));
+    if (rows.length === 0) {
+      var none = el("div");
+      none.appendChild(el("strong", null, "No baskets affected"));
+      none.appendChild(el("p", null, "No basket uses a component hit by this figure. Press Show all baskets."));
+      board.appendChild(none);
+      return;
+    }
     var wrap = el("div", "table-wrap");
     wrap.appendChild(boardTable(data, rows));
     board.appendChild(wrap);

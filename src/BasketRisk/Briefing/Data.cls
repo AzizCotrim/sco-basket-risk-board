@@ -286,7 +286,9 @@ ClassMethod BasketBlocks(ctx As %DynamicObject, packed As %DynamicObject, boardS
         do ..Record(ex.AsStatus())
         set baskets=[]
         set views={}
-        do views.%Set("default",..Blocked("unavailable","OTHER"))
+        for name="default","issues" {
+            do views.%Set(name,..Blocked("unavailable","OTHER"))
+        }
     }
 }
 
