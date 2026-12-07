@@ -49,7 +49,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-SECTIONS=meta,board,cards,suppliers,baskets[].basket,baskets[].name,baskets[].packable,baskets[].orders,baskets[].held,views.default,views.issues,baskets[].late,baskets[].expiring,baskets[].suppliers,views.onTime,views.late,views.expiring,baskets[].detail
+SECTIONS=meta,board,cards,suppliers,baskets[].basket,baskets[].name,baskets[].packable,baskets[].orders,baskets[].held,views.default,views.issues,baskets[].late,baskets[].expiring,baskets[].suppliers,views.onTime,views.late,views.expiring,baskets[].detail,thisWeek
 ALL_CHECKS=oracle,service,rest,kpi,sql,auth,page,openapi
 
 KEY=data/briefing-expected.json

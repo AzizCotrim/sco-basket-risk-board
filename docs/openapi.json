@@ -549,7 +549,7 @@
       "BriefingData": {
         "type": "object",
         "description": "Contract 1 of the Monday briefing. Every block is built on its own: a failed block is unavailable and the others stay. A failure or a missing value is never sent as zero. A key that is not built yet is left out of the body.",
-        "required": ["contract", "meta", "board", "cards", "views", "baskets", "suppliers"],
+        "required": ["contract", "meta", "board", "thisWeek", "cards", "views", "baskets", "suppliers"],
         "properties": {
           "contract": {
             "type": "integer",
@@ -580,6 +580,34 @@
               "fix": {
                 "type": "string",
                 "nullable": true
+              }
+            }
+          },
+          "thisWeek": {
+            "type": "array",
+            "nullable": true,
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "This week: four sentences written by the server, in the order packable, supplier, expiring, issues. They name every tie and give no advice; with an incomplete humidity board the packable and issues sentences say so. null only when the block could not be built at all. Rules: thisWeek in the interfaces of plan 05-05.",
+            "items": {
+              "type": "object",
+              "description": "One theme. text is present only when state is ok; otherwise fix says what to do, or is null when state is noData.",
+              "required": ["theme", "state", "fix"],
+              "properties": {
+                "theme": {
+                  "type": "string",
+                  "enum": ["packable", "supplier", "expiring", "issues"]
+                },
+                "state": {
+                  "$ref": "#/components/schemas/BlockState"
+                },
+                "fix": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "text": {
+                  "type": "string"
+                }
               }
             }
           },

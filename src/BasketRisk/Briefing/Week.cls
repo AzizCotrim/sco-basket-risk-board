@@ -87,16 +87,106 @@ ClassMethod PackableEntry(board As %DynamicObject, baskets As %DynamicArray, vie
     quit ..Said("packable",text)
 }
 
-/// Built by the next step.
+/// The supplier with the most overdue POs, every tied one in supplier id order (D-43), by name or by id
+/// without one. Reads the rows of suppliers, whose PO counts come from the shipments and not from the KPI,
+/// so a KPI failure leaves the sentence (D-09).
 ClassMethod Supplier(body As %DynamicObject) As %DynamicObject
 {
-    quit ..NotOk("supplier","")
+    set entry=""
+    try {
+        set table=body.suppliers
+        if table.state'="ok" {
+            set entry=..NotOk("supplier",table)
+        } else {
+            set entry=..SupplierEntry(table.rows,body.%Get("cards"))
+        }
+    } catch ex {
+        set entry=..Broken("supplier",ex)
+    }
+    quit entry
 }
 
-/// Built by the next step.
+/// The supplier entry of the rows of a readable table. cards are those of the same answer.
+ClassMethod SupplierEntry(rows As %DynamicArray, cards As %DynamicObject) As %DynamicObject [ Private ]
+{
+    set most=0
+    set it=rows.%GetIterator()
+    while it.%GetNext(.i,.row) {
+        if row.%GetTypeOf("overduePos")'="number" $$$ThrowStatus($$$ERROR($$$GeneralError,"supplier "_row.supplier_" has no overdue count"))
+        if row.overduePos>most set most=row.overduePos
+    }
+    if most=0 {
+        // the table lists the suppliers of SC_Data.Supplier only: an overdue PO of another one must not
+        // read as none
+        if $isobject(cards),$isobject(cards.%Get("late")),cards.late.state="ok",cards.late.overduePos>0 {
+            $$$ThrowStatus($$$ERROR($$$GeneralError,"overdue POs that no supplier row shows"))
+        }
+        quit ..Said("supplier","No supplier PO is overdue today.")
+    }
+    set it=rows.%GetIterator()
+    while it.%GetNext(.i,.row) {
+        continue:row.overduePos'=most
+        set name=row.%Get("name")
+        // the added space keeps every id a text subscript, so the ids sort as text
+        set tied(row.supplier_" ")=$select(name="":row.supplier,1:name)
+    }
+    set names=[],key=""
+    for {
+        set key=$order(tied(key),1,name)
+        quit:key=""
+        do names.%Push(name,"string")
+    }
+    quit ..Said("supplier","Most overdue POs: "_##class(BasketRisk.Briefing.Format).Join(names,", ")_", "_##class(BasketRisk.Briefing.Format).Count(most)_" overdue.")
+}
+
+/// The item with the most expiring units, every tied one in item id order with the earliest day among them
+/// (D-43). Reads meta (the window) and cards.expiring.
 ClassMethod Expiring(body As %DynamicObject) As %DynamicObject
 {
-    quit ..NotOk("expiring","")
+    set entry=""
+    try {
+        set card=body.cards.expiring,meta=body.meta
+        if card.state'="ok" {
+            set entry=..NotOk("expiring",card)
+        } elseif meta.state'="ok" {
+            set entry=..NotOk("expiring",meta)
+        } else {
+            set entry=..ExpiringEntry(card.items,meta.expiryWindowDays)
+        }
+    } catch ex {
+        set entry=..Broken("expiring",ex)
+    }
+    quit entry
+}
+
+/// The expiring entry of the items of a readable card and the window in days.
+ClassMethod ExpiringEntry(items As %DynamicArray, window As %Integer) As %DynamicObject [ Private ]
+{
+    if window<1 $$$ThrowStatus($$$ERROR($$$GeneralError,"no expiry window"))
+    if items.%Size()=0 quit ..Said("expiring","No units in stock expire within "_..Plural(window,"day")_".")
+    set most=0
+    set it=items.%GetIterator()
+    while it.%GetNext(.i,.one) {
+        if one.%GetTypeOf("units")'="number" $$$ThrowStatus($$$ERROR($$$GeneralError,"item "_one.item_" has no expiring units"))
+        if one.units>most set most=one.units
+    }
+    set earliest=""
+    set it=items.%GetIterator()
+    while it.%GetNext(.i,.one) {
+        continue:one.units'=most
+        set name=one.%Get("name")
+        set tied(one.item_" ")=$select(name="":one.item,1:name)
+        // yyyy-mm-dd texts compare as dates
+        if (earliest="")||(earliest]one.earliest) set earliest=one.earliest
+    }
+    set names=[],key=""
+    for {
+        set key=$order(tied(key),1,name)
+        quit:key=""
+        do names.%Push(name,"string")
+    }
+    set text="Most expiring stock: "_##class(BasketRisk.Briefing.Format).Join(names,", ")_", "_..Plural(most,"unit")
+    quit ..Said("expiring",text_" within "_..Plural(window,"day")_", earliest "_##class(BasketRisk.Briefing.Format).Day(earliest)_".")
 }
 
 /// The open issues: the total, the humidity zones with their level words in the order of the card ("level
