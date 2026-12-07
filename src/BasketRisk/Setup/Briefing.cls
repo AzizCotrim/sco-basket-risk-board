@@ -1,14 +1,17 @@
-/// Setup of the Monday briefing: the minimal role, the web application and the page file (D-47, D-28).
-/// Everything is created by code so that no Portal click is needed and the bootstrap can call it. An
-/// existing role or application that differs is reported by its first differing field and never
-/// rewritten. No user is created and no existing role is changed (D-22).
+/// Setup of the Monday briefing: the minimal role, the front dispatch class, the web application and the
+/// page file (D-47, D-28). Everything is created by code so that no Portal click is needed and the
+/// bootstrap can call it. An existing role, package mapping or application that differs is reported by its
+/// first differing field and never rewritten. No user is created and no existing role is changed (D-22).
 ///
 /// The role BasketRiskBriefingRead holds one resource, %DB_SC:R, and is applied to the web application
 /// unconditionally; it never grants a write. The application allows password authentication only, so an
-/// anonymous request cannot reach a route: it gets 401 with an empty body. It gets NO WWW-Authenticate
-/// header, so a browser shows no password dialog (author-accepted deviation of 05-02, see 05-NOTES.md:
-/// the unconditional role is not held before login, so the SC database cannot be read to load the
-/// dispatch class). Open the page signed in (pre-authenticated URL or curl -u).
+/// anonymous request cannot reach a route: it gets 401 with an empty body and a Basic challenge, so a
+/// browser asks for the user name and password.
+///
+/// The challenge needs a dispatch class that a request can load before it signs in. The role is not held
+/// then and the SC database cannot be read, so the dispatch class BasketRiskFront.Briefing sits in its own
+/// package, mapped from namespace SC to the IRISLOCALDATA database, whose public permission is read (see
+/// 05-FIX-signin.md). The mapping must exist before that class is compiled.
 Class BasketRisk.Setup.Briefing Extends %RegisteredObject
 {
 
@@ -24,6 +27,15 @@ Parameter RESOURCE = "%DB_SC:R";
 /// The application roles: the unconditional briefing role first, then the conditional SCO read roles
 /// that a Phase 6 read-only user can hold (as the Lot API and scbi do).
 Parameter MATCHROLES = ":BasketRiskBriefingRead,SC_SC_API_RO:SC_SC_Dictionary_Select,SC_SC_API_Analytics:SC_SC_KPI_Select";
+
+/// The dispatch class of the web application: it only calls BasketRisk.API.Briefing.
+Parameter FRONTCLASS = "BasketRiskFront.Briefing";
+
+/// The package of FRONTCLASS, mapped to FRONTDATABASE.
+Parameter FRONTPACKAGE = "BasketRiskFront";
+
+/// The database the front package is stored in: part of every IRIS instance, readable before a login.
+Parameter FRONTDATABASE = "IRISLOCALDATA";
 
 /// Name of the SCO KPI definition the on-time card reads.
 Parameter KPINAME = "BasketRiskSupplierLate";
@@ -56,6 +68,65 @@ ClassMethod EnsureRole(name As %String = {..#ROLENAME}) As %Status
     quit sc
 }
 
+/// Maps the front package of namespace SC to the IRISLOCALDATA database when it is not mapped.
+/// Idempotent. A mapping to another database is an error: it is never rewritten. No grant is made: the
+/// public read permission of that database is the one IRIS ships with.
+ClassMethod EnsureFrontMapping() As %Status
+{
+    set package=..#FRONTPACKAGE,database=..#FRONTDATABASE
+    new $namespace
+    set sc=$$$OK
+    try {
+        set $namespace="%SYS"
+        if '##class(Config.MapPackages).Exists("SC",package) {
+            set props("Database")=database
+            set sc=##class(Config.MapPackages).Create("SC",package,.props)
+        } else {
+            set sc=##class(Config.MapPackages).Get("SC",package,.have)
+            if $$$ISERR(sc) return sc
+            if $zconvert($get(have("Database")),"U")'=database {
+                set sc=$$$ERROR($$$GeneralError,"package mapping "_package_" exists with a different Database: "_$get(have("Database"))_" instead of "_database)
+            }
+        }
+    } catch ex {
+        set sc=ex.AsStatus()
+    }
+    quit sc
+}
+
+/// The directory of the database that namespace SC stores the front package in.
+ClassMethod FrontDirectory() As %String
+{
+    quit $piece(##class(%SYS.Namespace).GetPackageDest("SC",..#FRONTPACKAGE),"^",2)
+}
+
+/// The directory of the database FRONTDATABASE, or "".
+ClassMethod FrontDatabaseDirectory() As %String
+{
+    set database=..#FRONTDATABASE
+    new $namespace
+    set $namespace="%SYS"
+    set sc=##class(Config.Databases).Get(database,.props)
+    quit $select($$$ISOK(sc):$get(props("Directory")),1:"")
+}
+
+/// Maps the front package and then loads and compiles the front class from source, in that order: a class
+/// compiled before the mapping would be stored in the SC database, where no request can load it before its
+/// login. Safe to rerun.
+ClassMethod InstallFront(source As %String = "/tmp/basketrisk-front/Briefing.cls") As %Status
+{
+    if '##class(%File).Exists(source) quit $$$ERROR($$$GeneralError,"missing front class file "_source)
+    set sc=..EnsureFrontMapping()
+    if $$$ISERR(sc) quit sc
+    set want=..FrontDatabaseDirectory(),have=..FrontDirectory()
+    if (want="")||(have'=want) quit $$$ERROR($$$GeneralError,"package "_..#FRONTPACKAGE_" is stored in "_have_" instead of "_want)
+    set sc=$system.OBJ.Load(source,"ck",.errors)
+    if $$$ISERR(sc) quit sc
+    if +$get(errors) quit $$$ERROR($$$GeneralError,"the front class did not compile")
+    if '##class(%Dictionary.CompiledClass).%ExistsId(..#FRONTCLASS) quit $$$ERROR($$$GeneralError,"the front class "_..#FRONTCLASS_" is not compiled")
+    quit $$$OK
+}
+
 /// Creates the web application when it does not exist. Idempotent. An existing application whose
 /// NameSpace, DispatchClass, AutheEnabled, Enabled, ServeFiles or MatchRoles differs is an error naming
 /// the first property that differs: it is never silently rewritten. MatchRoles is compared as a set of
@@ -64,7 +135,7 @@ ClassMethod EnsureWebApp(name As %String = {..#APPNAME}) As %Status
 {
     // everything is gathered before the switch to %SYS, where the classes of this namespace are not
     set props("NameSpace")="SC"
-    set props("DispatchClass")="BasketRisk.API.Briefing"
+    set props("DispatchClass")=..#FRONTCLASS
     set props("AutheEnabled")=32
     set props("Enabled")=1
     set props("ServeFiles")=0
@@ -281,8 +352,8 @@ ClassMethod BuildCube(Output facts As %Integer) As %Status
     quit $$$OK
 }
 
-/// Role, web application, page file, KPI definition and cube build, each with one marker line:
-/// "@@BRIEFING-ROLE-OK", "@@BRIEFING-WEBAPP-OK <name>", "@@BRIEFING-PAGE-OK <bytes>",
+/// Role, front class, web application, page file, KPI definition and cube build, each with one marker line:
+/// "@@BRIEFING-ROLE-OK", "@@BRIEFING-FRONT-OK <class>", "@@BRIEFING-WEBAPP-OK <name>", "@@BRIEFING-PAGE-OK <bytes>",
 /// "@@BRIEFING-KPI-OK <name>", "@@BRIEFING-CUBE-OK facts=<n>" or the matching "-ERROR <text>" line.
 /// Stops at the first error.
 ClassMethod Install() As %Status
@@ -290,6 +361,9 @@ ClassMethod Install() As %Status
     set sc=..EnsureRole()
     if $$$ISERR(sc) quit ..Fail("ROLE",sc)
     do ##class(BasketRisk.Setup.Production).Out("@@BRIEFING-ROLE-OK")
+    set sc=..InstallFront()
+    if $$$ISERR(sc) quit ..Fail("FRONT",sc)
+    do ##class(BasketRisk.Setup.Production).Out("@@BRIEFING-FRONT-OK "_..#FRONTCLASS)
     set sc=..EnsureWebApp()
     if $$$ISERR(sc) quit ..Fail("WEBAPP",sc)
     do ##class(BasketRisk.Setup.Production).Out("@@BRIEFING-WEBAPP-OK "_..#APPNAME)

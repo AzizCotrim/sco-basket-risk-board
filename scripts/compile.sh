@@ -7,6 +7,8 @@
 #   scripts/compile.sh BasketRisk/Humidity               # one directory, recursive
 #
 # src/ is not mounted in the container, so it is copied first (CLAUDE.md "Commands").
+# src/BasketRiskFront/ is left out: its package must be mapped to another database before it is
+# compiled, which scripts/setup_briefing.sh does.
 # A host lock serializes parallel plans that share the one container.
 # Prints the full IRIS output and ends with "@@COMPILE-ERRORS=<n>".
 # Exit 0 only when the error count is 0, the marker is present, no line contains "ERROR #"
@@ -31,6 +33,12 @@ for a in "$@"; do
       exit 2
       ;;
   esac
+  case "$a" in
+    BasketRiskFront*)
+      echo "compile.sh: $a is compiled by scripts/setup_briefing.sh" >&2
+      exit 2
+      ;;
+  esac
   if [ ! -e "$ROOT/src/$a" ]; then
     echo "compile.sh: src/$a does not exist" >&2
     exit 2
@@ -49,6 +57,10 @@ trap cleanup EXIT
 cleanup
 if ! docker cp "$ROOT/src/." "$CONTAINER:$DIR"; then
   echo "compile.sh: docker cp failed" >&2
+  exit 2
+fi
+if ! docker exec -u root "$CONTAINER" rm -rf "$DIR/BasketRiskFront"; then
+  echo "compile.sh: could not leave BasketRiskFront out of the copy" >&2
   exit 2
 fi
 

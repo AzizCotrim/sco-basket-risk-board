@@ -1,7 +1,8 @@
 /// The briefing application and its setup (D-28, D-47): GET-only routes, the idempotent role and web
-/// application, and the comparison of the KPI definition. The live HTTP path (the Basic challenge, the
-/// page bytes, the data body) is checked with curl by scripts/setup_briefing.sh and the plan checks, not
-/// here. The only role and web application a test changes or deletes are the test ones.
+/// application, the front package and the comparison of the KPI definition. The live HTTP path (the Basic
+/// challenge, the page bytes, the data body) is checked by scripts/check_briefing.sh, not here. The front
+/// class must be installed (scripts/setup_briefing.sh). The only role and web application a test changes
+/// or deletes are the test ones.
 Class BasketRisk.Test.BriefingApiTest Extends %UnitTest.TestCase
 {
 
@@ -25,28 +26,51 @@ Method OnAfterAllTests() As %Status
     quit ..DeleteRole(..#TESTROLE)
 }
 
-/// Every route of the compiled UrlMap is a GET, there are exactly two and nothing is forwarded to
-/// another class (D-28).
+/// Every route of the compiled UrlMap is a GET, there are exactly two, nothing is forwarded and no
+/// route names a method of another class (D-28): before the login %CSP.REST calls the class of the
+/// matched route, which must be readable then.
 Method TestUrlMapGetOnly()
 {
-    set xdata=##class(%Dictionary.CompiledXData).%OpenId("BasketRisk.API.Briefing||UrlMap")
+    set xdata=##class(%Dictionary.CompiledXData).%OpenId("BasketRiskFront.Briefing||UrlMap")
     do $$$AssertTrue($isobject(xdata),"the compiled class has a UrlMap")
     return:'$isobject(xdata)
     do xdata.Data.Rewind()
     set sc=##class(%XML.TextReader).ParseStream(xdata.Data,.reader)
     do $$$AssertStatusOK(sc,"the UrlMap parses")
     return:$$$ISERR(sc)
-    set routes=0,gets=0,forwards=0
+    set routes=0,gets=0,forwards=0,elsewhere=0
     while reader.Read() {
         continue:reader.NodeType'="element"
         if reader.LocalName="Map" set forwards=forwards+1
         continue:reader.LocalName'="Route"
         set routes=routes+1
         if reader.MoveToAttributeName("Method"),reader.Value="GET" set gets=gets+1
+        if reader.MoveToAttributeName("Call"),reader.Value[":" set elsewhere=elsewhere+1
     }
     do $$$AssertEquals(routes,2,"the page and the data route")
     do $$$AssertEquals(gets,routes,"every route is a GET")
     do $$$AssertEquals(forwards,0,"no route is forwarded")
+    do $$$AssertEquals(elsewhere,0,"every route calls the front class itself")
+}
+
+/// The front package is mapped once to IRISLOCALDATA, and the front class holds nothing but the two
+/// route methods: it is readable before a login, so it has no data and no business rule.
+Method TestFrontPackage()
+{
+    set cls="BasketRisk.Setup.Briefing"
+    do $$$AssertStatusOK($classmethod(cls,"EnsureFrontMapping"),"first EnsureFrontMapping")
+    do $$$AssertStatusOK($classmethod(cls,"EnsureFrontMapping"),"second EnsureFrontMapping")
+    set directory=$classmethod(cls,"FrontDatabaseDirectory")
+    do $$$AssertTrue(directory'="","the IRISLOCALDATA database is there")
+    do $$$AssertEquals($classmethod(cls,"FrontDirectory"),directory,"the front package is stored in IRISLOCALDATA")
+
+    set definition=##class(%Dictionary.ClassDefinition).%OpenId("BasketRiskFront.Briefing")
+    do $$$AssertTrue($isobject(definition),"the front class is installed")
+    return:'$isobject(definition)
+    set methods=""
+    for i=1:1:definition.Methods.Count() set methods=methods_$listbuild(definition.Methods.GetAt(i).Name)
+    do $$$AssertEquals($listtostring(methods),"Data,Index","only the two route methods")
+    do $$$AssertEquals(definition.Properties.Count(),0,"no property")
 }
 
 /// The role is created once with one resource, %DB_SC:R, and no granted role; a role of the same kind
@@ -86,7 +110,7 @@ Method TestWebAppIdempotent()
     do $$$AssertStatusOK(sc,"the application is there")
     return:$$$ISERR(sc)
     do $$$AssertEquals($get(app("NameSpace")),"SC","namespace")
-    do $$$AssertEquals($get(app("DispatchClass")),"BasketRisk.API.Briefing","dispatch class")
+    do $$$AssertEquals($get(app("DispatchClass")),"BasketRiskFront.Briefing","dispatch class")
     do $$$AssertEquals($get(app("AutheEnabled")),32,"password authentication only")
     do $$$AssertEquals($get(app("Enabled")),1,"enabled")
     do $$$AssertEquals($get(app("ServeFiles")),0,"no static files")

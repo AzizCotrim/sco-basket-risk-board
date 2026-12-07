@@ -266,23 +266,25 @@ With the SCO container running, the CrunchCo data loaded, the humidity pipeline 
 
 ```bash
 bash scripts/compile.sh          # load and compile the BasketRisk classes
-bash scripts/setup_briefing.sh   # role, web application, page, supplier KPI, cube and Power BI views
+bash scripts/setup_briefing.sh   # role, sign-in class, web application, page, supplier KPI, cube and Power BI views
 ```
 
-It ends with `SETUP-BRIEFING-OK role=1 webapp=1 page=<bytes> kpi=1 cube=<facts> views=<views created>` and can be rerun. Rerun it after a change to `web/index.html`, which installs the page again.
+It ends with `SETUP-BRIEFING-OK role=1 front=1 webapp=1 page=<bytes> kpi=1 cube=<facts> views=<views created>` and can be rerun. Rerun it after a change to `web/index.html`, which installs the page again.
 
 ### Open
 
 The address is `http://localhost:52773/basketrisk/index.html`; the page reads its figures from `http://localhost:52773/basketrisk/data`. The application uses password authentication (no anonymous access).
 
-It sends no sign-in challenge, so a browser shows no password dialog: a visit without credentials answers 401 with an empty body, which is a blank page. The login has to travel with every request, and signing in from a browser is not provided yet. From the command line, with the local development login:
+Open the address in a browser: a request without credentials answers 401 with an empty body and a `WWW-Authenticate: Basic` challenge, so the browser asks for a user name and password. With the local development container these are `superuser` and `SYS`. From the command line:
 
 ```bash
 curl -s -u superuser:SYS http://localhost:52773/basketrisk/data
 curl -s -u superuser:SYS http://localhost:52773/basketrisk/index.html
 ```
 
-To look at the page in a browser with sample figures, use "Preview states" below. Both routes are described in [docs/openapi.json](docs/openapi.json).
+To look at the page with sample figures and no IRIS, use "Preview states" below. Both routes are described in [docs/openapi.json](docs/openapi.json).
+
+**What the sign-in changes in IRIS.** The challenge is sent before the login, when the `SC` database cannot be read, so the dispatch class of `/basketrisk` cannot live there. `scripts/setup_briefing.sh` maps the package `BasketRiskFront` of namespace `SC` to the system database `IRISLOCALDATA`, whose public permission is read, and compiles one class into it: `src/BasketRiskFront/Briefing.cls`, two routes that call `BasketRisk.API.Briefing`, with no data and no business rule. No user or role gets a new permission. `scripts/compile.sh` leaves that class out, because it must be compiled after the mapping exists. Because the code sits in a system database, rerun the setup after an IRIS upgrade or a change of the durable data directory.
 
 ### What it shows
 

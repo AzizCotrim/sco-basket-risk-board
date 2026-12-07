@@ -1,27 +1,16 @@
 /// The Monday briefing application under /basketrisk (D-28, D-47), created by
 /// BasketRisk.Setup.Briefing. GET only and read only: GET /index.html serves the one page file and
-/// GET /data answers the JSON of the briefing. Authentication is the web application's job: password
-/// only, so one browser login covers both routes.
+/// GET /data answers the JSON of the briefing. The routes are in the dispatch class
+/// BasketRiskFront.Briefing, which calls these methods after the login. Authentication is the web
+/// application's job: password only, so one browser login covers both routes.
 ///
 /// This class is thin on purpose: it reads the request, calls the service classes and turns their
 /// answer into an HTTP status and a body. An error body is always the fixed internal body: no status
 /// text ever reaches the client, it goes to the application error log.
-Class BasketRisk.API.Briefing Extends %CSP.REST
+Class BasketRisk.API.Briefing Extends %RegisteredObject
 {
 
-Parameter CHARSET = "utf-8";
-
-Parameter CONTENTTYPE = "application/json";
-
-XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
-{
-<Routes>
-  <Route Url="/index.html" Method="GET" Call="Index"/>
-  <Route Url="/data" Method="GET" Call="Data"/>
-</Routes>
-}
-
-/// GET /index.html (not named Page: %CSP.REST.Page is the dispatcher entry point): streams the one fixed page file. Nothing from the request reaches the path.
+/// GET /index.html: streams the one fixed page file. Nothing from the request reaches the path.
 ClassMethod Index() As %Status
 {
     try {

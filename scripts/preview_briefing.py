@@ -140,7 +140,8 @@ def make_server(state, port):
             if path == "/index.html":
                 self.reply(200, "text/html; charset=utf-8", PAGE.read_bytes())
             elif path == "/data":
-                # a refused request has no body and, like the real one, no WWW-Authenticate header
+                # a refused request has no body. Unlike the real one it has no WWW-Authenticate header, so
+                # the browser shows the text of the page instead of its password dialog
                 self.reply(status, "application/json; charset=utf-8", body)
             else:
                 self.reply(404, "text/plain; charset=utf-8", b"not found")

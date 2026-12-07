@@ -31,10 +31,9 @@
 #   sql      independent SQL with constant text and bound values: delivered shipments and those late by
 #            more than 28800 seconds (8 hours) per supplier, overdue and promised late PO lines at the
 #            today of the key, expiring and expired units at its window, and the open issues
-#   auth     both routes answer 401 with an empty body and no WWW-Authenticate header without
-#            credentials and for a user that does not exist (the accepted behaviour: no browser
-#            password dialog). No password is ever sent for an existing user: repeated failures would
-#            disable the account
+#   auth     both routes answer 401 with an empty body and a Basic WWW-Authenticate challenge (so a
+#            browser asks for the login) without credentials and for a user that does not exist. No
+#            password is ever sent for an existing user: repeated failures would disable the account
 #   page     the served page equals web/index.html, is text/html, holds only printable ASCII, tab and
 #            newline, no http or https address, no external script or stylesheet, the four card
 #            titles, and an h2 "This week" exactly when SECTIONS lists thisWeek
@@ -499,8 +498,9 @@ def check_auth():
                 diff("auth", where + ".status", 401, status)
             if body:
                 diff("auth", where + ".body", "empty", "%d bytes" % len(body))
-            if headers.get("WWW-Authenticate") is not None:
-                diff("auth", where + ".WWW-Authenticate", "none", headers.get("WWW-Authenticate"))
+            challenge = headers.get("WWW-Authenticate") or ""
+            if challenge.split()[:1] != ["Basic"]:
+                diff("auth", where + ".WWW-Authenticate", "Basic", challenge or "none")
 
 
 class PageParts(HTMLParser):
