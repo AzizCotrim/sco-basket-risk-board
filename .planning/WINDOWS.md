@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 7
+open_count: 4
 waived_count: 0
-fixed_count: 2
+fixed_count: 5
 total_count: 9
-last_updated: 2026-12-07T09:21:29.098Z
+last_updated: 2026-12-07T09:29:12.508Z
 ---
 
 # Broken Windows Ledger
@@ -18,12 +18,12 @@ last_updated: 2026-12-07T09:21:29.098Z
 | 1 | 02 | unrun-verify | .planning/phases/02-humidity-pipeline/02-08-PLAN.md |  | 02-08 Task 3 Workbench human-check of the humidity issues (D-01) not run | open |  | 2026-12-02T00:46:31.890Z |  |
 | 2 | 03 | deviation | .planning/phases/03-zones-and-impact/03-02-SUMMARY.md |  | 03-02 RED evidence has no machine proof: tdd-red-evidence rejects IRIS %UnitTest output (INVALID_RED invalid_record); GREEN went ahead on manual assessment | open |  | 2026-12-03T10:22:10.642Z |  |
 | 3 | 03 | unrun-verify | .planning/phases/03-zones-and-impact/03-08-PLAN.md |  | 03-08 Task 3 Workbench human-check of the humidity issues and the BasketRisk data model not run | open |  | 2026-12-03T11:58:41.593Z |  |
-| 4 | 05 | stub | web/index.html | 188 | Card buttons Order baskets by supplier and Show affected baskets are disabled until 05-09 wires the card views | open |  | 2026-12-06T12:12:02.862Z |  |
+| 4 | 05 | stub | web/index.html | 188 | Card buttons Order baskets by supplier and Show affected baskets are disabled until 05-09 wires the card views | fixed |  | 2026-12-06T12:12:02.862Z | 2026-12-07T09:29:12.325Z |
 | 5 | 05 | stub | web/index.html | 199 | Basket Risk Board section holds only its heading and Loading until 05-08 builds the board | fixed |  | 2026-12-06T12:12:02.962Z | 2026-12-07T09:21:28.810Z |
 | 6 | 05 | stub | README.md | 298 | Monday briefing section says the Basket Risk Board section is not filled yet and two card buttons are disabled; 05-08/05-09 must replace the sentence (neither lists README.md) | fixed |  | 2026-12-07T09:14:03.248Z | 2026-12-07T09:21:28.908Z |
 | 7 | 05 | unmet-truth | src/BasketRisk/Setup/Briefing.cls |  | BRF-01: no verified way to open /basketrisk signed in from a browser (no Basic challenge, no session: a query-string login serves the page but its data request answers 401; the user:password@ URL of 05-02 is untested in a browser). Author decision needed | open |  | 2026-12-07T09:14:03.339Z |  |
-| 8 | 05 | stub | README.md | 300 | Monday briefing section says the board has no view for the Expiring stock card (it reads Unavailable while selected) and two card buttons are disabled; 05-09 must replace the sentence (its file list lacks README.md) | open |  | 2026-12-07T09:21:29.003Z |  |
-| 9 | 05 | stub | web/index.html | 1033 | Selecting card 3 (Expiring stock) shows the board as Unavailable until 05-09 sends views.expiring (a missing view is never replaced by the default order) | open |  | 2026-12-07T09:21:29.098Z |  |
+| 8 | 05 | stub | README.md | 300 | Monday briefing section says the board has no view for the Expiring stock card (it reads Unavailable while selected) and two card buttons are disabled; 05-09 must replace the sentence (its file list lacks README.md) | fixed |  | 2026-12-07T09:21:29.003Z | 2026-12-07T09:29:12.414Z |
+| 9 | 05 | stub | web/index.html | 1033 | Selecting card 3 (Expiring stock) shows the board as Unavailable until 05-09 sends views.expiring (a missing view is never replaced by the default order) | fixed |  | 2026-12-07T09:21:29.098Z | 2026-12-07T09:29:12.508Z |
 
 ````json
 [
@@ -73,10 +73,10 @@ last_updated: 2026-12-07T09:21:29.098Z
     "file": "web/index.html",
     "line": 188,
     "description": "Card buttons Order baskets by supplier and Show affected baskets are disabled until 05-09 wires the card views",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-06T12:12:02.862Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-07T09:29:12.325Z",
     "milestone": null
   },
   {
@@ -125,10 +125,10 @@ last_updated: 2026-12-07T09:21:29.098Z
     "file": "README.md",
     "line": 300,
     "description": "Monday briefing section says the board has no view for the Expiring stock card (it reads Unavailable while selected) and two card buttons are disabled; 05-09 must replace the sentence (its file list lacks README.md)",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-07T09:21:29.003Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-07T09:29:12.414Z",
     "milestone": null
   },
   {
@@ -138,10 +138,10 @@ last_updated: 2026-12-07T09:21:29.098Z
     "file": "web/index.html",
     "line": 1033,
     "description": "Selecting card 3 (Expiring stock) shows the board as Unavailable until 05-09 sends views.expiring (a missing view is never replaced by the default order)",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-07T09:21:29.098Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-07T09:29:12.508Z",
     "milestone": null
   }
 ]
