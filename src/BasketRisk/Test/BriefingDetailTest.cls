@@ -130,6 +130,103 @@ Method TestDetailStoresUnavailable()
     do $$$AssertEquals(..Json(rows.%Get(0).%Get("detail"),"stores"),..Unavailable("OTHER"),"customer names could not be read")
 }
 
+/// One late supply line, the shape of the lines of Supply.Classify.
+ClassMethod Line(po As %String, item As %String, units As %Integer, committed As %String, overdue As %Boolean, promisedLate As %Boolean, supplier As %String = "S1", requested As %String = "2026-12-01") As %DynamicObject
+{
+    set line={"po":(po),"supplier":(supplier),"item":(item),"units":(units),"requested":(requested),"committed":(committed)}
+    do line.%Set("overdue",overdue,"boolean")
+    do line.%Set("promisedLate",promisedLate,"boolean")
+    quit line
+}
+
+/// One row of latePos, from a line and the name of its supplier.
+ClassMethod LateRow(line As %DynamicObject, name As %String) As %DynamicObject
+{
+    set row={"po":(line.po),"supplier":(line.supplier)}
+    do row.%Set("supplierName",name,$select(name="":"null",1:"string"))
+    for field="item","units","requested","committed" {
+        do row.%Set(field,line.%Get(field),line.%GetTypeOf(field))
+    }
+    for field="overdue","promisedLate" {
+        do row.%Set(field,line.%Get(field),"boolean")
+    }
+    quit row
+}
+
+/// Overdue rows first, then the earliest committed day, then PO, then item; pos counts distinct POs; lines of
+/// other items are not listed (D-25, D-43).
+Method TestLatePosOrder()
+{
+    set components("A","P1")="",components("A","P2")=""
+    set names("S1")="Supplier one"
+    set promisedOnly=..Line("PO1","P1",10,"2026-12-02",0,1)
+    set over=..Line("PO9","P1",20,"2026-12-08",1,0)
+    set later=..Line("PO3","P2",30,"2026-12-12",0,1)
+    set second=..Line("PO3","P1",40,"2026-12-12",0,1)
+    set first=..Line("PO2","P2",50,"2026-12-12",0,1,"S2")
+    set late={"lines":[(later),(promisedOnly),(..Line("PO0","P9",1,"2026-12-01",1,0)),(second),(over),(first)]}
+    set sc=##class(BasketRisk.Briefing.Detail).LatePos("A",.components,late,.names,.block)
+    do $$$AssertStatusOK(sc,"LatePos")
+    return:$$$ISERR(sc)
+    set rows=[(..LateRow(over,"Supplier one")),(..LateRow(promisedOnly,"Supplier one")),(..LateRow(first,"")),(..LateRow(second,"Supplier one")),(..LateRow(later,"Supplier one"))]
+    do $$$AssertEquals($select($isobject(block):block.%ToJSON(),1:"absent"),{"state":"ok","fix":null,"pos":4,"rows":(rows)}.%ToJSON(),"order of the late rows and 4 distinct POs")
+}
+
+/// Two shipment lines of one PO and item are one row with their units added.
+Method TestLatePosUnits()
+{
+    set components("A","P1")="",names("S1")="Supplier one"
+    set late={"lines":[(..Line("PO1","P1",10,"2026-12-02",1,0)),(..Line("PO1","P1",25,"2026-12-02",1,0))]}
+    set sc=##class(BasketRisk.Briefing.Detail).LatePos("A",.components,late,.names,.block)
+    do $$$AssertStatusOK(sc,"LatePos")
+    return:$$$ISERR(sc)
+    set rows=[(..LateRow(..Line("PO1","P1",35,"2026-12-02",1,0),"Supplier one"))]
+    do $$$AssertEquals($select($isobject(block):block.%ToJSON(),1:"absent"),{"state":"ok","fix":null,"pos":1,"rows":(rows)}.%ToJSON(),"one row of 35 units")
+    do $$$AssertEquals(late.lines.%Get(0).units,10,"the source lines are not changed")
+}
+
+/// One PO and item with two committed days, two requested days or two suppliers cannot be one row: LatePos is
+/// an error and the section is unavailable with the OTHER fix line, never a merged row.
+Method TestLatePosConflict()
+{
+    set components("A","P1")="",names("S1")="Supplier one"
+    set base=..Line("PO1","P1",10,"2026-12-02",1,0)
+    for other=..Line("PO1","P1",5,"2026-12-03",1,0),..Line("PO1","P1",5,"2026-12-02",1,0,"S2"),..Line("PO1","P1",5,"2026-12-02",1,0,"S1","2026-11-30") {
+        set late={"lines":[(base),(other)]}
+        set sc=##class(BasketRisk.Briefing.Detail).LatePos("A",.components,late,.names,.block)
+        do $$$AssertStatusNotOK(sc,"conflict "_other.%ToJSON())
+        set rows=[{"basket":"A","detail":{}}]
+        do ##class(BasketRisk.Briefing.Detail).AddLatePos(rows,.components,late,"ok",.names,$$$OK)
+        do $$$AssertEquals(..Json(rows.%Get(0).detail,"latePos"),..Unavailable("OTHER"),"latePos of a conflict")
+    }
+}
+
+/// A basket with no late line has state ok, pos 0 and no row.
+Method TestLatePosEmpty()
+{
+    set components("A","P1")=""
+    set late={"lines":[(..Line("PO1","P9",10,"2026-12-02",1,0))]}
+    set sc=##class(BasketRisk.Briefing.Detail).LatePos("A",.components,late,.names,.block)
+    do $$$AssertStatusOK(sc,"LatePos")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals($select($isobject(block):block.%ToJSON(),1:"absent"),{"state":"ok","fix":null,"pos":0,"rows":[]}.%ToJSON(),"no late PO")
+}
+
+/// A late source that is not ok reaches the section with its own fix line, and supplier names that could not
+/// be read make it unavailable: never an empty list (D-29).
+Method TestLatePosUnavailable()
+{
+    set components("A","P1")=""
+    for source={"state":"unavailable","fix":"the late fix"},{"state":"noData","fix":null} {
+        set rows=[{"basket":"A","detail":{}}]
+        do ##class(BasketRisk.Briefing.Detail).AddLatePos(rows,.components,source,source.state,.names,$$$OK)
+        do $$$AssertEquals(..Json(rows.%Get(0).detail,"latePos"),source.%ToJSON(),"latePos, "_source.state)
+    }
+    set rows=[{"basket":"A","detail":{}}]
+    do ##class(BasketRisk.Briefing.Detail).AddLatePos(rows,.components,{"lines":[]},"ok",.names,$$$ERROR($$$GeneralError,"no names"))
+    do $$$AssertEquals(..Json(rows.%Get(0).detail,"latePos"),..Unavailable("OTHER"),"supplier names could not be read")
+}
+
 /// The live detail equals the key for every basket.
 Method TestKeyDetail()
 {
@@ -142,7 +239,7 @@ Method TestKeyDetail()
     set it=key.baskets.%GetIterator()
     while it.%GetNext(.i,.expected) {
         set detail=body.baskets.%Get(i).%Get("detail")
-        for field="components","heldLots","stores" {
+        for field="components","heldLots","latePos","stores" {
             do $$$AssertEquals(..Json(detail,field),expected.detail.%Get(field).%ToJSON(),expected.basket_" "_field)
         }
     }
