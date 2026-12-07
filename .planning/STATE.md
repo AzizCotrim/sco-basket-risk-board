@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Monday Briefing
 status: executing
-stopped_at: Completed 05-07-PLAN.md
-last_updated: "2026-12-07T09:14:49.249Z"
+stopped_at: Completed 05-08-PLAN.md
+last_updated: "2026-12-07T09:22:16.393Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 5 execution started
-state_head: 4b0f2ee64cf87741d6991dbd33490903bd5178ad
+state_head: dc7cc5916e8bc93977df9468bdc0e93fb167c010
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 70
-  completed_plans: 64
+  completed_plans: 65
   percent: 67
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 5 (Monday Briefing) — EXECUTING
-Plan: 8 of 13
+Plan: 9 of 13
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 5 execution started
 
@@ -123,6 +123,7 @@ Progress: [███████░░░] 67%
 | Phase 05 P05 | 35min | 2 tasks | 3 files |
 | Phase 05 P06 | 35min | 2 tasks | 7 files |
 | Phase 05 P07 | 12min | 3 tasks | 5 files |
+| Phase Phase 05 PP08 | 7min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -232,6 +233,9 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-05: an open sales order with no requested day or no customer stops the oracle with its id
 - [Phase 05]: 05-06: Stock.Context and Stock.Settings share a private Stock.Base so a bad OrderWindowDays cannot break the Lot API
 - [Phase 05]: 05-07: check_briefing.sh is the one proof command for the briefing; its auth check asserts the accepted 401 without WWW-Authenticate
+- [Phase 05]: 05-08: when the basket list cannot be read /data sends baskets [] and every view unavailable, never no data
+- [Phase 05]: 05-08: the issues view takes the fix line of the held column when that column failed for LINK or OTHER
+- [Phase 05]: 05-08: a view absent from the body renders the board Unavailable (card 3 until 05-09), never the default order
 
 ### Pending Todos
 
@@ -258,6 +262,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T09:14:48.796Z
-Stopped at: Completed 05-07-PLAN.md
+Last session: 2026-12-07T09:22:15.920Z
+Stopped at: Completed 05-08-PLAN.md
 Resume file: None
