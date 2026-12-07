@@ -163,3 +163,34 @@ unexpanded:
 
 Totals rawValue 673 and baseValue 1667. Per supplier counts equal CONTEXT (135/304, 127/292, 91/276, 99/259, 114/267,
 107/269). The `value` field is a rounded integer percentage (research C1); 05-04 must compute from the counts.
+
+## Sign-in fix (plan B, author decision 2026-12-07): state before the change
+
+Recorded 2026-12-07 11:48 UTC, before anything was changed. Result and evidence: 05-FIX-signin.md.
+
+Web application `/basketrisk` (`Security.Applications.Get`, values that matter):
+NameSpace `SC`, DispatchClass `BasketRisk.API.Briefing`, AutheEnabled 32, Enabled 1, ServeFiles 0, Type 2,
+CookiePath `/basketrisk/`, Recurse 1, Resource empty, MatchRoles
+`:BasketRiskBriefingRead,SC_SC_API_Analytics:SC_SC_KPI_Select,SC_SC_API_RO:SC_SC_Dictionary_Select`.
+
+Package mappings of namespace SC (`Config.MapPackages:List`): `CSPX.Dashboard`, `Ens`, `EnsLib`, `EnsPortal`, all to
+`ENSLIB`. No `%ALL` package mapping. No `BasketRiskFront`.
+
+Role `BasketRiskBriefingRead`: resource `%DB_SC:R`, no granted role. `UnknownUser`: no roles, enabled.
+`%DB_IRISLOCALDATA` public permission `R` (as shipped). Database `IRISLOCALDATA`: `/external/dur/mgr/irislocaldata/`,
+not read only.
+
+Anonymous GET of both routes: 401, `CONTENT-LENGTH: 0`, no `WWW-Authenticate`. `superuser` signed in: 200 on both.
+
+Undo (returns to this state):
+
+```
+# in the SC namespace, while the mapping still exists
+do $system.OBJ.Delete("BasketRiskFront.Briefing")
+# then in %SYS
+set p("DispatchClass")="BasketRisk.API.Briefing"
+do ##class(Security.Applications).Modify("/basketrisk",.p)
+do ##class(Config.MapPackages).Delete("SC","BasketRiskFront")
+```
+
+and revert the fix commits, then `bash scripts/compile.sh` and `bash scripts/setup_briefing.sh`.

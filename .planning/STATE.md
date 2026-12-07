@@ -247,6 +247,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-11 executor choice, not an author rule: 'No supplier PO is overdue today.' is not said while the late card of the same answer counts overdue POs; the theme is unavailable instead
 - [Phase 05]: 05-12: Power BI connection proven by the author (connected rows=6, InterSystems Health Insight, driver InterSystems IRIS ODBC35 2026.2.0.221); four BasketRisk_BI views equal the key
 - [Phase 05]: 05-12 executor choice, not an author rule: BriefingStatus raises without numeric thresholds, so no status is shown
+- [Phase 05]: sign-in fix (author chose plan B, 2026-12-07, supersedes 05-02 option-3): the dispatch class BasketRiskFront.Briefing lives in a package mapped from SC to IRISLOCALDATA; role stays %DB_SC:R, no grant to UnknownUser; setup_briefing.sh, not compile.sh, compiles it
 
 ### Pending Todos
 
@@ -261,7 +262,7 @@ None yet.
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 - [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
-- 05-07, updated at 05-09 (2026-12-07): no working browser sign-in for /basketrisk (BRF-01, WINDOWS entry 7). The author opened http://superuser:SYS@localhost:52773/basketrisk/index.html in a browser and got 401, so the pre-authenticated URL of 05-02 does not work there. The fix (plan B or other) is not decided; author decision before Phase 5 UAT
+- 05 sign-in (BRF-01, WINDOWS entry 7), updated 2026-12-07: the author chose plan B and it is applied (05-FIX-signin.md); anonymous GET of /basketrisk answers 401 with a Basic challenge. PENDING human check before Phase 5 UAT: open http://localhost:52773/basketrisk/index.html in a private browser window, see the dialog, sign in and see the page
 
 ## Deferred Items
 
