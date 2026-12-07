@@ -15,6 +15,8 @@ Parameter LINEDEFAULT = "Ordered by: fewest packable today, then most store orde
 
 Parameter LINEFALLBACK = "Default order unavailable: sorted by basket code.";
 
+Parameter LINEISSUES = " with components held by humidity, most units first.";
+
 ClassMethod Key() As %DynamicObject
 {
     quit ##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE)
@@ -181,7 +183,64 @@ Method TestRowsFailureKinds()
     do $$$AssertEquals(baskets.%Get(0).orders.%ToJSON(),..Unavailable("PRODUCTION"),"orders need today")
 }
 
-/// The live board equals the key: id, name, packable, orders and held of every basket, and views.default.
+/// Eight rows with the held units of the given baskets (basket, units pairs); the others hold nothing.
+ClassMethod Held(held As %String = "") As %DynamicArray
+{
+    set count=$select(held="":0,1:$listlength(held))
+    for i=1:2:count set units($list(held,i))=$list(held,i+1)
+    set rows=[]
+    for basket="A","B","C","D","E","F","G","H" {
+        do rows.%Push(..Entry(basket,0,1,$get(units(basket),0)))
+    }
+    quit rows
+}
+
+/// The issues view lists only the baskets with units held, most units first, then basket id, and its line
+/// counts them out of all baskets (D-16, D-19).
+Method TestIssuesOrder()
+{
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Board).IssuesOrder(..Held($listbuild("B",20,"G",30))).%ToJSON(),["G","B"].%ToJSON(),"30 before 20, no held units left out")
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Board).IssuesOrder(..Held($listbuild("F",20,"C",20,"D",100,"E",9))).%ToJSON(),["D","C","F","E"].%ToJSON(),"equal units by basket id; 100 before 20 before 9")
+    set sc=##class(BasketRisk.Briefing.Board).Views(..Held($listbuild("B",20,"G",30)),"ok",.views)
+    do $$$AssertStatusOK(sc,"Views")
+    do $$$AssertTrue(views.%IsDefined("issues"),"views.issues is there")
+    return:'views.%IsDefined("issues")
+    do $$$AssertEquals(views.issues.%ToJSON(),{"state":"ok","fix":null,"order":["G","B"],"line":("Showing 2 of 8 baskets"_..#LINEISSUES)}.%ToJSON(),"views.issues")
+    set sc=##class(BasketRisk.Briefing.Board).Views(..Held($listbuild("H",5)),"ok",.views)
+    do $$$AssertEquals(views.issues.line,"Showing 1 of 8 baskets"_..#LINEISSUES,"one basket of eight: the noun stays baskets")
+    set sc=##class(BasketRisk.Briefing.Board).Views([(..Entry("A",0,1,5))],"ok",.views)
+    do $$$AssertEquals(views.issues.line,"Showing 1 of 1 basket"_..#LINEISSUES,"a total of one is a basket")
+}
+
+/// An unreadable board makes the issues view unavailable with the PRODUCTION line; a held column that
+/// could not be read for another reason gives its own line (D-39). It is never an empty list.
+Method TestIssuesViewUnreadable()
+{
+    set sc=##class(BasketRisk.Briefing.Board).Views(..Held($listbuild("B",20)),"unavailable",.views)
+    do $$$AssertStatusOK(sc,"Views")
+    do $$$AssertTrue(views.%IsDefined("issues"),"views.issues is there")
+    return:'views.%IsDefined("issues")
+    do $$$AssertEquals(views.issues.%ToJSON(),..Unavailable("PRODUCTION"),"an unreadable board")
+    set rows=..Held($listbuild("B",20))
+    do rows.%Get(3).%Set("held",##class(BasketRisk.Briefing.Data).Blocked("unavailable","LINK"))
+    set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views)
+    do $$$AssertEquals(views.issues.%ToJSON(),..Unavailable("LINK"),"a held column that is unavailable")
+}
+
+/// With no units held the view is an empty list with its line, and without any basket it is noData.
+Method TestIssuesViewEmpty()
+{
+    set sc=##class(BasketRisk.Briefing.Board).Views(..Held(),"ok",.views)
+    do $$$AssertStatusOK(sc,"Views")
+    do $$$AssertTrue(views.%IsDefined("issues"),"views.issues is there")
+    return:'views.%IsDefined("issues")
+    do $$$AssertEquals(views.issues.%ToJSON(),{"state":"ok","fix":null,"order":[],"line":("Showing 0 of 8 baskets"_..#LINEISSUES)}.%ToJSON(),"nothing held")
+    set sc=##class(BasketRisk.Briefing.Board).Views([],"ok",.views)
+    do $$$AssertEquals(views.issues.%ToJSON(),{"state":"noData","fix":null}.%ToJSON(),"no basket at all")
+}
+
+/// The live board equals the key: id, name, packable, orders and held of every basket, views.default and
+/// views.issues.
 Method TestKeyBoard()
 {
     set key=..Key().data
@@ -203,6 +262,9 @@ Method TestKeyBoard()
         }
     }
     do $$$AssertEquals(body.views.default.%ToJSON(),key.views.default.%ToJSON(),"views.default equals the key")
+    do $$$AssertTrue(body.views.%IsDefined("issues"),"the body has views.issues")
+    return:'body.views.%IsDefined("issues")
+    do $$$AssertEquals(body.views.issues.%ToJSON(),key.views.issues.%ToJSON(),"views.issues equals the key")
 }
 
 }
