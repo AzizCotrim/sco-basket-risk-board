@@ -295,7 +295,9 @@ To look at the page in a browser with sample figures, use "Preview states" below
 | Humidity board | The last hour the humidity pipeline evaluated. A banner appears when the board is incomplete or cannot be read: check again before shipping. |
 | Who to chase | Every supplier with its overdue and promised late POs and its on-time delivery: most overdue POs first, then most promised late, then supplier code. |
 
-The Expiring stock and Open issues cards open a detail panel. The Basket Risk Board section, one row per gift basket, is not filled yet, and the buttons of the other two cards are disabled.
+The Basket Risk Board has one row per gift basket: packable today (and the count if the lots held by humidity are cleared), store orders at risk (open, requested before Today + OrderWindowDays, overdue included) and units held by humidity. By default the baskets with the fewest packable today come first, then those with the most store orders at risk. Each basket is counted on its own against all good stock, so the basket numbers do not add up.
+
+The Expiring stock and Open issues cards open a detail panel. The Open issues card also narrows the board to the baskets with components held by humidity, most units first. The board has no view for the Expiring stock card yet, so it says Unavailable while that card is selected, and the buttons of the other two cards are disabled.
 
 - **Late delivery** means delivered more than 8 hours after the committed arrival: the `actualVsCommittedDelivery` dimension of the supply shipment cube. The on-time figures come from the SCO Business KPI `BasketRiskSupplierLate` over that cube.
 - **Supplier status** compares the exact late share with two thresholds: warning above 40%, watching above 35%, otherwise below watching.
