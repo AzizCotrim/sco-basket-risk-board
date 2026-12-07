@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Monday Briefing
 status: executing
-stopped_at: Completed 05-10-PLAN.md
-last_updated: "2026-12-07T09:49:22.706Z"
+stopped_at: Completed 05-11-PLAN.md
+last_updated: "2026-12-07T09:55:09.022Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 5 execution started
-state_head: 94d9368123ca91261578f5c6f0eb80ad5aee7075
+state_head: c235d1cfc202f65e378f54e3d21cb4a3944b0918
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 70
-  completed_plans: 67
+  completed_plans: 68
   percent: 67
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 5 (Monday Briefing) — EXECUTING
-Plan: 11 of 13
+Plan: 12 of 13
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 5 execution started
 
@@ -126,6 +126,7 @@ Progress: [███████░░░] 67%
 | Phase Phase 05 PP08 | 7min | 2 tasks | 7 files |
 | Phase 05 P09 | 6min | 3 tasks | 6 files |
 | Phase 05 P10 | 6min | 2 tasks | 6 files |
+| Phase 05 P11 | 4min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -241,6 +242,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-09: the author replied 'decision=continue powerbi=not tried' at the D-37 point: no cut, 05-10 to 05-13 are to be built; the Power BI connection is not reported yet
 - [Phase 05]: 05-09: executor choices, not author rules: board ids matched ignoring case and trailing blanks; a BOM row without basket or item, or a shipment without supplier, makes the dependent columns unavailable
 - [Phase 05]: 05-10 executor choice, not an author rule: the Humidity board incomplete caption also heads the Components and Held lots sections of an open basket row
+- [Phase 05]: 05-11 executor choice, not an author rule: a This week theme with state noData reads '{Theme}: unavailable.' followed by the existing load-the-dataset line
+- [Phase 05]: 05-11 executor choice, not an author rule: 'No supplier PO is overdue today.' is not said while the late card of the same answer counts overdue POs; the theme is unavailable instead
 
 ### Pending Todos
 
@@ -267,6 +270,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T09:49:22.238Z
-Stopped at: Completed 05-10-PLAN.md
+Last session: 2026-12-07T09:55:08.534Z
+Stopped at: Completed 05-11-PLAN.md
 Resume file: None
