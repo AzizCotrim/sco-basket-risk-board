@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Monday Briefing
-status: executing
-stopped_at: Completed 05-12-PLAN.md
-last_updated: "2026-12-07T10:19:22.501Z"
+status: verifying
+stopped_at: Completed 05-13-PLAN.md
+last_updated: "2026-12-07T18:45:23.500Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 5 execution started
-state_head: 134f91b2484be03488633762f20d4cb1788b95e3
+state_head: fb5c887b3f064827b04098b9c7d79cc87338fe13
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 70
-  completed_plans: 69
+  completed_plans: 70
   percent: 67
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 
 Phase: 5 (Monday Briefing) — EXECUTING
 Plan: 13 of 13
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-06 — Phase 5 execution started
 
 Progress: [███████░░░] 67%
@@ -128,6 +128,7 @@ Progress: [███████░░░] 67%
 | Phase 05 P10 | 6min | 2 tasks | 6 files |
 | Phase 05 P11 | 4min | 2 tasks | 7 files |
 | Phase 05 P12 | 7min | 2 tasks | 5 files |
+| Phase 05 P13 | 5min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -248,6 +249,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-12: Power BI connection proven by the author (connected rows=6, InterSystems Health Insight, driver InterSystems IRIS ODBC35 2026.2.0.221); four BasketRisk_BI views equal the key
 - [Phase 05]: 05-12 executor choice, not an author rule: BriefingStatus raises without numeric thresholds, so no status is shown
 - [Phase 05]: sign-in fix (author chose plan B, 2026-12-07, supersedes 05-02 option-3): the dispatch class BasketRiskFront.Briefing lives in a package mapped from SC to IRISLOCALDATA; role stays %DB_SC:R, no grant to UnknownUser; setup_briefing.sh, not compile.sh, compiles it
+- [Phase 05]: Author, 2026-12-07: Power BI Affected baskets has the supplier as its last column (WR-04 fixed)
+- [Phase 05]: Author, 2026-12-07: the Power BI template was completed by script outside Power BI (not Microsoft-supported); the final .pbit still has to be opened once
 
 ### Pending Todos
 
@@ -275,6 +278,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T10:19:22.018Z
-Stopped at: Completed 05-12-PLAN.md
+Last session: 2026-12-07T18:45:23.010Z
+Stopped at: Completed 05-13-PLAN.md
 Resume file: None

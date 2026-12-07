@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 3
+open_count: 4
 waived_count: 0
 fixed_count: 6
-total_count: 9
-last_updated: 2026-12-07T12:18:40.688Z
+total_count: 10
+last_updated: 2026-12-07T18:45:15.538Z
 ---
 
 # Broken Windows Ledger
@@ -24,6 +24,7 @@ last_updated: 2026-12-07T12:18:40.688Z
 | 7 | 05 | unmet-truth | src/BasketRisk/Setup/Briefing.cls |  | BRF-01: no working way to open /basketrisk signed in from a browser (no Basic challenge, no session: a query-string login serves the page but its data request answers 401). 2026-12-07: the author opened http://superuser:SYS@localhost:52773/basketrisk/index.html in a browser and got 401, so the pre-authenticated URL of 05-02 does not work there. Fix applied 2026-12-07 (plan B, 1a4ce0b, 05-FIX-signin.md): anonymous GET now answers 401 with WWW-Authenticate: Basic. Open only for the pending human check that a browser shows the dialog and loads the page | fixed |  | 2026-12-07T09:14:03.339Z | 2026-12-07T12:18:40.688Z |
 | 8 | 05 | stub | README.md | 300 | Monday briefing section says the board has no view for the Expiring stock card (it reads Unavailable while selected) and two card buttons are disabled; 05-09 must replace the sentence (its file list lacks README.md) | fixed |  | 2026-12-07T09:21:29.003Z | 2026-12-07T09:29:12.414Z |
 | 9 | 05 | stub | web/index.html | 1033 | Selecting card 3 (Expiring stock) shows the board as Unavailable until 05-09 sends views.expiring (a missing view is never replaced by the default order) | fixed |  | 2026-12-07T09:21:29.098Z | 2026-12-07T09:29:12.508Z |
+| 10 | 05 | unrun-verify | powerbi/basket-risk-board.pbit |  | The committed Power BI template has not been opened in Power BI Desktop since its cached queries were removed by script | open |  | 2026-12-07T18:45:15.538Z |  |
 
 ````json
 [
@@ -142,6 +143,19 @@ last_updated: 2026-12-07T12:18:40.688Z
     "reason": "",
     "recorded_at": "2026-12-07T09:21:29.098Z",
     "resolved_at": "2026-12-07T09:29:12.508Z",
+    "milestone": null
+  },
+  {
+    "id": 10,
+    "kind": "unrun-verify",
+    "phase": "05",
+    "file": "powerbi/basket-risk-board.pbit",
+    "line": null,
+    "description": "The committed Power BI template has not been opened in Power BI Desktop since its cached queries were removed by script",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-07T18:45:15.538Z",
+    "resolved_at": null,
     "milestone": null
   }
 ]

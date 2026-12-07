@@ -49,7 +49,7 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 - [x] **BRF-03**: KPIs "promised late" (committed after requested) and "overdue" (committed date passed without delivery) are shown as separate numbers
 - [x] **BRF-04**: KPI % of stock expiring (quantity within 21 days) and KPI open issues are shown
 - [x] **BRF-05**: Each KPI points to the affected baskets
-- [ ] **BRF-06**: An external BI report in Power BI, connected to the SCO data, is interactive and supports a decision (which supplier to chase): late suppliers → POs → baskets (bonus BI Visualization; `web/index.html` does not count)
+- [x] **BRF-06**: An external BI report in Power BI, connected to the SCO data, is interactive and supports a decision (which supplier to chase): late suppliers → POs → baskets (bonus BI Visualization; `web/index.html` does not count)
 
 ### Evaluation
 
@@ -133,7 +133,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BRF-03 | Phase 5 | Complete |
 | BRF-04 | Phase 5 | Complete |
 | BRF-05 | Phase 5 | Complete |
-| BRF-06 | Phase 5 | Pending |
+| BRF-06 | Phase 5 | Complete |
 | EVAL-01 | Phase 6 | Pending |
 | EVAL-03 | Phase 6 | Pending |
 | PKG-01 | Phase 6 | Pending |
