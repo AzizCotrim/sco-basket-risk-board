@@ -240,7 +240,7 @@ Plans:
   4. The share of stock expiring (quantity within 21 days) and the count of open issues are shown
   5. Each KPI points to the baskets it affects, so Sam can see which baskets sit behind each number
   6. An interactive Power BI report connected to the SCO data goes from late suppliers → POs → baskets, so Sam can decide which supplier to chase
-**Plans**: 8/13 plans executed in 10 waves
+**Plans**: 9/13 plans executed in 10 waves
 
 Plans:
 **Wave 1**
@@ -262,7 +262,7 @@ Plans:
 - [x] 05-08-PLAN.md — Tracer: Basket Risk Board with packable, store orders at risk (Impact rule made public) and held units; default and open-issues views
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 05-09-PLAN.md — Tracer: late, expiring and supplier columns and views; cards 1 to 3 filter and order the board; ends at the D-37 decision point (author checkpoint: continue or cut Power BI, This week, row expansion)
+- [x] 05-09-PLAN.md — Tracer: late, expiring and supplier columns and views; cards 1 to 3 filter and order the board; ends at the D-37 decision point (author checkpoint: continue or cut Power BI, This week, row expansion)
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 05-10-PLAN.md — Tracer: row expansion in place (D-25): lots to use, held lots, late POs, suppliers, stores (runs only if the D-37 decision keeps it)
@@ -328,5 +328,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 2. Humidity Pipeline | 11/11 | Complete    | 2026-12-02 |
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
 | 4. Lot API | 33/33 | Complete    | 2026-12-05 |
-| 5. Monday Briefing | 8/13 | In Progress | - |
+| 5. Monday Briefing | 9/13 | In Progress | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |

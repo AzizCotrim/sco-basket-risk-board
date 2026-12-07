@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Monday Briefing
 status: executing
-stopped_at: Completed 05-08-PLAN.md
-last_updated: "2026-12-07T09:22:16.393Z"
+stopped_at: Completed 05-09-PLAN.md
+last_updated: "2026-12-07T09:41:12.452Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 5 execution started
-state_head: dc7cc5916e8bc93977df9468bdc0e93fb167c010
+state_head: 4e551936d56522733cffbe39f501607e1f85c12a
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 70
-  completed_plans: 65
+  completed_plans: 66
   percent: 67
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 5 (Monday Briefing) — EXECUTING
-Plan: 9 of 13
+Plan: 10 of 13
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 5 execution started
 
@@ -124,6 +124,7 @@ Progress: [███████░░░] 67%
 | Phase 05 P06 | 35min | 2 tasks | 7 files |
 | Phase 05 P07 | 12min | 3 tasks | 5 files |
 | Phase Phase 05 PP08 | 7min | 2 tasks | 7 files |
+| Phase 05 P09 | 6min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -236,6 +237,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-08: when the basket list cannot be read /data sends baskets [] and every view unavailable, never no data
 - [Phase 05]: 05-08: the issues view takes the fix line of the held column when that column failed for LINK or OTHER
 - [Phase 05]: 05-08: a view absent from the body renders the board Unavailable (card 3 until 05-09), never the default order
+- [Phase 05]: 05-09: the author replied 'decision=continue powerbi=not tried' at the D-37 point: no cut, 05-10 to 05-13 are to be built; the Power BI connection is not reported yet
+- [Phase 05]: 05-09: executor choices, not author rules: board ids matched ignoring case and trailing blanks; a BOM row without basket or item, or a shipment without supplier, makes the dependent columns unavailable
 
 ### Pending Todos
 
@@ -250,7 +253,7 @@ None yet.
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 - [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
-- 05-07: no verified browser sign-in for /basketrisk (BRF-01); user:password@ URL of 05-02 untested and likely blank; author decision before Phase 5 UAT
+- 05-07, updated at 05-09 (2026-12-07): no working browser sign-in for /basketrisk (BRF-01, WINDOWS entry 7). The author opened http://superuser:SYS@localhost:52773/basketrisk/index.html in a browser and got 401, so the pre-authenticated URL of 05-02 does not work there. The fix (plan B or other) is not decided; author decision before Phase 5 UAT
 
 ## Deferred Items
 
@@ -262,6 +265,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T09:22:15.920Z
-Stopped at: Completed 05-08-PLAN.md
+Last session: 2026-12-07T09:41:11.985Z
+Stopped at: Completed 05-09-PLAN.md
 Resume file: None
