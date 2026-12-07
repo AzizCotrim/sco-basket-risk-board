@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Monday Briefing
 status: executing
-stopped_at: Completed 05-06-PLAN.md
-last_updated: "2026-12-06T12:29:48.597Z"
+stopped_at: Completed 05-07-PLAN.md
+last_updated: "2026-12-07T09:14:49.249Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 5 execution started
-state_head: 1dbfee880f521e9e4fa7dcc79ca7f45cf5230575
+state_head: 4b0f2ee64cf87741d6991dbd33490903bd5178ad
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 70
-  completed_plans: 63
+  completed_plans: 64
   percent: 67
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 5 (Monday Briefing) — EXECUTING
-Plan: 7 of 13
+Plan: 8 of 13
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 5 execution started
 
@@ -122,6 +122,7 @@ Progress: [███████░░░] 67%
 | Phase 05 P04 | 30 min | 2 tasks | 8 files |
 | Phase 05 P05 | 35min | 2 tasks | 3 files |
 | Phase 05 P06 | 35min | 2 tasks | 7 files |
+| Phase 05 P07 | 12min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -230,6 +231,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-05: D-50 reaches the baskets: with the KPI engine failing, basket suppliers and views.onTime are unavailable with the KPI fix line
 - [Phase 05]: 05-05: an open sales order with no requested day or no customer stops the oracle with its id
 - [Phase 05]: 05-06: Stock.Context and Stock.Settings share a private Stock.Base so a bad OrderWindowDays cannot break the Lot API
+- [Phase 05]: 05-07: check_briefing.sh is the one proof command for the briefing; its auth check asserts the accepted 401 without WWW-Authenticate
 
 ### Pending Todos
 
@@ -244,6 +246,7 @@ None yet.
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 - [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
+- 05-07: no verified browser sign-in for /basketrisk (BRF-01); user:password@ URL of 05-02 untested and likely blank; author decision before Phase 5 UAT
 
 ## Deferred Items
 
@@ -255,6 +258,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T12:29:48.134Z
-Stopped at: Completed 05-06-PLAN.md
+Last session: 2026-12-07T09:14:48.796Z
+Stopped at: Completed 05-07-PLAN.md
 Resume file: None

@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 5
+open_count: 7
 waived_count: 0
 fixed_count: 0
-total_count: 5
-last_updated: 2026-12-06T12:12:02.962Z
+total_count: 7
+last_updated: 2026-12-07T09:14:03.339Z
 ---
 
 # Broken Windows Ledger
@@ -20,6 +20,8 @@ last_updated: 2026-12-06T12:12:02.962Z
 | 3 | 03 | unrun-verify | .planning/phases/03-zones-and-impact/03-08-PLAN.md |  | 03-08 Task 3 Workbench human-check of the humidity issues and the BasketRisk data model not run | open |  | 2026-12-03T11:58:41.593Z |  |
 | 4 | 05 | stub | web/index.html | 188 | Card buttons Order baskets by supplier and Show affected baskets are disabled until 05-09 wires the card views | open |  | 2026-12-06T12:12:02.862Z |  |
 | 5 | 05 | stub | web/index.html | 199 | Basket Risk Board section holds only its heading and Loading until 05-08 builds the board | open |  | 2026-12-06T12:12:02.962Z |  |
+| 6 | 05 | stub | README.md | 298 | Monday briefing section says the Basket Risk Board section is not filled yet and two card buttons are disabled; 05-08/05-09 must replace the sentence (neither lists README.md) | open |  | 2026-12-07T09:14:03.248Z |  |
+| 7 | 05 | unmet-truth | src/BasketRisk/Setup/Briefing.cls |  | BRF-01: no verified way to open /basketrisk signed in from a browser (no Basic challenge, no session: a query-string login serves the page but its data request answers 401; the user:password@ URL of 05-02 is untested in a browser). Author decision needed | open |  | 2026-12-07T09:14:03.339Z |  |
 
 ````json
 [
@@ -85,6 +87,32 @@ last_updated: 2026-12-06T12:12:02.962Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-06T12:12:02.962Z",
+    "resolved_at": null,
+    "milestone": null
+  },
+  {
+    "id": 6,
+    "kind": "stub",
+    "phase": "05",
+    "file": "README.md",
+    "line": 298,
+    "description": "Monday briefing section says the Basket Risk Board section is not filled yet and two card buttons are disabled; 05-08/05-09 must replace the sentence (neither lists README.md)",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-07T09:14:03.248Z",
+    "resolved_at": null,
+    "milestone": null
+  },
+  {
+    "id": 7,
+    "kind": "unmet-truth",
+    "phase": "05",
+    "file": "src/BasketRisk/Setup/Briefing.cls",
+    "line": null,
+    "description": "BRF-01: no verified way to open /basketrisk signed in from a browser (no Basic challenge, no session: a query-string login serves the page but its data request answers 401; the user:password@ URL of 05-02 is untested in a browser). Author decision needed",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-07T09:14:03.339Z",
     "resolved_at": null,
     "milestone": null
   }
