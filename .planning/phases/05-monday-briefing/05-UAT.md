@@ -1,9 +1,9 @@
 ---
-status: testing
+status: complete
 phase: 05-monday-briefing
 source: [05-VERIFICATION.md]
 started: 2026-12-07T19:10:00Z
-updated: 2026-12-07T21:02:29Z
+updated: 2026-12-07T21:19:23.126Z
 ---
 
 ## Current Test
@@ -35,7 +35,8 @@ note: Reported by the author on 2026-12-07.
 ### 5. Use the page with the keyboard only and with a screen reader
 expected: Tab order follows reading order, focus ring visible, the live region announces the view line and unavailable blocks
 result: skipped
-reason: Author reported keyboard use works ("funciona muito bem", 2026-12-07); screen reader not tested.
+reason: "Deferred follow-up: 1 P"
+note: Author reported keyboard use works ("funciona muito bem", 2026-12-07); screen reader not tested. On 2026-12-07 the author chose to defer it to Phase 6 and to promote it to the backlog.
 
 ### 6. Judgment prohibition 05-01: the answer key was never edited or regenerated to match IRIS output
 expected: Author confirms. Non-authoritative verdict: held (two key commits only, each before the code it covers; part 1 sections equal to commit 7ee79f2)
@@ -82,3 +83,9 @@ skipped: 1
 blocked: 0
 
 ## Gaps
+
+## Deferred Follow-Ups
+
+- test: 5
+  idea: "1 P - test the briefing page with a screen reader in Phase 6 (view line and unavailable blocks announced)"
+  deferred_at: 2026-12-07
