@@ -266,10 +266,10 @@ With the SCO container running, the CrunchCo data loaded, the humidity pipeline 
 
 ```bash
 bash scripts/compile.sh          # load and compile the BasketRisk classes
-bash scripts/setup_briefing.sh   # role, web application, page, supplier KPI and cube
+bash scripts/setup_briefing.sh   # role, web application, page, supplier KPI, cube and Power BI views
 ```
 
-It ends with `SETUP-BRIEFING-OK role=1 webapp=1 page=<bytes> kpi=1 cube=<facts>` and can be rerun. Rerun it after a change to `web/index.html`, which installs the page again.
+It ends with `SETUP-BRIEFING-OK role=1 webapp=1 page=<bytes> kpi=1 cube=<facts> views=<views created>` and can be rerun. Rerun it after a change to `web/index.html`, which installs the page again.
 
 ### Open
 
@@ -323,7 +323,7 @@ The briefing reads the same settings of the running production as the Lot API, o
 bash scripts/check_briefing.sh
 ```
 
-It prints `CHECK-BRIEFING-OK sections=<data paths compared> checks=<checks run>`. It compares the answer key `data/briefing-expected.json` (written by `scripts/briefing_oracle.py` from a raw table dump) with the service classes, REST, the SCO KPI values endpoint and independent SQL, confirms that a fresh dump still gives that key, that both routes refuse a request without a valid login, that the served page is `web/index.html` and that [docs/openapi.json](docs/openapi.json) lists the body. It only reads.
+It prints `CHECK-BRIEFING-OK sections=<data paths compared> checks=<checks run>`. It compares the answer key `data/briefing-expected.json` (written by `scripts/briefing_oracle.py` from a raw table dump) with the service classes, REST, the SCO KPI values endpoint and independent SQL, confirms that a fresh dump still gives that key, that both routes refuse a request without a valid login, that the served page is `web/index.html`, that [docs/openapi.json](docs/openapi.json) lists the body and that the `BasketRisk_BI` SQL views Power BI imports give the rows of the key. It only reads.
 
 It needs docker and python3 on the host and the demo board of the Lot API: replay complete at the default `ReplayUntil`. On any other board it stops with one `CHECK-BRIEFING-PRECONDITION` line (exit 2); after a container restart, wait for the replay to finish. Mismatches print `CHECK-BRIEFING-FAIL` and `DIFF` lines (exit 1). `--only` runs some of the checks, and `BASKETRISK_API_USER` and `BASKETRISK_API_PASSWORD` replace the default login.
 
