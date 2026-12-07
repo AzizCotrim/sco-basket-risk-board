@@ -34,6 +34,10 @@ ClassMethod Query(sql As %String, Output error As %String) As %DynamicArray
         quit rows
     }
     set rs=statement.%Execute()
+    if rs.%SQLCODE<0 {
+        set error="SQLCODE "_rs.%SQLCODE_" "_rs.%Message
+        quit rows
+    }
     set columns=statement.%Metadata.columns
     while rs.%Next() {
         set row={}
@@ -156,7 +160,7 @@ Method AssertFailsWithoutToday(view As %String)
     do $$$AssertTrue(sql["BasketRisk_Setup.BusinessToday()",view_" reads the business today")
     set sql=$replace(sql,"BasketRisk_Setup.BusinessToday()","BasketRisk_Test.BriefingViewsTestFailingDay()")
     do ..Query(sql,.error)
-    do $$$AssertTrue(error["SQLCODE",view_" fails without a today: "_error)
+    do $$$AssertTrue((error["SQLCODE -149")&&(error["no today"),view_" fails without a today: "_error)
 }
 
 /// The strict comparison of the page (D-48): a late share of exactly 35.0 is below, exactly 40.0 is
@@ -170,7 +174,7 @@ Method TestStatusBoundary()
         do $$$AssertEquals(..Cell(rows.%Get(0),"status"),$list(case,3),$list(case,1)_" late of "_$list(case,2))
     }
     do ..Query("SELECT BasketRisk_Setup.BriefingStatus(1,2,NULL,NULL) AS status",.error)
-    do $$$AssertTrue(error["SQLCODE","a status without thresholds is an error, not a colour: "_error)
+    do $$$AssertTrue((error["SQLCODE -149")&&(error["thresholds are not numbers"),"a status without thresholds is an error, not a colour: "_error)
 }
 
 /// One decimal, half up, from the same formatter as the page.
