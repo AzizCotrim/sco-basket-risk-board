@@ -256,6 +256,82 @@ It needs docker, curl and python3 on the host and the demo board described above
 
 The two endpoints are described in [docs/openapi.json](docs/openapi.json) (OpenAPI 3.0.3).
 
+## Monday briefing
+
+One page for Sam on a Monday morning: four KPI cards, the state of the humidity board and the suppliers to chase. It is served by IRIS at `/basketrisk`, offers GET only and changes no data.
+
+### Setup
+
+With the SCO container running, the CrunchCo data loaded, the humidity pipeline started (see "Start" above) and the lot to zone link built (`scripts/setup_zones.sh`):
+
+```bash
+bash scripts/compile.sh          # load and compile the BasketRisk classes
+bash scripts/setup_briefing.sh   # role, web application, page, supplier KPI and cube
+```
+
+It ends with `SETUP-BRIEFING-OK role=1 webapp=1 page=<bytes> kpi=1 cube=<facts>` and can be rerun. Rerun it after a change to `web/index.html`, which installs the page again.
+
+### Open
+
+The address is `http://localhost:52773/basketrisk/index.html`; the page reads its figures from `http://localhost:52773/basketrisk/data`. The application uses password authentication (no anonymous access).
+
+It sends no sign-in challenge, so a browser shows no password dialog: a visit without credentials answers 401 with an empty body, which is a blank page. The login has to travel with every request, and signing in from a browser is not provided yet. From the command line, with the local development login:
+
+```bash
+curl -s -u superuser:SYS http://localhost:52773/basketrisk/data
+curl -s -u superuser:SYS http://localhost:52773/basketrisk/index.html
+```
+
+To look at the page in a browser with sample figures, use "Preview states" below. Both routes are described in [docs/openapi.json](docs/openapi.json).
+
+### What it shows
+
+| Block | What it says |
+|---|---|
+| Supplier on-time delivery | Share of delivered shipments on time, with the worst supplier or suppliers. All delivered history, against the committed date (8-hour tolerance). |
+| Late supplier POs | Overdue POs and promised late POs, with their units. Supplier shipments in transit. Overdue: committed day before today. Promised late: committed day after requested day. A PO can be in both numbers, so they are not added. |
+| Expiring stock | Share of units in stock that expire inside the window, with the expired units apart and the items behind the figure. Share of all units in stock. Window starts today. |
+| Open issues | SCO issues with any status other than closed, with the baskets that use components held in each humidity zone. |
+| Humidity board | The last hour the humidity pipeline evaluated. A banner appears when the board is incomplete or cannot be read: check again before shipping. |
+| Who to chase | Every supplier with its overdue and promised late POs and its on-time delivery: most overdue POs first, then most promised late, then supplier code. |
+
+The Expiring stock and Open issues cards open a detail panel. The Basket Risk Board section, one row per gift basket, is not filled yet, and the buttons of the other two cards are disabled.
+
+- **Late delivery** means delivered more than 8 hours after the committed arrival: the `actualVsCommittedDelivery` dimension of the supply shipment cube. The on-time figures come from the SCO Business KPI `BasketRiskSupplierLate` over that cube.
+- **Supplier status** compares the exact late share with two thresholds: warning above 40%, watching above 35%, otherwise below watching.
+- **A failure is never a figure.** A block that cannot be read says Unavailable with what to do, and a block whose source table has no rows says No data loaded. The other blocks stay.
+- **Loading.** The page loads when it opens and on Refresh briefing, with no timer.
+
+### Settings
+
+The briefing reads the same settings of the running production as the Lot API, on every request; there is no date parameter.
+
+| Setting | Host | Default |
+|---|---|---|
+| Today | `BasketRisk.Humidity.Service` | 2026-12-11 |
+| ExpiryWindowDays | `BasketRisk.Issue.Operation` | 21 |
+| OrderWindowDays | `BasketRisk.Issue.Operation` | 7 |
+
+### Check
+
+```bash
+bash scripts/check_briefing.sh
+```
+
+It prints `CHECK-BRIEFING-OK sections=<data paths compared> checks=<checks run>`. It compares the answer key `data/briefing-expected.json` (written by `scripts/briefing_oracle.py` from a raw table dump) with the service classes, REST, the SCO KPI values endpoint and independent SQL, confirms that a fresh dump still gives that key, that both routes refuse a request without a valid login, that the served page is `web/index.html` and that [docs/openapi.json](docs/openapi.json) lists the body. It only reads.
+
+It needs docker and python3 on the host and the demo board of the Lot API: replay complete at the default `ReplayUntil`. On any other board it stops with one `CHECK-BRIEFING-PRECONDITION` line (exit 2); after a container restart, wait for the replay to finish. Mismatches print `CHECK-BRIEFING-FAIL` and `DIFF` lines (exit 1). `--only` runs some of the checks, and `BASKETRISK_API_USER` and `BASKETRISK_API_PASSWORD` replace the default login.
+
+### Preview states
+
+A local server shows the page with fixture data built from the answer key, so each state can be seen without changing anything in IRIS. It listens on `127.0.0.1` only and never calls IRIS.
+
+```bash
+python3 -I scripts/preview_briefing.py --state unavailable
+```
+
+Then open http://127.0.0.1:8765/index.html. The states are `ok`, `unavailable`, `nodata`, `incomplete`, `unreadable`, `notoday`, `empty`, `http401` and `fail`.
+
 ## Power BI
 
 The external BI report reads the CrunchCo data in namespace `SC` through the IRIS ODBC driver on Windows. No `.pbix` file is stored in the repo (it would carry CrunchCo data); the report itself is added later in this section.
