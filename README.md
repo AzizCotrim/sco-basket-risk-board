@@ -288,6 +288,7 @@ To look at the page in a browser with sample figures, use "Preview states" below
 
 | Block | What it says |
 |---|---|
+| This week | Four sentences written by the server, at the top of the page: the baskets that cannot be packed today, the supplier with the most overdue POs, the item with the most expiring units and the open issues. Ties are all named. They give figures, no advice. |
 | Supplier on-time delivery | Share of delivered shipments on time, with the worst supplier or suppliers. All delivered history, against the committed date (8-hour tolerance). |
 | Late supplier POs | Overdue POs and promised late POs, with their units. Supplier shipments in transit. Overdue: committed day before today. Promised late: committed day after requested day. A PO can be in both numbers, so they are not added. |
 | Expiring stock | Share of units in stock that expire inside the window, with the expired units apart and the items behind the figure. Share of all units in stock. Window starts today. |
