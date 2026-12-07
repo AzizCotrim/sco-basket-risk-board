@@ -171,7 +171,7 @@ table.compact { min-width: 0; }
 th, td { padding: var(--sm) var(--md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
 tbody th { font-weight: 400; }
 th { font-weight: 600; white-space: nowrap; }
-tbody tr:last-child td { border-bottom: 0; }
+tbody tr:last-child > td { border-bottom: 0; }
 th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 th:first-child, td:first-child { position: sticky; left: 0; background: var(--surface); }
 th .code, td .code { display: block; color: var(--text-muted); }
@@ -182,6 +182,17 @@ th .name, td .name { font-weight: 600; }
 .view-line { margin: 0 0 var(--sm) 0; }
 .th-caption { display: block; font-weight: 400; color: var(--text-muted); white-space: normal; }
 td .under { display: block; margin-top: var(--xs); }
+button.detail-button { display: block; margin-top: var(--sm); color: var(--accent); background: var(--surface); }
+tr.open > th, tr.open > td, tr.detail-row > td { background: var(--accent-tint); }
+tr.detail-row > td { position: static; }
+.detail-box { width: 0; min-width: 100%; display: flex; flex-direction: column; gap: var(--md); overflow-wrap: break-word; }
+.detail-box p { margin: 0; }
+.detail-box h3 { margin: 0 0 var(--sm) 0; }
+.detail-box .note { margin: 0 0 var(--sm) 0; }
+.detail-box tbody th { white-space: normal; }
+.detail-box .chip { margin-top: var(--xs); }
+.lot { display: block; }
+.short-id { position: relative; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -274,6 +285,7 @@ td .under { display: block; margin-top: var(--xs); }
   var inFlight = false;
   var lastData = null;
   var selected = null;
+  var openRows = Object.create(null);
 
   /* ---------- small DOM helpers: text only, through textContent and created nodes ---------- */
 
@@ -772,16 +784,23 @@ td .under { display: block; margin-top: var(--xs); }
     bodyIssues.appendChild(el("p", "def", "SCO issues with any status other than closed."));
   }
 
+  /* A humidity level that cannot be read is still shown, never dropped. */
+  function levelChip(level) {
+    if (level === "critical") {
+      return el("span", "chip chip-high", "Critical");
+    }
+    if (level === "alert") {
+      return el("span", "chip chip-mid", "Alert");
+    }
+    return el("span", "chip chip-mid", "Level unknown");
+  }
+
   function levelCell(row) {
     var td = el("td");
     if (row.type !== "humidity") {
       td.textContent = EMDASH;
-    } else if (row.level === "critical") {
-      td.appendChild(el("span", "chip chip-high", "Critical"));
-    } else if (row.level === "alert") {
-      td.appendChild(el("span", "chip chip-mid", "Alert"));
     } else {
-      td.appendChild(el("span", "chip chip-mid", "Level unknown"));
+      td.appendChild(levelChip(row.level));
     }
     return td;
   }
@@ -1120,13 +1139,292 @@ td .under { display: block; margin-top: var(--xs); }
     return thead;
   }
 
+  /* ---------- row detail (D-25): in place, under the basket; nothing in it leaves the page ---------- */
+
+  function isText(value) {
+    return typeof value === "string";
+  }
+
+  function isTextOrNull(value) {
+    return value === null || isText(value);
+  }
+
+  /* Every element of list passes test. */
+  function every(list, test) {
+    if (!Array.isArray(list)) {
+      return false;
+    }
+    for (var i = 0; i < list.length; i += 1) {
+      if (!list[i] || !test(list[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /* The first 8 characters of a lot or PO id; the full id is in title and is what a screen reader says. */
+  function shortId(id) {
+    var node = el("span", "short-id");
+    node.title = id;
+    var shown = el("span", null, id.slice(0, 8));
+    shown.setAttribute("aria-hidden", "true");
+    node.appendChild(shown);
+    node.appendChild(el("span", "sr-only", id));
+    return node;
+  }
+
+  function rowHeader(child) {
+    var th = el("th");
+    th.setAttribute("scope", "row");
+    th.appendChild(child);
+    return th;
+  }
+
+  function detailTable(columns, rows, scrolls) {
+    var table = el("table", "compact");
+    table.appendChild(headRow(columns));
+    var tbody = el("tbody");
+    for (var i = 0; i < rows.length; i += 1) {
+      tbody.appendChild(rows[i]);
+    }
+    table.appendChild(tbody);
+    var wrap = el("div", scrolls ? "table-wrap scroll" : "table-wrap");
+    wrap.appendChild(table);
+    return wrap;
+  }
+
+  function tableRow(cells) {
+    var tr = el("tr");
+    for (var i = 0; i < cells.length; i += 1) {
+      tr.appendChild(cells[i]);
+    }
+    return tr;
+  }
+
+  /* One section: its title, then the state of its block when that is not ok, else what fill gives. A block
+     whose rows fill cannot trust (it gives null) is Unavailable, never an empty table. */
+  function detailSectionNode(title, block, caption, fill) {
+    var section = el("div");
+    section.appendChild(el("h3", null, title));
+    if (caption !== null) {
+      section.appendChild(el("p", "note", caption));
+    }
+    var state = stateNode(block, []);
+    if (state) {
+      section.appendChild(state);
+      return section;
+    }
+    var body = fill(block);
+    section.appendChild(body === null ? unavailableNode(NOT_LOADED) : body);
+    return section;
+  }
+
+  /* Section 1: the packable summary sentence, as received (D-20). */
+  function summaryNode(packable) {
+    var state = stateNode(packable, ["packable"]);
+    if (state) {
+      return state;
+    }
+    return isText(packable.summary) && packable.summary !== "" ? el("p", null, packable.summary) : unavailableNode(NOT_LOADED);
+  }
+
+  function usedLotValid(lot) {
+    return isText(lot.uid) && isNumber(lot.quantityTaken) && dayText(lot.expirationDate) !== null && isTextOrNull(lot.zone);
+  }
+
+  function componentValid(one) {
+    return isText(one.item) && isTextOrNull(one.name) && isNumber(one.quantityPerBasket) && isNumber(one.goodStock) &&
+      isNumber(one.heldStock) && isNumber(one.maxBaskets) && typeof one.limiting === "boolean" && every(one.usedLots, usedLotValid);
+  }
+
+  /* The lots to use of one component: the packable usedLots, none when packable is 0 (D-42). */
+  function lotsCell(lots, packable) {
+    var td = el("td");
+    if (packable === 0) {
+      td.textContent = "No lot to use: this basket cannot be packed today.";
+      return td;
+    }
+    for (var i = 0; i < lots.length; i += 1) {
+      var line = el("span", "lot");
+      line.appendChild(shortId(lots[i].uid));
+      line.appendChild(document.createTextNode(" " + MIDDOT + " " + plural(lots[i].quantityTaken, "unit", "units") + " " + MIDDOT +
+        " expires " + dayText(lots[i].expirationDate) + " " + MIDDOT + " " + (lots[i].zone === null ? "no zone" : lots[i].zone)));
+      td.appendChild(line);
+    }
+    return td;
+  }
+
+  /* Section 2. Without a readable packable count the page cannot say which lots to use. */
+  function componentsTable(block, packable) {
+    if (!packable || packable.state !== "ok" || !isNumber(packable.packable) || !every(block.rows, componentValid) || block.rows.length === 0) {
+      return null;
+    }
+    var rows = [];
+    for (var i = 0; i < block.rows.length; i += 1) {
+      var one = block.rows[i];
+      if (packable.packable > 0 && one.usedLots.length === 0) {
+        return null;
+      }
+      var item = itemCell(one.name, one.item);
+      if (one.limiting) {
+        item.appendChild(el("span", "chip chip-neutral", "Limiting"));
+      }
+      rows.push(tableRow([item, cell("num", count(one.quantityPerBasket)), cell("num", count(one.goodStock)),
+        cell("num", count(one.heldStock)), cell("num", count(one.maxBaskets)), lotsCell(one.usedLots, packable.packable)]));
+    }
+    return detailTable([["Item", ""], ["Per basket", "num"], ["Good stock", "num"], ["Held", "num"], ["Max baskets", "num"], ["Lots to use", ""]], rows, false);
+  }
+
+  /* The item names the components section received, for the sections that carry only item codes. */
+  function itemNames(components) {
+    var names = Object.create(null);
+    if (components && components.state === "ok" && every(components.rows, componentValid)) {
+      for (var i = 0; i < components.rows.length; i += 1) {
+        names[components.rows[i].item] = components.rows[i].name;
+      }
+    }
+    return names;
+  }
+
+  function heldLotValid(lot) {
+    return isText(lot.uid) && isText(lot.item) && isNumber(lot.quantity) && dayText(lot.expirationDate) !== null && isText(lot.zone);
+  }
+
+  /* Section 3. */
+  function heldTable(block, names) {
+    if (!every(block.rows, heldLotValid)) {
+      return null;
+    }
+    if (block.rows.length === 0) {
+      return el("p", null, "No lot of this basket is held by humidity.");
+    }
+    var rows = [];
+    for (var i = 0; i < block.rows.length; i += 1) {
+      var lot = block.rows[i];
+      var level = el("td");
+      level.appendChild(levelChip(lot.level));
+      rows.push(tableRow([rowHeader(shortId(lot.uid)), itemNameCell(names[lot.item], lot.item), cell("num", count(lot.quantity)),
+        cell("num", dayNode(lot.expirationDate)), cell("", lot.zone), level]));
+    }
+    return detailTable([["Lot", ""], ["Item", ""], ["Units", "num"], ["Expiry date", "num"], ["Zone", ""], ["Level", ""]], rows, false);
+  }
+
+  /* Name first, code in muted text, in a data cell. */
+  function itemNameCell(name, code) {
+    var td = el("td");
+    if (isText(name) && name !== "") {
+      td.appendChild(el("span", "name", name));
+      td.appendChild(el("span", "code", code));
+    } else {
+      td.textContent = code;
+    }
+    return td;
+  }
+
+  function storeValid(one) {
+    return isText(one.store) && isTextOrNull(one.name) && isNumber(one.orders) && dayText(one.earliest) !== null;
+  }
+
+  /* Section 6. */
+  function storesTable(block) {
+    if (!every(block.rows, storeValid)) {
+      return null;
+    }
+    if (block.rows.length === 0) {
+      return el("p", null, "No store order at risk for this basket.");
+    }
+    var rows = [];
+    for (var i = 0; i < block.rows.length; i += 1) {
+      var one = block.rows[i];
+      var store = one.store === "" ? rowHeader(inlineUnavailable()) : itemCell(one.name, one.store);
+      rows.push(tableRow([store, cell("num", count(one.orders)), cell("num", dayNode(one.earliest))]));
+    }
+    return detailTable([["Store", ""], ["Orders", "num"], ["Earliest requested date", "num"]], rows, false);
+  }
+
+  function detailContent(data, row) {
+    var found = row.detail && typeof row.detail === "object" ? row.detail : {};
+    var humidity = boardModel(data);
+    var incomplete = humidity.ok && !humidity.complete ? "Humidity board incomplete" : null;
+    var box = el("div", "detail-box");
+    box.appendChild(summaryNode(row.packable));
+    box.appendChild(detailSectionNode("Components and lots to use", found.components, incomplete, function (block) {
+      return componentsTable(block, row.packable);
+    }));
+    box.appendChild(detailSectionNode("Held lots", found.heldLots, incomplete, function (block) {
+      return heldTable(block, itemNames(found.components));
+    }));
+    box.appendChild(detailSectionNode("Stores with orders at risk", found.stores, null, storesTable));
+    return box;
+  }
+
+  /* The Show details button of one basket row and its full-width detail row. Which rows are open is kept by
+     basket id, so a card selection or a Refresh draws them open again. */
+  function detailControls(data, row, tr, columns) {
+    var detailRow = el("tr", "detail-row");
+    detailRow.id = "detail-" + encodeURIComponent(row.basket);
+    var td = el("td");
+    td.colSpan = columns;
+    detailRow.appendChild(td);
+    var toggleButton = el("button", "detail-button");
+    toggleButton.type = "button";
+    toggleButton.setAttribute("aria-controls", detailRow.id);
+    var name = isText(row.name) && row.name !== "" ? row.name : row.basket;
+
+    function show(open) {
+      var label = open ? "Hide details" : "Show details";
+      toggleButton.textContent = label;
+      toggleButton.setAttribute("aria-label", label + " for " + name);
+      toggleButton.setAttribute("aria-expanded", open ? "true" : "false");
+      tr.classList.toggle("open", open);
+      detailRow.hidden = !open;
+      clear(td);
+      if (open) {
+        td.appendChild(detailContent(data, row));
+      }
+    }
+
+    toggleButton.addEventListener("click", function () {
+      var open = !openRows[row.basket];
+      if (open) {
+        openRows[row.basket] = true;
+      } else {
+        delete openRows[row.basket];
+      }
+      show(open);
+    });
+    show(openRows[row.basket] === true);
+    return { button: toggleButton, row: detailRow };
+  }
+
+  /* Open rows stay open only while the new answer still lists their basket. */
+  function pruneOpenRows(data) {
+    var listed = Object.create(null);
+    var baskets = Array.isArray(data.baskets) ? data.baskets : [];
+    for (var i = 0; i < baskets.length; i += 1) {
+      if (baskets[i] && isText(baskets[i].basket)) {
+        listed[baskets[i].basket] = true;
+      }
+    }
+    Object.keys(openRows).forEach(function (id) {
+      if (!listed[id]) {
+        delete openRows[id];
+      }
+    });
+  }
+
   function boardTable(data, rows) {
     var table = el("table");
-    table.appendChild(boardHead(data));
+    var head = boardHead(data);
+    table.appendChild(head);
+    var columns = head.firstChild.childNodes.length;
     var tbody = el("tbody");
     for (var i = 0; i < rows.length; i += 1) {
       var tr = el("tr");
-      tr.appendChild(itemCell(rows[i].name, rows[i].basket));
+      var basket = itemCell(rows[i].name, rows[i].basket);
+      var controls = detailControls(data, rows[i], tr, columns);
+      basket.appendChild(controls.button);
+      tr.appendChild(basket);
       tr.appendChild(packableCell(rows[i].packable));
       tr.appendChild(ordersCell(rows[i].orders));
       tr.appendChild(lateCell(rows[i].late));
@@ -1134,6 +1432,7 @@ td .under { display: block; margin-top: var(--xs); }
       tr.appendChild(suppliersCell(rows[i].suppliers, selected === "onTime"));
       tr.appendChild(heldCell(rows[i].held));
       tbody.appendChild(tr);
+      tbody.appendChild(controls.row);
     }
     table.appendChild(tbody);
     return table;
@@ -1353,6 +1652,7 @@ td .under { display: block; margin-top: var(--xs); }
     renderOnTime(cards.onTime);
     renderLate(cards.late);
     lastData = data;
+    pruneOpenRows(data);
     renderExpiring(data);
     renderIssues(data);
     var humidity = boardModel(data);
@@ -1372,6 +1672,7 @@ td .under { display: block; margin-top: var(--xs); }
     renderLate({ state: "unavailable", fix: text });
     lastData = null;
     selected = null;
+    openRows = Object.create(null);
     renderExpiring({ cards: { expiring: { state: "unavailable", fix: text } } });
     renderIssues({ cards: { issues: { state: "unavailable", fix: text } } });
     renderHumidityMeta(null);

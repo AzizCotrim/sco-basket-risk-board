@@ -287,6 +287,9 @@ ClassMethod BasketBlocks(ctx As %DynamicObject, packed As %DynamicObject, boardS
     set (views,baskets)=""
     try {
         $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Rows(ctx,packed.answers,boardState,packed.kind,.baskets,.perBasket,.orders))
+        // the row detail (D-25) is built from the same packable answers and store orders as the columns
+        set customersStatus=##class(BasketRisk.Briefing.Detail).Customers(.customers)
+        do ##class(BasketRisk.Briefing.Detail).Add(baskets,packed.answers,.perBasket,.orders,.customers,customersStatus)
         set lateState=cards.late.state
         set lateSource=$select(lateState="ok":late,1:cards.late)
         set expiringState=cards.expiring.state
