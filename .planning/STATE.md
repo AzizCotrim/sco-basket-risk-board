@@ -254,7 +254,9 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-None yet.
+- [Phase 6]: Retake the Power BI screenshots without `Filtrar (0)`
+- [Phase 6]: UI review findings (05-UI-REVIEW.md), including the cramped board below 640px
+- [Phase 6]: A public demo needs a read-only user, no default password, no exposed 1972 and HTTPS (05-SECURITY.md)
 
 ### Blockers/Concerns
 
@@ -266,7 +268,7 @@ None yet.
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 - [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
 - 05 sign-in (BRF-01, WINDOWS entry 7), RESOLVED 2026-12-07: plan B is applied (05-FIX-signin.md) and the author confirmed that the browser password dialog appeared and the signed-in page loaded; window 7 is fixed
-- 05 human checks (05-HUMAN-CHECKS.md): PENDING the author's look at the fixed Expiring stock card (6c9377d); preview error states, narrow-window reflow and screen reader are still unchecked
+- 05 human checks (05-HUMAN-CHECKS.md), RESOLVED 2026-12-07: all UAT items answered; only the screen reader was not tested (05-UAT.md)
 
 ## Deferred Items
 

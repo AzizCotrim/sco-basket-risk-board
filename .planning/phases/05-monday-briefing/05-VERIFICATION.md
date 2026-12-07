@@ -72,7 +72,12 @@ covered_files:
   - web/index.html
 covered_digest: "v4:sha256:a498cfcad5aeae42d5bec1e53cae25368d4d9f170081e77bee6245da6234c348"
 behavior_unverified: 2
-overrides_applied: 0
+overrides_applied: 1
+overrides:
+  - must_have: "src/BasketRisk/API/Briefing.cls provides %CSP.REST dispatch with GET /index.html and GET /data"
+    reason: "Dispatch moved to BasketRiskFront.Briefing so a browser gets the Basic challenge (05-FIX-signin.md)"
+    accepted_by: "Aziz Cotrim"
+    accepted_at: "2026-12-07T21:02:29Z"
 behavior_unverified_items:
   - truth: "SC6: an interactive Power BI report connected to the SCO data goes from late suppliers to POs to baskets"
     test: "Open the committed powerbi/basket-risk-board.pbit in Power BI Desktop and sign in so that it imports from localhost:1972"

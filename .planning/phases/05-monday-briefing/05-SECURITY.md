@@ -1,7 +1,7 @@
 ---
 phase: "05"
 slug: "monday-briefing"
-status: draft
+status: verified
 threats_open: 0
 asvs_level: 1
 created: "2026-12-07"
@@ -17,7 +17,7 @@ created: "2026-12-07"
 |---|---|---|---|---|---|---|
 | T-05-01 | Tampering | answer key bent to match IRIS output | high | mitigate | Key committed alone before any briefing class (git gate in Task 2); oracle shares no code with IRIS; --check on a fresh dump | closed |
 | T-05-02 | Tampering | untrustworthy rows counted as zero | high | mitigate | Oracle stops on missing dates, lines, PO ids, unknown suppliers and humidity issues that differ from state A (Task 1 and 2 behavior tests) | closed |
-| T-05-03 | Information Disclosure | dump files with CrunchCo data | low | accept | Dumps live in build/, which .gitignore excludes; the dataset is the contest's public sample | open — below high threshold (non-blocking) |
+| T-05-03 | Information Disclosure | dump files with CrunchCo data | low | accept | Dumps live in build/, which .gitignore excludes; the dataset is the contest's public sample | closed (accepted, see Accepted Risks Log) |
 | T-05-04 | Spoofing | anonymous access to page or data | high | mitigate | AutheEnabled 32 only; check that both routes answer 401 with the Basic challenge and an empty body (Task 1 verify) | closed |
 | T-05-05 | Elevation of Privilege | unconditional application role | high | mitigate | Role holds %DB_SC:R only (D-47), not %DB_SC; EnsureRole refuses a role whose resources differ; GET routes only | closed |
 | T-05-06 | Information Disclosure | static file served without security | high | mitigate | ServeFiles 0; the page is streamed by a dispatched route after authentication; anonymous GET checked | closed |
@@ -25,8 +25,8 @@ created: "2026-12-07"
 | T-05-08 | Information Disclosure | internal status text in replies | medium | mitigate | 500 body is the fixed internal body; status text only to the application error log (Record) | closed |
 | T-05-09 | Tampering | KPI definition rewritten or deleted by setup | medium | mitigate | EnsureKpi creates only when absent and reports differences; no update or delete call (acceptance gate) | closed |
 | T-05-10 | Denial of Service | failed logins disable the account | medium | mitigate | Checks send no credentials or the correct ones; never a wrong password for an existing user | closed |
-| T-05-11 | Spoofing | default superuser/SYS in commands | medium | accept | Local development default (CLAUDE.md); Phase 6 creates the read-only demo user | open — below high threshold (non-blocking) |
-| T-05-12 | Spoofing | superserver 1972 with the default password | medium | accept | Local machine only in this phase; Phase 6 demo must not publish 1972 with defaults (research Known Threat Patterns) | open — below high threshold (non-blocking) |
+| T-05-11 | Spoofing | default superuser/SYS in commands | medium | accept | Local development default (CLAUDE.md); Phase 6 creates the read-only demo user | closed (accepted, see Accepted Risks Log) |
+| T-05-12 | Spoofing | superserver 1972 with the default password | medium | accept | Local machine only in this phase; Phase 6 demo must not publish 1972 with defaults (research Known Threat Patterns) | closed (accepted, see Accepted Risks Log) |
 | T-05-13 | Information Disclosure | a saved report with CrunchCo data in the repo | medium | mitigate | No .pbix in the repo (acceptance gates); the author saves nothing inside the repository folder | closed |
 | T-05-14 | Tampering | driver from an unofficial source | medium | mitigate | README names the WRC distribution first and labels the GitHub copy as the intersystems-community courtesy copy | closed |
 | T-05-15 | Tampering | a wrong KPI member key or stale cube shown as good (0% late) | high | mitigate | Stored-definition guard, row and sum guards, delivered-count guard (D-49); TestGuards; key comparison of every count | closed |
@@ -58,15 +58,13 @@ created: "2026-12-07"
 | T-05-41 | Elevation of Privilege | SqlProc or view writing data | medium | mitigate | Read-only DDL text; write gate; no input enters the DDL | closed |
 | T-05-42 | Information Disclosure | CrunchCo data inside the committed template | medium | mitigate | Selections cleared before export; zip search for supplier names and PO ids in UTF-8 and UTF-16LE; no DataModel entry; *.pbix ignored and gated | closed |
 | T-05-43 | Tampering | malicious content in the archive processed on the host | low | mitigate | Read with python3 -I zipfile only; never extracted or executed | closed |
-| T-05-44 | Spoofing | superserver 1972 with the default password | medium | accept | Local machine only; same acceptance as T-05-12 (05-03); Phase 6 handles the demo user | open — below high threshold (non-blocking) |
+| T-05-44 | Spoofing | superserver 1972 with the default password | medium | accept | Local machine only; same acceptance as T-05-12 (05-03); Phase 6 handles the demo user | closed (accepted, see Accepted Risks Log) |
 | T-05-45 | Repudiation | a D-37 cut applied, or a plan skipped, without the author's word | medium | mitigate | Task 3 gate blocking-human with no auto_select; the reply is recorded verbatim as "D-37 decision: <option id>"; 05-10, 05-11 and 05-12 act only on that line through their preconditions | closed |
 | T-05-SC | Tampering | package installs | high | mitigate | Stdlib only, no install of any kind (acceptance gate on imports) | closed |
 
-42 closed, 4 open (all `accept`, none at or above `high`). All high threats are closed.
+46 closed, 0 open. Four of them are closed by the author's acceptance (none at or above `high`).
 
-## Open items waiting for the author
-
-The plans mark these as `accept`. The author has not yet recorded the acceptance.
+## Accepted items
 
 - **T-05-03**: dump files with CrunchCo data stay in the gitignored `build/` (no tracked file).
 - **T-05-11**: local development login `superuser`/`SYS` in commands, and typed by the reader into the browser dialog. A read-only demo user is planned for Phase 6.
@@ -83,7 +81,12 @@ The plans mark these as `accept`. The author has not yet recorded the acceptance
 
 ## Accepted Risks Log
 
-No accepted risks recorded yet.
+| Threat | Conditions | Accepted by | Date |
+|---|---|---|---|
+| T-05-03 | Local development only. A public demo must not use the default password, must not expose 1972 and must use HTTPS. | Aziz Cotrim | 2026-12-07 |
+| T-05-11 | Local development only. A public demo must not use the default password, must not expose 1972 and must use HTTPS. | Aziz Cotrim | 2026-12-07 |
+| T-05-12 | Local development only. A public demo must not use the default password, must not expose 1972 and must use HTTPS. | Aziz Cotrim | 2026-12-07 |
+| T-05-44 | Local development only. A public demo must not use the default password, must not expose 1972 and must use HTTPS. | Aziz Cotrim | 2026-12-07 |
 
 ## Security Audit Trail
 
@@ -93,4 +96,4 @@ No accepted risks recorded yet.
 
 The auditor did not run the IRIS tests or signed-in requests; the full suite and `check_briefing.sh` passed earlier the same day (05-VALIDATION.md).
 
-**Approval:** pending
+**Approval:** accepted risks recorded by the author on 2026-12-07

@@ -109,3 +109,9 @@ Registry audit: skipped, shadcn is not initialized.
 - `README.md` (Monday briefing section)
 - Phase documents: `05-UI-SPEC.md`, `05-CONTEXT.md`, `05-HUMAN-CHECKS.md`, `05-FIX-signin.md`, `05-REVIEW-DISPOSITION.md`, `deferred-items.md`
 - The 13 plans were read by their objective blocks only, and the 13 summaries by filtered excerpts (UI, Power BI and deviation passages), not in full.
+
+## Author disposition
+
+The author accepted the recommendation ("aceito todas", 2026-12-07). No gap round: all findings are deferred to Phase 6.
+First in line: retake the Power BI screenshots without `Filtrar (0)`, fix the nested detail table header weight,
+and reconsider the distance between cards and board (the block order of D-23 stays unless the author changes it).
