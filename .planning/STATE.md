@@ -1,43 +1,43 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 5
-current_phase_name: Monday Briefing
-status: verifying
-stopped_at: Completed 05-13-PLAN.md
-last_updated: "2026-12-07T18:45:23.500Z"
-last_activity: 2026-12-06
-last_activity_desc: Phase 5 execution started
-state_head: fb5c887b3f064827b04098b9c7d79cc87338fe13
+current_phase: 6
+current_phase_name: Packaging and Demo
+status: planning
+stopped_at: Phase 05 complete, ready to plan Phase 6
+last_updated: "2026-12-07T21:26:48.780Z"
+last_activity: 2026-12-07
+last_activity_desc: Phase 05 complete, transitioned to Phase 6
+state_head: c58db0ecad5e02d95f3abbb29e27380974e03235
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 70
   completed_plans: 70
-  percent: 67
+  percent: 83
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-05)
+See: .planning/PROJECT.md (updated 2026-12-07)
 
 **Core value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why (humidity, expiring lots, late supply).
-**Current focus:** Phase 5 — Monday Briefing
+**Current focus:** Phase 6 — Packaging and Demo
 
 ## Current Position
 
-Phase: 5 (Monday Briefing) — EXECUTING
-Plan: 13 of 13
-Status: Phase complete — ready for verification
-Last activity: 2026-12-06 — Phase 5 execution started
+Phase: 6 — Packaging and Demo
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-07 — Phase 05 complete, transitioned to Phase 6
 
-Progress: [███████░░░] 67%
+Progress: [████████░░] 83%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 57
+- Total plans completed: 70
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -49,6 +49,7 @@ Progress: [███████░░░] 67%
 | 02 | 11 | - | - |
 | 3 | 8 | - | - |
 | 4 | 33 | - | - |
+| 05 | 13 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -257,18 +258,16 @@ Recent decisions affecting current work:
 - [Phase 6]: Retake the Power BI screenshots without `Filtrar (0)`
 - [Phase 6]: UI review findings (05-UI-REVIEW.md), including the cramped board below 640px
 - [Phase 6]: A public demo needs a read-only user, no default password, no exposed 1972 and HTTPS (05-SECURITY.md)
+- [Phase 6]: Test the briefing page with a screen reader (ROADMAP.md backlog 999.1)
 
 ### Blockers/Concerns
 
 - [Phase 1]: Author go-ahead (2026-12-01): code may be written and committed before 2026-12-07, at the author's own risk; revisit if the organizers answer that early coding is not allowed
-- [Phase 6]: Clean-clone bootstrap (`setup.sh` gaps: `external/` ownership, password expiry, dataset remap) is pending the author's community question about how judges run the project
-- [Project]: Contest questions unanswered as of 2026-11-30: bonus list (13 vs 4), own dataset extending CrunchCo's, replay weather accepted, Workbench use, 12-11 as "today", LLM, which version is judged
 - [Phase 3]: 13 code review findings are still open (03-REVIEW-DISPOSITION.md; WR-03 and WR-05 fixed in 04-01); the verifier flagged WR-01 as priority before the demo or Phase 4, and WR-06 (README check commands) before packaging
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 - [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
-- 05 sign-in (BRF-01, WINDOWS entry 7), RESOLVED 2026-12-07: plan B is applied (05-FIX-signin.md) and the author confirmed that the browser password dialog appeared and the signed-in page loaded; window 7 is fixed
-- 05 human checks (05-HUMAN-CHECKS.md), RESOLVED 2026-12-07: all UAT items answered; only the screen reader was not tested (05-UAT.md)
+- [Phase 5]: Two limits have no author decision recorded (05 deferred-items.md): the Power BI views do not refuse untrusted supply rows (05-12), and "Who to chase" omits a shipment whose supplier has no row (05-11)
 
 ## Deferred Items
 
@@ -280,6 +279,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T18:45:23.010Z
-Stopped at: Completed 05-13-PLAN.md
+Last session: 2026-12-07T21:26:48Z
+Stopped at: Phase 05 complete, ready to plan Phase 6
 Resume file: None

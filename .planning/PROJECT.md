@@ -29,13 +29,14 @@ Sam opens one page on a Monday morning and sees which baskets and which open sto
 - ✓ Own synthetic dataset: 3-4 warehouse zones with a draft factor, synthetic sensor readings, lot → zone link (`data/zones.csv`, `data/sensor-readings.csv`, generator in `scripts/`), stored as a custom object in the data model — Phase 3
 - ✓ Lot API `BasketRisk.API.Lots`: `GET /lots/next?item=` (earliest-expiring lot that is not expired or expiring within 21 days; a lot held by humidity is returned and flagged) and `GET /baskets/{id}/packable` (lots used per component and how many baskets can be assembled today from good stock); both answers expose the humidity board state, with a 13-query answer key — Phase 4
 
+- ✓ Monday briefing `web/index.html` served by IRIS with 4 KPIs (on-time delivery per supplier via cube + SCO KPI, % of stock expiring, late orders, open issues), each pointing to the affected baskets; below 640px it is cramped (accepted, improvement in Phase 6) and it was not tested with a screen reader (backlog 999.1) — Phase 5
+- ✓ "Today" fixed at 2026-12-11, configurable — Phase 5
+- ✓ BI Visualization: an interactive Power BI report connected to the SCO data (late suppliers → POs → baskets) — Phase 5
+
 ### Active
 
-- [ ] Monday briefing `web/index.html` served by IRIS with 4 KPIs (on-time delivery per supplier via cube + SCO KPI, % of stock expiring, late orders, open issues), each pointing to the affected baskets
-- [ ] "Today" fixed at 2026-12-11, configurable
 - [ ] Evaluation with answer key: about 10 humidity scenarios and 10 lot queries, expected results recorded before running and checked by independent SQL; results in the README
 - [ ] Install from a clean clone on a new container with `docker compose up` in at most 3 commands, no API key. The setup script downloads the CrunchCo dataset from the `sc-developer-contest-setup` GitHub repository at a pinned commit or release (no CSVs in this repo), covers what the template's `setup.sh` does not (folder ownership, non-expiring default passwords, CSV header remap), generates the own dataset (not versioned) and brings up `weather-mock`; sudo steps and platform requirements are highlighted in the README
-- [ ] BI Visualization: an interactive Power BI report connected to the SCO data (late suppliers → POs → baskets); `web/index.html` does not count for this bonus
 - [ ] IPM package (`module.xml`) of the app or its SCO components, with a verifiable install
 - [ ] Find a Bug in SCO: report reproducible problems (starting with the setup ones, only if they are SCO's) in github.com/intersystems-community/sco-bug-reports
 - [ ] Community Idea: implement a "Community Opportunity" idea from the Ideas Portal, if one fits (choose by 2026-12-06; without a reasonable fit, the 4 points are dropped)
@@ -51,7 +52,7 @@ Claimed only in the README Bonus Table (model in the comments of the post). Code
 |-------|-----|--------------------------|-------------|--------|
 | Build Your Own Dataset | 3 | Zones + sensors on SCO data model objects | ZONE-01 to ZONE-03 | Built (Phase 3) |
 | Embedded Python | 3 | `BasketRisk.Humidity.Risk` | HUM-03 | Built (Phase 2) |
-| BI Visualization | 3 | Power BI report (SCO connection guide: docs KEY=APOWER) | BRF-06 | Phase 5 |
+| BI Visualization | 3 | Power BI report (SCO connection guide: docs KEY=APOWER) | BRF-06 | Built (Phase 5) |
 | Docker | 2 | Docker plus commands to start the app with SCO and test a warehouse task | PKG-01 | Phase 6 |
 | IPM | 2 | `module.xml` | PKG-06 | Phase 6 |
 | Online Demo | 2 | VPS or InterSystems Developer Cloud | DEMO-01, DEMO-02 | Phase 6 |
@@ -74,7 +75,7 @@ Claimed only in the README Bonus Table (model in the comments of the post). Code
 
 ## Context
 
-- Brownfield: the repo started with the environment bootstrap (`setup.sh`), the dataset remap script, the dataset, the contest docs and the codebase map in `.planning/codebase/`; the app classes are in `src/` since Phases 2 to 4
+- Brownfield: the repo started with the environment bootstrap (`setup.sh`), the dataset remap script, the dataset, the contest docs and the codebase map in `.planning/codebase/`; the app classes are in `src/` since Phases 2 to 5
 - Scenario: 6 suppliers, all late on 33%-44% of deliveries (worst: North Pole Confections, 135 of 304); 120 lots, all in `LOC-WARE-001`, of which 8 are already expired and 51 expire within 21 days on 12-11; `BOM.csv` links 8 baskets to 16 components with no substitutes; 3,620 sales orders (400 open); no humidity or warehouse zone data exists
 - Demo finding: Candy Canes have 70 units in stock against a minimum of 700 in `inventoryThresholds.csv`; the Peppermint Lovers Basket uses 2 per basket, so it is capped at 35 baskets
 - InterSystems answers (12-01, 12-02, 12-04): an own dataset may be created or extend CrunchCo's; the weather source must be external to IRIS and a container that simulates it is accepted; the Workbench may be used; 12-11 is "today"; LLM/AI Hub is allowed (still out of scope); judges run from a clean clone on a new container; the README can be edited at any time during the contest; the dataset may be downloaded from the template's GitHub at a pinned commit; the bonus post is out
@@ -127,4 +128,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-05 after Phase 4*
+*Last updated: 2026-12-07 after Phase 5*
