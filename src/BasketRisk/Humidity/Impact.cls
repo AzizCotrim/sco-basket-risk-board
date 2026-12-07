@@ -30,7 +30,7 @@ ClassMethod Chain(zoneId As %String, today As %String, windowDays As %Integer, O
     if ($get(windowDays)'?1.3N)||(+$get(windowDays)=0) quit $$$ERROR($$$GeneralError,"the order window must be 1 to 999 days: "_$get(windowDays))
     set sc=..ZoneUid(zoneId,.zone)
     if $$$ISERR(sc) quit sc
-    set windowEnd=$zdate($zdateh(today,3)+windowDays,3)_" 00:00:00"
+    set windowEnd=..WindowEnd(today,windowDays)
 
     set sc=##class(BasketRisk.Humidity.Exposure).ExposedLots(zone,today,.lots)
     if $$$ISERR(sc) quit sc
@@ -66,6 +66,14 @@ ClassMethod Chain(zoneId As %String, today As %String, windowDays As %Integer, O
     quit $$$OK
 }
 
+/// The first moment after the order window of D-19: 00:00:00 of today (yyyy-mm-dd) plus windowDays days.
+/// An order is inside the window when it is requested before it. The one place of it: Chain and the
+/// briefing board use it (briefing D-21). today and windowDays must already be validated.
+ClassMethod WindowEnd(today As %String, windowDays As %Integer) As %String
+{
+    quit $zdate($zdateh(today,3)+windowDays,3)_" 00:00:00"
+}
+
 /// zone is the stored uid of zoneId; an error when SC_Data.BasketRiskZone has no such zone.
 ClassMethod ZoneUid(zoneId As %String, Output zone As %String) As %Status [ Private ]
 {
@@ -99,8 +107,10 @@ ClassMethod Baskets(ByRef items, Output baskets) As %Status [ Private ]
 }
 
 /// The OPEN orders requested before windowEnd that hold a line of one of baskets(id):
-/// perBasket(id, order uid) and orders(order uid) = $listbuild(customer, requested), each once.
-ClassMethod Orders(windowEnd As %String, ByRef baskets, Output perBasket, Output orders) As %Status [ Private ]
+/// perBasket(id, order uid) and orders(order uid) = $listbuild(customer, requested), each once. The one
+/// store order rule: Chain calls it for the baskets of a zone and the briefing board
+/// (BasketRisk.Briefing.Board) for all baskets, with WindowEnd.
+ClassMethod Orders(windowEnd As %String, ByRef baskets, Output perBasket, Output orders) As %Status
 {
     kill perBasket,orders
     set statement=##class(%SQL.Statement).%New()
@@ -153,7 +163,7 @@ ClassMethod BasketList(ByRef baskets, ByRef perBasket) As %DynamicArray [ Privat
 
 /// [{uid, customer, requested}] by uid. Also fills stores(customer_" ") =
 /// $listbuild(orders, earliest requested date); the added space keeps any id usable as a subscript.
-ClassMethod OrderList(ByRef orders, Output stores) As %DynamicArray [ Private ]
+ClassMethod OrderList(ByRef orders, Output stores) As %DynamicArray
 {
     kill stores
     set list=[],uid=""
@@ -174,7 +184,7 @@ ClassMethod OrderList(ByRef orders, Output stores) As %DynamicArray [ Private ]
 }
 
 /// [{id, orders, earliest}], earliest requested date first, then id.
-ClassMethod StoreList(ByRef stores) As %DynamicArray [ Private ]
+ClassMethod StoreList(ByRef stores) As %DynamicArray
 {
     set key=""
     for {

@@ -81,13 +81,17 @@ ClassMethod Build(ctx As %DynamicObject, Output body As %DynamicObject) As %Stat
         do body.%Set("meta",..MetaBlock(ctx))
         set facts=..OnTimeFacts(ctx)
         set packed=..PackableFacts(ctx,.holds)
-        do body.%Set("board",..BoardBlock(ctx,packed))
+        set boardBlock=..BoardBlock(ctx,packed)
+        do body.%Set("board",boardBlock)
         set cards={}
         do cards.%Set("onTime",..OnTimeCard(facts))
         do cards.%Set("late",..LateCard(ctx))
         do cards.%Set("expiring",..ExpiringCard(ctx))
         do cards.%Set("issues",..IssuesCard(ctx,packed,.holds))
         do body.%Set("cards",cards)
+        do ..BasketBlocks(ctx,packed,boardBlock.state,.views,.baskets)
+        do body.%Set("views",views)
+        do body.%Set("baskets",baskets)
         do body.%Set("suppliers",..SuppliersBlock(ctx,facts))
     } catch ex {
         set sc=ex.AsStatus()
@@ -122,13 +126,13 @@ ClassMethod MetaBlock(ctx As %DynamicObject) As %DynamicObject
         if ctx.settingsError'="" {
             set block=..Blocked("unavailable","PRODUCTION")
         } else {
-            set horolog=$zdateh(ctx.today,3)
+            set windowEnd=##class(BasketRisk.Humidity.Impact).WindowEnd(ctx.today,ctx.orderWindowDays)
             set block=..Blocked("ok")
             do block.%Set("today",ctx.today,"string")
             do block.%Set("todayText",##class(BasketRisk.Briefing.Format).TodayText(ctx.today),"string")
             do block.%Set("expiryWindowDays",ctx.expiryWindowDays,"number")
             do block.%Set("orderWindowDays",ctx.orderWindowDays,"number")
-            do block.%Set("orderWindowEnd",$zdate(horolog+ctx.orderWindowDays,3),"string")
+            do block.%Set("orderWindowEnd",$extract(windowEnd,1,10),"string")
         }
     } catch ex {
         do ..Record(ex.AsStatus())
@@ -266,6 +270,24 @@ ClassMethod IssuesCard(ctx As %DynamicObject, packed As %DynamicObject, ByRef ho
         set block=..Blocked("unavailable","OTHER")
     }
     quit block
+}
+
+/// The board rows and their views (D-16, D-22), from the packable answers already read for this request.
+/// boardState is the state of the board block. When the baskets cannot be read, baskets is [] and every
+/// view is unavailable with OTHER: the page decides by the view, so an unread board is never shown as one
+/// without baskets.
+ClassMethod BasketBlocks(ctx As %DynamicObject, packed As %DynamicObject, boardState As %String, Output views As %DynamicObject, Output baskets As %DynamicArray)
+{
+    set (views,baskets)=""
+    try {
+        $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Rows(ctx,packed.answers,boardState,packed.kind,.baskets,.perBasket,.orders))
+        $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Views(baskets,boardState,.views))
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        set baskets=[]
+        set views={}
+        do views.%Set("default",..Blocked("unavailable","OTHER"))
+    }
 }
 
 /// What the on-time card and the supplier table share, read once: {shipments, kpi, kpiFailed}. shipments
@@ -428,7 +450,7 @@ ClassMethod Fix(kind As %String) As %String
 
 /// Writes the internal error text to the application error log, the only place it goes. A failure to
 /// log never stops the reply.
-ClassMethod Record(sc As %Status) [ Private ]
+ClassMethod Record(sc As %Status)
 {
     try {
         do ##class(%Exception.StatusException).CreateFromStatus(sc).Log()

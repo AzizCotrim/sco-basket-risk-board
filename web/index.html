@@ -179,6 +179,9 @@ th .name, td .name { font-weight: 600; }
 .worst { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
 .detail-title { margin: 0 0 var(--sm) 0; }
 .note { margin: var(--sm) 0 0 0; font-size: 14px; color: var(--text-muted); }
+.view-line { margin: 0 0 var(--sm) 0; }
+.th-caption { display: block; font-weight: 400; color: var(--text-muted); white-space: normal; }
+td .under { display: block; margin-top: var(--xs); }
 </style>
 </head>
 <body>
@@ -245,6 +248,7 @@ th .name, td .name { font-weight: 600; }
 
   var NOT_SIGNED_IN = "Not signed in. Reload the page and enter your user and password.";
   var NOT_LOADED = "The briefing data could not be loaded. Check the containers with docker ps, then press Refresh briefing.";
+  var OTHER_FIX = "Run scripts/check_briefing.sh to find the failing query, then press Refresh briefing.";
   var ELLIPSIS = String.fromCharCode(8230);
   var MIDDOT = String.fromCharCode(183);
   var EMDASH = String.fromCharCode(8212);
@@ -877,13 +881,152 @@ th .name, td .name { font-weight: 600; }
     });
   });
 
-  /* ---------- sections ---------- */
+  /* ---------- Basket Risk Board (D-15 to D-22): the server's basket list, printed in its order ---------- */
 
+  /* The rows of a view, the baskets named by view.order, or null when the answer cannot be trusted. */
+  function viewRows(data, view) {
+    if (!Array.isArray(view.order) || typeof view.line !== "string" || !Array.isArray(data.baskets)) {
+      return null;
+    }
+    var byId = Object.create(null);
+    for (var i = 0; i < data.baskets.length; i += 1) {
+      if (data.baskets[i] && typeof data.baskets[i].basket === "string") {
+        byId[data.baskets[i].basket] = data.baskets[i];
+      }
+    }
+    var rows = [];
+    for (var j = 0; j < view.order.length; j += 1) {
+      var row = byId[view.order[j]];
+      if (!row) {
+        return null;
+      }
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function isTextList(list) {
+    if (!Array.isArray(list)) {
+      return false;
+    }
+    for (var i = 0; i < list.length; i += 1) {
+      if (typeof list[i] !== "string") {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /* A column that is not usable says Unavailable with its fix line, never 0 or None. */
+  function blockedCell(className, block) {
+    var fix = block && block.state !== "ok" ? block.fix : NOT_LOADED;
+    return cell(className, unavailableNode(fix));
+  }
+
+  function packableCell(block) {
+    if (!block || block.state !== "ok" || !isNumber(block.packable) || !isNumber(block.packableIncludingHeld) || !isTextList(block.zones)) {
+      return blockedCell("num", block);
+    }
+    var released = block.packableIncludingHeld > block.packable;
+    if (released && block.zones.length === 0) {
+      return blockedCell("num", null);
+    }
+    var td = el("td", "num");
+    td.appendChild(el("span", "name", count(block.packable)));
+    if (block.packable === 0) {
+      td.appendChild(el("span", "under")).appendChild(el("span", "chip chip-high", "Cannot pack today"));
+    }
+    if (released) {
+      td.appendChild(el("span", "under muted", count(block.packableIncludingHeld) + " if lots held in " + block.zones.join("/") + " are cleared"));
+    }
+    return td;
+  }
+
+  function ordersCell(block) {
+    if (!block || block.state !== "ok" || !isNumber(block.count)) {
+      return blockedCell("num", block);
+    }
+    return cell("num", count(block.count));
+  }
+
+  function heldCell(block) {
+    if (!block || block.state !== "ok" || !isNumber(block.units) || !isTextList(block.zones)) {
+      return blockedCell("", block);
+    }
+    if (block.units === 0) {
+      return cell("", "None");
+    }
+    if (block.zones.length === 0) {
+      return blockedCell("", null);
+    }
+    return cell("", plural(block.units, "unit", "units") + " " + MIDDOT + " " + block.zones.join("/"));
+  }
+
+  function boardHead(data) {
+    var humidity = boardModel(data);
+    var incomplete = humidity.ok && !humidity.complete ? "Humidity board incomplete" : null;
+    var meta = data.meta;
+    var end = meta && meta.state === "ok" ? dayText(meta.orderWindowEnd) : null;
+    var columns = [
+      ["Basket", "", null],
+      ["Packable today", "num", incomplete],
+      ["Store orders at risk", "num", end === null ? null : "Open, requested before " + end + ", overdue included"],
+      ["Held by humidity", "", incomplete]
+    ];
+    var head = el("tr");
+    for (var c = 0; c < columns.length; c += 1) {
+      var th = el("th", columns[c][1], columns[c][0]);
+      th.setAttribute("scope", "col");
+      if (columns[c][2] !== null) {
+        th.appendChild(el("span", "th-caption", columns[c][2]));
+      }
+      head.appendChild(th);
+    }
+    var thead = el("thead");
+    thead.appendChild(head);
+    return thead;
+  }
+
+  function boardTable(data, rows) {
+    var table = el("table");
+    table.appendChild(boardHead(data));
+    var tbody = el("tbody");
+    for (var i = 0; i < rows.length; i += 1) {
+      var tr = el("tr");
+      tr.appendChild(itemCell(rows[i].name, rows[i].basket));
+      tr.appendChild(packableCell(rows[i].packable));
+      tr.appendChild(ordersCell(rows[i].orders));
+      tr.appendChild(heldCell(rows[i].held));
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    return table;
+  }
+
+  /* The board of one view. A view that is absent or not ok is Unavailable: another order is never shown
+     in its place. */
   function renderBoard(data) {
     clear(board);
-    if (data.baskets === undefined) {
+    var view = data.views ? data.views["default"] : null;
+    if (!view || typeof view !== "object") {
+      board.appendChild(unavailableNode(OTHER_FIX));
       return;
     }
+    var state = stateNode(view, []);
+    if (state) {
+      board.appendChild(state);
+      return;
+    }
+    var rows = viewRows(data, view);
+    if (rows === null) {
+      board.appendChild(unavailableNode(NOT_LOADED));
+      return;
+    }
+    board.appendChild(el("p", "view-line", view.line));
+    var wrap = el("div", "table-wrap");
+    wrap.appendChild(boardTable(data, rows));
+    board.appendChild(wrap);
+    board.appendChild(el("p", "note", "Each basket is counted on its own against all good stock, so basket numbers do not add up."));
   }
 
   function cell(className, child) {
@@ -1085,6 +1228,7 @@ th .name, td .name { font-weight: 600; }
     renderBanner(null);
     applySelection();
     clear(board);
+    board.appendChild(unavailableNode(text));
     renderChase({ suppliers: { state: "unavailable", fix: text } });
     showMessage(text);
     announce();
