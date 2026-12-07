@@ -262,7 +262,8 @@ None yet.
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 - [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
-- 05 sign-in (BRF-01, WINDOWS entry 7), updated 2026-12-07: the author chose plan B and it is applied (05-FIX-signin.md); anonymous GET of /basketrisk answers 401 with a Basic challenge. PENDING human check before Phase 5 UAT: open http://localhost:52773/basketrisk/index.html in a private browser window, see the dialog, sign in and see the page
+- 05 sign-in (BRF-01, WINDOWS entry 7), RESOLVED 2026-12-07: plan B is applied (05-FIX-signin.md) and the author confirmed that the browser password dialog appeared and the signed-in page loaded; window 7 is fixed
+- 05 human checks (05-HUMAN-CHECKS.md): PENDING the author's look at the fixed Expiring stock card (6c9377d); preview error states, narrow-window reflow and screen reader are still unchecked
 
 ## Deferred Items
 

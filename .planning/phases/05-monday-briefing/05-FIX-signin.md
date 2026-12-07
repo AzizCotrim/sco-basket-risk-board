@@ -3,8 +3,8 @@
 Author-approved fix outside the numbered plans, 2026-12-07 (author chose "plano-b"). Commit `1a4ce0b`.
 It supersedes the option-3 waiver of 05-02 (no Basic dialog). 05-02-SUMMARY is left as written.
 
-**Status: the HTTP behaviour is verified. Whether a real browser shows its password dialog and loads the
-page is a human check that is still PENDING.**
+**Status: the HTTP behaviour is verified, and the author confirmed on 2026-12-07 that the browser password
+dialog appeared and the signed-in page loaded (05-HUMAN-CHECKS.md).**
 
 ## What
 
@@ -61,11 +61,13 @@ foreign `Origin`. Before it was 401. This is stock `%CSP.REST` behaviour once th
 (`/api/atelier` does the same). It runs no route method and reads nothing from SC. It was not part of the approved
 description and no code was added to change it.
 
-## Pending human check
+## Human check (passed)
 
-Open `http://localhost:52773/basketrisk/index.html` in a browser, in a private window so that no earlier credentials
-are reused. Expected: the browser's sign-in dialog; after `superuser` / `SYS` the page loads with its figures.
-The header IRIS sends is `Basic` with no realm. When it passes: `gsd-tools windows fixed 7`.
+The check asked for: open `http://localhost:52773/basketrisk/index.html` in a browser; expected the browser's sign-in
+dialog and, after signing in, the page with its figures. The header IRIS sends is `Basic` with no realm.
+
+2026-12-07, author: "caixa de senha ok" (the dialog appeared and the signed-in page loaded).
+`gsd-tools windows fixed 7` was run.
 
 ## Undo
 
