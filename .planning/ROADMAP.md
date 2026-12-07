@@ -330,3 +330,13 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 4. Lot API | 33/33 | Complete    | 2026-12-05 |
 | 5. Monday Briefing | 13/13 | In Progress | - |
 | 6. Packaging and Demo | 0/0 | Not started | - |
+
+## Backlog
+
+### Phase 999.1: Follow-up — Phase 05 deferred UAT follow-up: Test 5 (BACKLOG)
+
+**Goal:** Resolve the UAT checkpoint deferred during Phase 05 verification
+**Source phase:** 05
+**Deferred at:** 2026-12-07 during /gsd-verify-work 05 session completion
+**Follow-ups:**
+- [ ] Test 5: 1 P - test the briefing page with a screen reader in Phase 6 (view line and unavailable blocks announced) (deferred 2026-12-07)
