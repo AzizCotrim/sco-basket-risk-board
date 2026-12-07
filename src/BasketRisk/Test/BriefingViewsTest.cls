@@ -148,7 +148,7 @@ Method TestTodayNeverNull()
         set thrown=1
     }
     do $$$AssertTrue(thrown,"an empty today raises")
-    for view="CONTEXT","SUPPLIERRANKING" {
+    for view="CONTEXT","SUPPLIERRANKING","LATEPOLINE","SUPPLIERBASKET" {
         do ..AssertFailsWithoutToday(view)
     }
 }
@@ -223,6 +223,67 @@ Method TestRankingBoundaries()
     ]
     set sql=..Synthetic("SUPPLIERRANKING",.tables)
     do ..AssertRows("SELECT * FROM ("_sql_") v ORDER BY v.chaseRank",expected,"supplier,overduePos,promisedLatePos,delivered,lateDelivered,onTimePct,status,chaseRank","synthetic SupplierRanking")
+}
+
+/// One row per late PO and item, names included.
+Method TestLatePOLineRows()
+{
+    set fields="po,supplier,item,itemName,units,requested,committed,overdue,promisedLate"
+    do ..AssertRows("SELECT po, supplier, item, itemName, units, requested, committed, overdue, promisedLate FROM BasketRisk_BI.LatePOLine ORDER BY %EXACT(po), %EXACT(item)",..Key().bi.latePoLines,fields,"LatePOLine")
+}
+
+/// A committed day equal to today is not overdue and equal days are not promised late (D-02); lines of
+/// one PO and item are one row; a delivered shipment is not listed; an item without a Product row has no
+/// name; ids keep their case.
+Method TestLatePOLineBoundaries()
+{
+    set tables("SupplyShipment")=..Derived("uid:s,supplierId:s,committedTimeOfArrival:t,requestedTimeOfArrival:t,actualTimeOfArrival:t",
+        $listbuild("T1","SUP-A","2026-12-11 09:00:00","2026-12-11 23:00:00",""),
+        $listbuild("T2","SUP-A","2026-12-11 00:00:00","2026-12-09 09:00:00",""),
+        $listbuild("T3","SUP-A","2026-12-10 23:59:59","2026-12-10 00:00:00",""),
+        $listbuild("D1","SUP-A","2026-12-01 09:00:00","2026-11-30 09:00:00","2026-12-02 09:00:00"))
+    set tables("SupplyShipmentLine")=..Derived("supplyShipmentId:s,purchaseOrderId:s,productId:s,quantityShipped:n",
+        $listbuild("T1","po-c","Part1",7),$listbuild("T2","po-b","Part1",100),$listbuild("T2","po-b","Part1",20),
+        $listbuild("T3","po-a","Part2",5),$listbuild("D1","po-d","Part1",9))
+    set tables("Product")=..Derived("uid:s,name:s",$listbuild("Part1","Item one"))
+    set expected=[
+        {"po":"po-a","supplier":"SUP-A","item":"Part2","itemName":null,"units":"5","requested":"2026-12-10","committed":"2026-12-10","overdue":"1","promisedLate":"0"},
+        {"po":"po-b","supplier":"SUP-A","item":"Part1","itemName":"Item one","units":"120","requested":"2026-12-09","committed":"2026-12-11","overdue":"0","promisedLate":"1"}
+    ]
+    set sql=..Synthetic("LATEPOLINE",.tables)
+    do ..AssertRows("SELECT * FROM ("_sql_") v ORDER BY v.po",expected,"po,supplier,item,itemName,units,requested,committed,overdue,promisedLate","synthetic LatePOLine")
+}
+
+/// One row per supplier and basket with late units, names included.
+Method TestSupplierBasketRows()
+{
+    do ..AssertRows("SELECT supplier, basket, basketName, lateUnits, latePos, nextDate FROM BasketRisk_BI.SupplierBasket ORDER BY %EXACT(supplier), %EXACT(basket)",..Key().bi.supplierBaskets,"supplier,basket,basketName,lateUnits,latePos,nextDate","SupplierBasket")
+}
+
+/// A line both overdue and promised late counts its units once (D-41), also with a repeated bill of
+/// materials row; the next date is the earliest committed day today or later of a shipment in transit of
+/// that supplier with a component, or none (D-44); a basket without late units has no row.
+Method TestSupplierBasketRules()
+{
+    set tables("SupplyShipment")=..Derived("uid:s,supplierId:s,committedTimeOfArrival:t,requestedTimeOfArrival:t,actualTimeOfArrival:t",
+        $listbuild("T1","SUP-A","2026-12-09 09:00:00","2026-12-08 09:00:00",""),
+        $listbuild("T2","SUP-A","2026-12-11 09:00:00","2026-12-11 09:00:00",""),
+        $listbuild("T3","SUP-A","2026-12-14 09:00:00","2026-12-12 09:00:00",""),
+        $listbuild("T4","SUP-B","2026-12-10 09:00:00","2026-12-10 09:00:00",""),
+        $listbuild("D1","SUP-B","2026-12-20 09:00:00","2026-12-20 09:00:00","2026-12-05 09:00:00"))
+    set tables("SupplyShipmentLine")=..Derived("supplyShipmentId:s,purchaseOrderId:s,productId:s,quantityShipped:n",
+        $listbuild("T1","po-1","PART1",100),$listbuild("T1","po-1","PART2",50),$listbuild("T2","po-2","PART2",3),
+        $listbuild("T3","po-3","PART2",10),$listbuild("T4","po-4","PART1",8),$listbuild("D1","po-5","PART1",9))
+    set tables("BOM")=..Derived("productId:s,itemId:s",
+        $listbuild("BSK1","PART1"),$listbuild("BSK1","PART1"),$listbuild("BSK1","PART2"),$listbuild("BSK2","PART2"),$listbuild("BSK3","PART9"))
+    set tables("Product")=..Derived("uid:s,name:s",$listbuild("BSK1","Basket one"))
+    set expected=[
+        {"supplier":"SUP-A","basket":"BSK1","basketName":"Basket one","lateUnits":"160","latePos":"2","nextDate":"2026-12-11"},
+        {"supplier":"SUP-A","basket":"BSK2","basketName":null,"lateUnits":"60","latePos":"2","nextDate":"2026-12-11"},
+        {"supplier":"SUP-B","basket":"BSK1","basketName":"Basket one","lateUnits":"8","latePos":"1","nextDate":"none"}
+    ]
+    set sql=..Synthetic("SUPPLIERBASKET",.tables)
+    do ..AssertRows("SELECT * FROM ("_sql_") v ORDER BY v.supplier, v.basket",expected,"supplier,basket,basketName,lateUnits,latePos,nextDate","synthetic SupplierBasket")
 }
 
 }
