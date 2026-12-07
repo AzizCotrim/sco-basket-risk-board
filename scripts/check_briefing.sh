@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Compare the Monday briefing on the running board with the briefing answer key
-# (data/briefing-expected.json): the service classes, REST and the independent oracle (D-35). Read
-# only: it reads the production context, the tables and the GET routes and changes nothing.
+# (data/briefing-expected.json): the service classes, REST, the SCO KPI and independent SQL, plus the
+# oracle, the sign-in, the served page and the OpenAPI body (D-35). Read only: it reads the production
+# context, the tables and the GET routes and changes nothing.
 #
 #   bash scripts/check_briefing.sh [--key FILE] [--base URL] [--only LIST]
 #
@@ -25,6 +26,20 @@
 #   oracle   a fresh dump of the tables gives the same key (scripts/briefing_oracle.py key --check)
 #   service  every SECTION of the body of BasketRisk.Briefing.Data.PrintLive equals the key
 #   rest     every SECTION of GET data equals the key; Content-Type application/json, no-store
+#   kpi      the SCO KPI values endpoint gives the delivered and late counts of the key, in total and
+#            per supplier (joined by supplier name)
+#   sql      independent SQL with constant text and bound values: delivered shipments and those late by
+#            more than 28800 seconds (8 hours) per supplier, overdue and promised late PO lines at the
+#            today of the key, expiring and expired units at its window, and the open issues
+#   auth     both routes answer 401 with an empty body and no WWW-Authenticate header without
+#            credentials and for a user that does not exist (the accepted behaviour: no browser
+#            password dialog). No password is ever sent for an existing user: repeated failures would
+#            disable the account
+#   page     the served page equals web/index.html, is text/html, holds only printable ASCII, tab and
+#            newline, no http or https address, no external script or stylesheet, the four card
+#            titles, and an h2 "This week" exactly when SECTIONS lists thisWeek
+#   openapi  the BriefingData schema of docs/openapi.json lists the top-level keys of the key data, all
+#            required (thisWeek exactly when SECTIONS lists it), and BlockState holds every block state
 #
 # Output: CHECK-BRIEFING-OK sections=<SECTIONS> checks=<checks run> (exit 0), or CHECK-BRIEFING-FAIL,
 # one line per difference "DIFF <check> <path> <expected> <actual>" (at most 50) and a last line
@@ -35,7 +50,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 SECTIONS=meta,board,cards,suppliers
-ALL_CHECKS=oracle,service,rest
+ALL_CHECKS=oracle,service,rest,kpi,sql,auth,page,openapi
 
 KEY=data/briefing-expected.json
 BASE=http://localhost:52773/basketrisk
@@ -67,7 +82,9 @@ export BASKETRISK_API_USER="${BASKETRISK_API_USER:-superuser}"
 export BASKETRISK_API_PASSWORD="${BASKETRISK_API_PASSWORD:-SYS}"
 
 python3 -I - "$KEY" "$BASE" "$TMP" "$SECTIONS" "$ALL_CHECKS" "$ONLY" <<'PY'
-import base64, http.client, json, os, re, subprocess, sys, urllib.error, urllib.request
+import base64, datetime, http.client, json, os, re, secrets, subprocess, sys
+import urllib.error, urllib.parse, urllib.request
+from html.parser import HTMLParser
 
 key_path, base, tmp, section_list, all_checks, only = sys.argv[1:7]
 
@@ -76,6 +93,9 @@ CHECKS = [x for x in all_checks.split(",") if x in only.split(",")]
 MARKER = re.compile(r"^(?:[A-Za-z0-9%]+>)*(@@.*)$")
 PER_BASKET = "baskets[]."
 MAX_DIFFS = 50
+CARD_TITLES = ("Supplier on-time delivery", "Late supplier POs", "Expiring stock", "Open issues")
+WEEK_TITLE, WEEK_SECTION = "This week", "thisWeek"
+TOLERANCE_SECONDS = 28800   # D-05: late means more than 8 hours after the committed arrival
 
 diffs = []
 
@@ -319,6 +339,260 @@ def check_rest(key):
         compare_sections("rest", key["data"], live)
 
 
+def root_url():
+    """The gateway address in front of the briefing application, for the SCO APIs."""
+    if base.endswith("/basketrisk"):
+        return base[:-len("/basketrisk")]
+    return "%s://%s" % urllib.parse.urlsplit(base)[:2]
+
+
+def kpi_values(name, query):
+    """The values list of the SCO KPI values endpoint, or None after a DIFF."""
+    url = root_url() + "/api/SC/scbi/v1/kpi/values/" + urllib.parse.quote(name, safe="") + query
+    status, _, body = get(url, user_login())
+    where = "values" + query
+    if status != 200:
+        diff("kpi", where + ".status", 200, status)
+        return None
+    answer = parse_json("kpi", where, body)
+    values = answer.get("values") if isinstance(answer, dict) else None
+    if not isinstance(values, list):
+        diff("kpi", where, "a values list", answer)
+        return None
+    return values
+
+
+def kpi_counts(entry, where):
+    """(late, delivered) from the details of one KPI value, or None after a DIFF naming the field."""
+    details = entry.get("details") if isinstance(entry, dict) else None
+    found = []
+    for field in ("rawValue", "baseValue"):
+        value = details.get(field) if isinstance(details, dict) else None
+        if type(value) is not int:
+            diff("kpi", "%s.details.%s" % (where, field), "a count", "missing" if value is None else value)
+            return None
+        found.append(value)
+    return tuple(found)
+
+
+def check_kpi(key):
+    ranking = key["bi"]["supplierRanking"]
+    name = key["state"]["kpi"]["name"]
+    total = kpi_values(name, "")
+    if total is not None:
+        if len(total) != 1:
+            diff("kpi", "total.length", 1, len(total))
+        else:
+            found = kpi_counts(total[0], "total")
+            wanted = (sum(x["lateDelivered"] for x in ranking), sum(x["delivered"] for x in ranking))
+            if found is not None and found != wanted:
+                diff("kpi", "total", "late %d of %d" % wanted, "late %d of %d" % found)
+    expanded = kpi_values(name, "?expandDimension=supplier")
+    if expanded is None:
+        return
+    wanted = {x["name"]: (x["lateDelivered"], x["delivered"]) for x in ranking}
+    by_name = {}
+    for entry in expanded:
+        label = entry.get("label") if isinstance(entry, dict) else None
+        if not isinstance(label, str) or label in by_name:
+            diff("kpi", "supplier.label", "one row per supplier name", label if label is not None else "missing")
+            continue
+        by_name[label] = entry
+    for supplier in sorted(set(wanted) | set(by_name)):
+        if supplier not in wanted or supplier not in by_name:
+            diff("kpi", "supplier[%s]" % supplier, "present" if supplier in wanted else "missing",
+                 "present" if supplier in by_name else "missing")
+            continue
+        found = kpi_counts(by_name[supplier], "supplier[%s]" % supplier)
+        if found is not None and found != wanted[supplier]:
+            diff("kpi", "supplier[%s]" % supplier, "late %d of %d" % wanted[supplier], "late %d of %d" % found)
+
+
+def sql_lines(name, sql, values):
+    """One ObjectScript line: every row of a constant SELECT with bound values, then its SQLCODE."""
+    columns = sql[:sql.index(" FROM ")].count("|") + 1
+    sql = sql.replace("|", ",")
+    cells = ",$char(9),".join("r.%%GetData(%d)" % n for n in range(1, columns + 1))
+    arguments = ",".join([quoted(sql)] + [quoted(v) for v in values])
+    return ('set r=##class(%%SQL.Statement).%%ExecDirect(,%s) '
+            'while r.%%Next() { write !,"@@SQL",$char(9),"%s",$char(9),%s,! } '
+            'write !,"@@SQLEND",$char(9),"%s",$char(9),r.%%SQLCODE,!'
+            % (arguments, name, cells, name))
+
+
+def check_sql(key):
+    state, data = key["state"], key["data"]
+    today = datetime.date.fromisoformat(state["today"])
+    start = today.isoformat() + " 00:00:00"
+    end = (today + datetime.timedelta(days=state["expiryWindowDays"])).isoformat() + " 00:00:00"
+    in_transit = (" FROM SC_Data.SupplyShipment s JOIN SC_Data.SupplyShipmentLine l"
+                  " ON l.supplyShipmentId = s.uid WHERE s.actualTimeOfArrival IS NULL AND ")
+    overdue = "s.committedTimeOfArrival < ?"
+    promised = "DATEDIFF('day', s.requestedTimeOfArrival, s.committedTimeOfArrival) > ?"
+    po_figures = "SELECT COUNT(DISTINCT %EXACT(l.purchaseOrderId))|COUNT(*)|SUM(l.quantityShipped)"
+    stock = "SELECT SUM(quantity)|COUNT(*) FROM SC_Data.ProductInventory WHERE quantity > ? AND "
+
+    # | separates the selected columns, so a comma inside a function call is not counted as one
+    queries = {
+        "delivered": ("SELECT COUNT(*) FROM SC_Data.SupplyShipment WHERE actualTimeOfArrival IS NOT NULL", []),
+        "bySupplier": ("SELECT supplierId|COUNT(*)|SUM(CASE WHEN DATEDIFF('second', committedTimeOfArrival,"
+                       " actualTimeOfArrival) > ? THEN 1 ELSE 0 END) FROM SC_Data.SupplyShipment"
+                       " WHERE actualTimeOfArrival IS NOT NULL GROUP BY supplierId", [str(TOLERANCE_SECONDS)]),
+        "overdue": (po_figures + in_transit + overdue, [start]),
+        "promisedLate": (po_figures + in_transit + promised, ["0"]),
+        "lateLines": ("SELECT COUNT(*)" + in_transit + "(" + overdue + " OR " + promised + ")", [start, "0"]),
+        "expiring": (stock + "expirationDate >= ? AND expirationDate < ?", ["0", start, end]),
+        "expired": (stock + "expirationDate < ?", ["0", start]),
+        "openIssues": ("SELECT COUNT(*) FROM SC_Data.Issue WHERE status IS NULL OR status <> ?", ["closed"]),
+    }
+    rows, ended = {}, {}
+    for line in iris([sql_lines(name, sql, values) for name, (sql, values) in queries.items()], "independent SQL"):
+        parts = line.split("\t")
+        if parts[0] == "@@SQL":
+            rows.setdefault(parts[1], []).append(parts[2:])
+        elif parts[0] == "@@SQLEND":
+            ended[parts[1]] = parts[2]
+    failed = [name for name in queries if ended.get(name) != "100"]
+    for name in failed:
+        diff("sql", name, "SQLCODE 100", ended.get(name, "no answer"))
+    if failed:
+        return
+
+    def expect(name, wanted):
+        wanted = [str(x) for x in wanted]
+        found = rows.get(name, [])
+        if found != [wanted]:
+            diff("sql", name, " ".join(wanted), " ".join(found[0]) if len(found) == 1 else found)
+
+    cards, bi = data["cards"], key["bi"]
+    late, expiring, lines = cards["late"], cards["expiring"], bi["latePoLines"]
+    expect("delivered", [cards["onTime"]["delivered"]])
+    expect("overdue", [late["overduePos"], sum(1 for x in lines if x["overdue"]), late["overdueUnits"]])
+    expect("promisedLate", [late["promisedLatePos"], sum(1 for x in lines if x["promisedLate"]),
+                            late["promisedLateUnits"]])
+    expect("lateLines", [len(lines)])
+    expect("expiring", [expiring["expiringUnits"], expiring["expiringLots"]])
+    expect("expired", [expiring["expiredUnits"], expiring["expiredLots"]])
+    expect("openIssues", [cards["issues"]["total"]])
+
+    wanted = {x["supplier"]: (str(x["delivered"]), str(x["lateDelivered"])) for x in bi["supplierRanking"]}
+    found = {x[0]: tuple(x[1:]) for x in rows.get("bySupplier", [])}
+    for supplier in sorted(set(wanted) | set(found)):
+        if wanted.get(supplier) != found.get(supplier):
+            diff("sql", "bySupplier[%s]" % supplier,
+                 "delivered %s late %s" % wanted[supplier] if supplier in wanted else "missing",
+                 "delivered %s late %s" % found[supplier] if supplier in found else "missing")
+    total = sum(int(late_count) for _, late_count in found.values())
+    if total != cards["onTime"]["late"]:
+        diff("sql", "late", cards["onTime"]["late"], total)
+
+
+def check_auth():
+    nobody = "basketrisk-no-such-user-" + secrets.token_hex(4)
+    for path in ("/index.html", "/data"):
+        for who, login in (("anonymous", None), ("unknownUser", (nobody, "x"))):
+            status, headers, body = get(base + path, login)
+            where = "%s.%s" % (path.lstrip("/"), who)
+            if status != 401:
+                diff("auth", where + ".status", 401, status)
+            if body:
+                diff("auth", where + ".body", "empty", "%d bytes" % len(body))
+            if headers.get("WWW-Authenticate") is not None:
+                diff("auth", where + ".WWW-Authenticate", "none", headers.get("WWW-Authenticate"))
+
+
+class PageParts(HTMLParser):
+    """The heading texts and the external resources of the page."""
+
+    HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.headings, self.external, self.open = [], [], None
+
+    def handle_starttag(self, tag, attrs):
+        names = dict(attrs)
+        if tag in self.HEADINGS:
+            self.open = [tag, ""]
+        if (tag == "script" and "src" in names) or (tag == "link" and "href" in names):
+            self.external.append("%s %s" % (tag, names.get("src") or names.get("href")))
+
+    def handle_data(self, data):
+        if self.open:
+            self.open[1] += data
+
+    def handle_endtag(self, tag):
+        if self.open and tag == self.open[0]:
+            self.headings.append((tag, " ".join(self.open[1].split())))
+            self.open = None
+
+
+def check_page():
+    status, headers, body = get(base + "/index.html", user_login())
+    if status != 200:
+        diff("page", "status", 200, status)
+        return
+    if media_type(headers) != "text/html":
+        diff("page", "Content-Type", "text/html", headers.get("Content-Type") or "none")
+    with open("web/index.html", "rb") as fh:
+        source = fh.read()
+    if body != source:
+        diff("page", "bytes", "web/index.html (%d bytes): install the page again" % len(source),
+             "%d other bytes" % len(body))
+    odd = sorted({b for b in body if not (b in (9, 10) or 32 <= b <= 126)})
+    if odd:
+        diff("page", "ascii", "printable ASCII, tab and newline", "bytes %s" % odd[:5])
+    text = body.decode("ascii", "replace")
+    found = re.search(r"https?://[^\s\"'<>)]*", text, re.IGNORECASE)
+    if found:
+        diff("page", "url", "no http or https address", found.group(0))
+    parts = PageParts()
+    parts.feed(text)
+    parts.close()
+    if parts.external:
+        diff("page", "external", "no script src or link href", parts.external[0])
+    titles = [title for _, title in parts.headings]
+    for title in CARD_TITLES:
+        if title not in titles:
+            diff("page", "heading", title, "missing")
+    has_week = ("h2", WEEK_TITLE) in parts.headings
+    if has_week != (WEEK_SECTION in SECTIONS):
+        diff("page", "h2 " + WEEK_TITLE, "present" if WEEK_SECTION in SECTIONS else "absent",
+             "present" if has_week else "absent")
+
+
+def block_states(node):
+    """Every value of a "state" key anywhere in the key data."""
+    if isinstance(node, dict):
+        if isinstance(node.get("state"), str):
+            yield node["state"]
+        for value in node.values():
+            yield from block_states(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from block_states(value)
+
+
+def check_openapi(key):
+    try:
+        with open("docs/openapi.json", encoding="utf-8") as fh:
+            schemas = json.load(fh)["components"]["schemas"]
+        properties = set(schemas["BriefingData"]["properties"])
+        required = set(schemas["BriefingData"]["required"])
+        enum = set(schemas["BlockState"]["enum"])
+    except (OSError, ValueError, KeyError, TypeError) as ex:
+        diff("openapi", "schemas", "BriefingData and BlockState", "%s %s" % (type(ex).__name__, ex))
+        return
+    wanted = set(key["data"]) - {WEEK_SECTION}
+    if WEEK_SECTION in SECTIONS:
+        wanted.add(WEEK_SECTION)
+    for name, found in (("properties", properties), ("required", required)):
+        if found != wanted:
+            diff("openapi", "BriefingData." + name, ",".join(sorted(wanted)), ",".join(sorted(found)))
+    for value in sorted(set(block_states(key["data"])) - enum):
+        diff("openapi", "BlockState.enum", value, "missing")
+
+
 def main():
     key = read_key()
     printed = precondition(key["state"])
@@ -326,6 +600,11 @@ def main():
         "oracle": lambda: check_oracle(key),
         "service": lambda: check_service(key, printed),
         "rest": lambda: check_rest(key),
+        "kpi": lambda: check_kpi(key),
+        "sql": lambda: check_sql(key),
+        "auth": check_auth,
+        "page": check_page,
+        "openapi": lambda: check_openapi(key),
     }
     for name in CHECKS:
         run_check[name]()

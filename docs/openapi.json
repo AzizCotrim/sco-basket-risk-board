@@ -153,6 +153,70 @@
           }
         }
       }
+    },
+    "/index.html": {
+      "servers": [
+        {
+          "url": "http://localhost:52773/basketrisk"
+        }
+      ],
+      "get": {
+        "operationId": "briefingPage",
+        "summary": "The Monday briefing page",
+        "description": "One HTML file with no external resource. It reads GET data from the same address. Read only.",
+        "security": [
+          {
+            "basicAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials. The body is empty and there is no WWW-Authenticate header, so a browser shows no password dialog."
+          }
+        }
+      }
+    },
+    "/data": {
+      "servers": [
+        {
+          "url": "http://localhost:52773/basketrisk"
+        }
+      ],
+      "get": {
+        "operationId": "briefingData",
+        "summary": "The figures of the Monday briefing",
+        "description": "The body the page prints (contract 1). Today and the windows are settings of the running production, not request parameters: a query parameter changes nothing. Read only.",
+        "security": [
+          {
+            "basicAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The briefing blocks. A block that cannot be read says so in its state; the others stay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials. The body is empty and there is no WWW-Authenticate header."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -474,6 +538,79 @@
           "level": {
             "type": "string",
             "description": "alert or critical; empty when the issue carries no known level."
+          }
+        }
+      },
+      "BlockState": {
+        "type": "string",
+        "enum": ["ok", "unavailable", "noData"],
+        "description": "ok: the block carries its figures. unavailable: a read failed and fix says what to do. noData: the source table of the block has no rows. A block that is not ok holds only state and fix, never a figure."
+      },
+      "BriefingData": {
+        "type": "object",
+        "description": "Contract 1 of the Monday briefing. Every block is built on its own: a failed block is unavailable and the others stay. A failure or a missing value is never sent as zero. A key that is not built yet is left out of the body.",
+        "required": ["contract", "meta", "board", "cards", "views", "baskets", "suppliers"],
+        "properties": {
+          "contract": {
+            "type": "integer",
+            "description": "1."
+          },
+          "meta": {
+            "type": "object",
+            "description": "A block: state, fix and, when ok, today, todayText, expiryWindowDays, orderWindowDays and orderWindowEnd.",
+            "required": ["state", "fix"],
+            "properties": {
+              "state": {
+                "$ref": "#/components/schemas/BlockState"
+              },
+              "fix": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "board": {
+            "type": "object",
+            "description": "A block: state, fix and, when ok, the humidity board with complete and lastHour (see HumidityBoard).",
+            "required": ["state", "fix"],
+            "properties": {
+              "state": {
+                "$ref": "#/components/schemas/BlockState"
+              },
+              "fix": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "cards": {
+            "type": "object",
+            "description": "The four KPI cards onTime, late, expiring and issues. Each is a block with its own state and fix."
+          },
+          "views": {
+            "type": "object",
+            "description": "The orders of the basket board. Each view is a block with its own state and fix and, when ok, the basket ids in order and the line that says how they are ordered."
+          },
+          "baskets": {
+            "type": "array",
+            "description": "One entry per gift basket. Each of its figures is a block with its own state and fix.",
+            "items": {
+              "type": "object"
+            }
+          },
+          "suppliers": {
+            "type": "object",
+            "description": "A block: state, fix and, when ok, rows with one supplier each (Who to chase). The on-time cell of a row has its own state.",
+            "required": ["state", "fix"],
+            "properties": {
+              "state": {
+                "$ref": "#/components/schemas/BlockState"
+              },
+              "fix": {
+                "type": "string",
+                "nullable": true
+              }
+            }
           }
         }
       },
