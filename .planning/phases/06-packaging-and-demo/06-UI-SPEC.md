@@ -1,7 +1,8 @@
 ---
 phase: "6"
 slug: "packaging-and-demo"
-status: draft
+status: approved
+reviewed_at: "2026-12-07"
 shadcn_initialized: false
 preset: none
 created: "2026-12-07"
@@ -33,7 +34,7 @@ Review findings deliberately **not** taken here (they stay as recorded, D-21):
 - No-data wording of "This week".
 - Repeated production command in every cell of the `unreadable` state (P5 contract asks for the fix line).
 - Repeated red supplier chip; long expanded row; units lines of the late POs card at 14px; stretched card hit area.
-- Scroll or focus movement on card selection: see Open Questions.
+- Scroll or focus movement on card selection: not taken (author, OQ-1 A).
 
 ---
 
@@ -179,7 +180,7 @@ Check with `python3 -I scripts/preview_briefing.py --state ok` in a Chromium bro
 | AC-5 | The card 3 table has no horizontal scroll (`scrollWidth` equals `clientWidth`) at 320, 375, 640, 800, 1024, 1200, 1440 and 1920 | pass | keep |
 | AC-6 | Block order in the DOM is unchanged: header, banner, This week, cards, detail, board, Who to chase | pass | keep |
 
-AC-2 includes the 32px added by R8. The first basket row starts near y=1215 and is still below the first screen: see Open Questions.
+AC-2 includes the 32px added by R8. The first basket row starts near y=1215 and is still below the first screen: accepted by the author (OQ-2 A).
 
 ### Small fixes
 
@@ -220,18 +221,29 @@ AC-2 includes the 32px added by R8. The first basket row starts near y=1215 and 
 
 ## Open Questions
 
-For the author. Neither is decided here, and the rules above hold whatever the answers are.
+None open. Both answered by the author on 2026-12-07.
 
-| ID | Question | Options | Recommendation |
-|----|----------|---------|----------------|
-| OQ-1 | Selecting a card changes a board that is still below the screen. Should the page move to it? | A: no change. B: on selecting a card, jump (no animation) to the detail panel (cards 3, 4) or to the board (cards 1, 2) | A. B takes Sam away from the "Show all baskets" button that undoes the selection, adds behaviour close to the 12-14 freeze, and is not in the D-18 wording |
-| OQ-2 | Compaction brings the board 126px higher, but the first basket row is still below the first 1440 x 900 screen. Is that enough? | A: accept. B: move the card 3 mini table to its detail panel only (changes P5 D-46 a; about 160px more by estimate, row still below the first screen). C: change the block order (changes P5 D-23) | A. It keeps both of your Phase 5 decisions, and B alone does not reach the goal |
+| ID | Question | Decision |
+|----|----------|----------|
+| OQ-1 | Should selecting a card move the page to the board? | A: no change. No scroll or focus movement |
+| OQ-2 | Is the compaction enough, with the first basket row still below a 1440 x 900 first screen? | A: accepted. P5 D-23 and D-46 (a) stay |
 
 ---
 
 ## UI Considerations
 
-No new element, data shape or state is added, so the Phase 5 table (55 considerations, resolved) stays in force. The layout-related ones are re-checked by AC-5 and AC-12 to AC-18 (overflow, long text) and by AC-8, AC-9 and AC-20 (empty, error, loading appearance).
+State probe run on 2026-12-07 over four surfaces: E1 KPI cards, E2 "Packable today" board, E3 row detail, E4 buttons. 30 applicable, 30 resolved, 0 unresolved. The author approved resolving them as a block: no element, string or state is added, so the Phase 5 table stays in force.
+
+| Surface | Categories | Resolution (verification: explicit) |
+|---------|------------|-------------------------------------|
+| E1 KPI cards | overflow, long-text | The card 3 table has no horizontal scroll and the page body does not scroll sideways below 640px (AC-5, AC-13) |
+| E1 KPI cards | empty, loading, error, populated, partial, zero-one-many | Content and copy behave as in the Phase 5 table; same words and figures in every preview state (AC-20) |
+| E2 Board | overflow | No board scroll from 1024px up; below 640px the wrapper scrolls, the 128px first column wraps names and stays sticky (AC-12 to AC-16) |
+| E2 Board | empty, loading, error, populated, partial, zero-one-many | As in the Phase 5 table; guarded by AC-8 and AC-20 |
+| E3 Row detail | overflow | Below 640px the detail stays in view and its tables scroll in their own wrappers (AC-14, AC-17, AC-18) |
+| E3 Row detail | empty, loading, error, populated, partial, zero-one-many | As in the Phase 5 table; guarded by AC-20 |
+| E4 Buttons | overflow, long-text | "Show details" stays on one line inside its cell, 48px high or more (AC-15) |
+| E4 Buttons | empty, loading, error, populated, partial, zero-one-many | As in the Phase 5 table; disabled appearance per AC-9, states per AC-20 |
 
 ---
 
@@ -245,12 +257,12 @@ No new element, data shape or state is added, so the Phase 5 table (55 considera
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-12-07 (gsd-ui-checker: 0 BLOCK, 0 FLAG)
