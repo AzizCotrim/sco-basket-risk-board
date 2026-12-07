@@ -89,10 +89,12 @@ ClassMethod Build(ctx As %DynamicObject, Output body As %DynamicObject) As %Stat
         do cards.%Set("expiring",..ExpiringCard(ctx))
         do cards.%Set("issues",..IssuesCard(ctx,packed,.holds))
         do body.%Set("cards",cards)
-        do ..BasketBlocks(ctx,packed,boardBlock.state,cards,late,.views,.baskets)
+        // the supplier names are read once, for the supplier table and for the board
+        set namesStatus=..SupplierRows(.names)
+        do ..BasketBlocks(ctx,packed,boardBlock.state,cards,facts,late,.names,namesStatus,.views,.baskets)
         do body.%Set("views",views)
         do body.%Set("baskets",baskets)
-        do body.%Set("suppliers",..SuppliersBlock(ctx,facts))
+        do body.%Set("suppliers",..SuppliersBlock(ctx,facts,.names,namesStatus))
     } catch ex {
         set sc=ex.AsStatus()
         do ..Record(sc)
@@ -274,37 +276,68 @@ ClassMethod IssuesCard(ctx As %DynamicObject, packed As %DynamicObject, ByRef ho
     quit block
 }
 
-/// The board rows with their columns and views (D-16, D-17, D-22), from what this request has already
-/// read: the packable answers, the cards and the late lines (late, "" when the late card is not ok).
-/// boardState is the state of the board block. The columns of the KPIs are built over the components of the
-/// bill of materials, each from the source of its card, so each one fails on its own (D-29). When the
-/// baskets cannot be read, baskets is [] and every view is unavailable with OTHER: the page decides by the
-/// view, so an unread board is never shown as one without baskets.
-ClassMethod BasketBlocks(ctx As %DynamicObject, packed As %DynamicObject, boardState As %String, cards As %DynamicObject, late As %DynamicObject, Output views As %DynamicObject, Output baskets As %DynamicArray)
+/// The board rows with their columns and views (D-16 to D-18, D-22), from what this request has already
+/// read: the packable answers, the cards, the on-time facts, the late lines (late, "" when the late card is
+/// not ok) and the supplier names. boardState is the state of the board block. The columns of the KPIs are
+/// built over the components of the bill of materials, each from the source of its card, so each one fails
+/// on its own (D-29). When the baskets cannot be read, baskets is [] and every view is unavailable with
+/// OTHER: the page decides by the view, so an unread board is never shown as one without baskets.
+ClassMethod BasketBlocks(ctx As %DynamicObject, packed As %DynamicObject, boardState As %String, cards As %DynamicObject, facts As %DynamicObject, late As %DynamicObject, ByRef names, namesStatus As %Status, Output views As %DynamicObject, Output baskets As %DynamicArray)
 {
     set (views,baskets)=""
     try {
         $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Rows(ctx,packed.answers,boardState,packed.kind,.baskets,.perBasket,.orders))
-        set read=1
+        set lateState=cards.late.state
+        set lateSource=$select(lateState="ok":late,1:cards.late)
+        set expiringState=cards.expiring.state
+        set expiringSource=cards.expiring
+        set onTimeState=cards.onTime.state
+        set onTimeSource=$select(onTimeState="ok":facts.kpi,1:cards.onTime)
         try {
             $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Components(.components))
         } catch ex {
             do ..Record(ex.AsStatus())
-            set read=0
+            set (lateState,expiringState,onTimeState)="unavailable"
+            set (lateSource,expiringSource,onTimeSource)=""
         }
-        set lateState=cards.late.state
-        set source=$select(lateState="ok":late,1:cards.late)
-        if 'read set lateState="unavailable",source=""
-        do ##class(BasketRisk.Briefing.Board).AddLate(baskets,.components,source,lateState)
-        $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Views(baskets,boardState,.views))
+        if onTimeState="ok" {
+            try {
+                $$$ThrowOnError(namesStatus)
+                $$$ThrowOnError(##class(BasketRisk.Briefing.Board).SupplierItems(.pairs))
+            } catch ex {
+                do ..Record(ex.AsStatus())
+                set onTimeState="unavailable",onTimeSource=""
+            }
+        }
+        do ##class(BasketRisk.Briefing.Board).AddLate(baskets,.components,lateSource,lateState)
+        do ##class(BasketRisk.Briefing.Board).AddExpiring(baskets,.components,expiringSource,expiringState)
+        do ##class(BasketRisk.Briefing.Board).AddSuppliers(baskets,.components,.pairs,onTimeSource,.names,onTimeState)
+        $$$ThrowOnError(##class(BasketRisk.Briefing.Board).Views(baskets,boardState,.views,onTimeSource))
     } catch ex {
         do ..Record(ex.AsStatus())
         set baskets=[]
         set views={}
-        for name="default","late","issues" {
+        for name="default","onTime","late","expiring","issues" {
             do views.%Set(name,..Blocked("unavailable","OTHER"))
         }
     }
+}
+
+/// The suppliers of SC_Data.Supplier: names(supplier id) is the name, "" without one. An error for a failed
+/// read; names is then empty.
+ClassMethod SupplierRows(Output names) As %Status
+{
+    kill names
+    set statement=##class(%SQL.Statement).%New()
+    set sc=statement.%Prepare("SELECT uid, name FROM SC_Data.Supplier")
+    if $$$ISERR(sc) quit sc
+    set rs=statement.%Execute()
+    while rs.%Next() {
+        set found(rs.%Get("uid"))=rs.%Get("name")
+    }
+    if rs.%SQLCODE<0 quit $$$ERROR($$$GeneralError,"supplier SQLCODE "_rs.%SQLCODE_" "_rs.%Message)
+    merge names=found
+    quit $$$OK
 }
 
 /// What the on-time card and the supplier table share, read once: {shipments, kpi, kpiFailed}. shipments
@@ -368,8 +401,8 @@ ClassMethod OnTimeCard(facts As %DynamicObject) As %DynamicObject
 /// transit and its on-time cell from the engine, most overdue POs first, then most promised late POs, then
 /// supplier id. A KPI failure leaves the PO columns and makes only the on-time cells unavailable with KPI.
 /// The PO columns need today: a settings failure makes the block unavailable with PRODUCTION. No shipment
-/// at all is noData; no Supplier row is {state ok, rows []}.
-ClassMethod SuppliersBlock(ctx As %DynamicObject, facts As %DynamicObject) As %DynamicObject
+/// at all is noData; no Supplier row is {state ok, rows []}. names and namesStatus are those of SupplierRows.
+ClassMethod SuppliersBlock(ctx As %DynamicObject, facts As %DynamicObject, ByRef names, namesStatus As %Status = 1) As %DynamicObject
 {
     set block=""
     try {
@@ -381,25 +414,23 @@ ClassMethod SuppliersBlock(ctx As %DynamicObject, facts As %DynamicObject) As %D
             set block=..Blocked("noData")
         } else {
             $$$ThrowOnError(##class(BasketRisk.Briefing.Supply).Late(ctx.today,.late))
-            set statement=##class(%SQL.Statement).%New()
-            $$$ThrowOnError(statement.%Prepare("SELECT uid, name FROM SC_Data.Supplier"))
-            set rs=statement.%Execute()
+            $$$ThrowOnError(namesStatus)
             kill sorted
-            while rs.%Next() {
-                set id=rs.%Get("uid")
+            set id=""
+            for {
+                set id=$order(names(id),1,name)
+                if id="" quit
                 set po=late.bySupplier.%Get(id)
                 set overdue=$select($isobject(po):po.overduePos,1:0)
                 set promised=$select($isobject(po):po.promisedLatePos,1:0)
                 set row={}
                 do row.%Set("supplier",id,"string")
-                set name=rs.%Get("name")
                 do row.%Set("name",name,$select(name="":"null",1:"string"))
                 do row.%Set("overduePos",overdue,"number")
                 do row.%Set("promisedLatePos",promised,"number")
                 do row.%Set("onTime",..OnTimeCell(facts,id))
                 set sorted(-overdue,-promised,id)=row
             }
-            if rs.%SQLCODE<0 $$$ThrowStatus($$$ERROR($$$GeneralError,"supplier SQLCODE "_rs.%SQLCODE_" "_rs.%Message))
             set rows=[]
             set a=""
             for {

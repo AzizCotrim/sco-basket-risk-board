@@ -208,7 +208,7 @@ td .under { display: block; margin-top: var(--xs); }
         <article class="card" id="card-ontime" data-area="card-ontime" aria-labelledby="t-ontime">
           <h3 id="t-ontime">Supplier on-time delivery</h3>
           <div class="card-body" id="body-ontime"></div>
-          <button type="button" class="card-button" id="btn-ontime" disabled>Order baskets by supplier</button>
+          <button type="button" class="card-button" id="btn-ontime" aria-pressed="false" disabled>Order baskets by supplier</button>
         </article>
         <article class="card" id="card-late" data-area="card-late" aria-labelledby="t-late">
           <h3 id="t-late">Late supplier POs</h3>
@@ -416,6 +416,22 @@ td .under { display: block; margin-top: var(--xs); }
 
   /* ---------- card: Supplier on-time delivery (D-05, D-06, D-09, D-10) ---------- */
 
+  /* 1 percentage and the worst supplier or suppliers, each with its name and percentage. */
+  function onTimeUsable(block) {
+    var worst = block.worst;
+    var usable = typeof block.onTimePct === "string" && Array.isArray(worst) && worst.length > 0;
+    for (var i = 0; usable && i < worst.length; i += 1) {
+      usable = worst[i] && typeof worst[i].name === "string" && typeof worst[i].onTimePct === "string";
+    }
+    return Boolean(usable);
+  }
+
+  /* The block when the card can show its figures, else null. */
+  function onTimeModel(data) {
+    var block = data && data.cards ? data.cards.onTime : null;
+    return stateNode(block, ["delivered", "onTime"]) === null && onTimeUsable(block) ? { block: block } : null;
+  }
+
   function renderOnTime(block) {
     clear(bodyOnTime);
     var state = stateNode(block, ["delivered", "onTime"]);
@@ -423,15 +439,11 @@ td .under { display: block; margin-top: var(--xs); }
       bodyOnTime.appendChild(state);
       return;
     }
-    var worst = block.worst;
-    var usable = typeof block.onTimePct === "string" && Array.isArray(worst) && worst.length > 0;
-    for (var i = 0; usable && i < worst.length; i += 1) {
-      usable = worst[i] && typeof worst[i].name === "string" && typeof worst[i].onTimePct === "string";
-    }
-    if (!usable) {
+    if (!onTimeUsable(block)) {
       bodyOnTime.appendChild(unavailableNode(NOT_LOADED));
       return;
     }
+    var worst = block.worst;
     bodyOnTime.appendChild(el("span", "value", block.onTimePct + "%"));
     bodyOnTime.appendChild(el("p", null, count(block.onTime) + " of " + count(block.delivered) + " delivered shipments on time"));
     for (var j = 0; j < worst.length; j += 1) {
@@ -821,6 +833,13 @@ td .under { display: block; margin-top: var(--xs); }
   var SHOW_BASKETS = "Show affected baskets";
 
   var VIEWS = {
+    onTime: {
+      card: document.getElementById("card-ontime"),
+      button: document.getElementById("btn-ontime"),
+      label: "Order baskets by supplier",
+      model: onTimeModel,
+      panel: null
+    },
     late: {
       card: document.getElementById("card-late"),
       button: document.getElementById("btn-late"),
@@ -1002,6 +1021,64 @@ td .under { display: block; margin-top: var(--xs); }
     return td;
   }
 
+  /* Expiring units of the components of a basket (D-17). */
+  function expiringCell(block) {
+    if (stateNode(block, ["units"]) !== null) {
+      return blockedCell("", block);
+    }
+    return cell("", block.units === 0 ? "None" : plural(block.units, "unit", "units"));
+  }
+
+  function supplierValid(one) {
+    return Boolean(one) && typeof one.supplier === "string" && (one.name === null || typeof one.name === "string") && (one.onTimePct === null || typeof one.onTimePct === "string");
+  }
+
+  /* One supplier of a basket: name, on-time percentage and status chip. A supplier with no delivered
+     shipment says so, never a percentage. */
+  function supplierNode(one) {
+    var node = el("span", "under");
+    var name = typeof one.name === "string" && one.name !== "" ? one.name : one.supplier;
+    if (one.onTimePct === null && one.latePct === null && one.status === null) {
+      node.appendChild(el("span", null, name + " "));
+      node.appendChild(noDelivered());
+      return node;
+    }
+    if (typeof one.onTimePct !== "string") {
+      node.appendChild(el("span", null, name + " "));
+      node.appendChild(inlineUnavailable());
+      return node;
+    }
+    node.appendChild(el("span", null, name + ", " + one.onTimePct + "% "));
+    node.appendChild(chip(one.status, one.latePct));
+    return node;
+  }
+
+  /* The suppliers of the components, in the server's order, worst first (D-18): the first one, or every one
+     while the on-time card is selected. */
+  function suppliersCell(block, every) {
+    if (!block || block.state !== "ok" || !Array.isArray(block.list)) {
+      return blockedCell("", block);
+    }
+    for (var i = 0; i < block.list.length; i += 1) {
+      if (!supplierValid(block.list[i])) {
+        return blockedCell("", null);
+      }
+    }
+    if (block.list.length === 0) {
+      return cell("", "No supplier shipments");
+    }
+    var td = el("td");
+    var shown = every ? block.list.length : 1;
+    for (var j = 0; j < shown; j += 1) {
+      td.appendChild(supplierNode(block.list[j]));
+    }
+    var more = block.list.length - shown;
+    if (more > 0) {
+      td.appendChild(el("span", "under muted", "+" + count(more) + (more === 1 ? " more supplier" : " more suppliers")));
+    }
+    return td;
+  }
+
   function heldCell(block) {
     if (!block || block.state !== "ok" || !isNumber(block.units) || !isTextList(block.zones)) {
       return blockedCell("", block);
@@ -1025,6 +1102,8 @@ td .under { display: block; margin-top: var(--xs); }
       ["Packable today", "num", incomplete],
       ["Store orders at risk", "num", end === null ? null : "Open, requested before " + end + ", overdue included"],
       ["Late POs", "", null],
+      ["Expiring", "", null],
+      ["Supplier on time", "", null],
       ["Held by humidity", "", incomplete]
     ];
     var head = el("tr");
@@ -1051,6 +1130,8 @@ td .under { display: block; margin-top: var(--xs); }
       tr.appendChild(packableCell(rows[i].packable));
       tr.appendChild(ordersCell(rows[i].orders));
       tr.appendChild(lateCell(rows[i].late));
+      tr.appendChild(expiringCell(rows[i].expiring));
+      tr.appendChild(suppliersCell(rows[i].suppliers, selected === "onTime"));
       tr.appendChild(heldCell(rows[i].held));
       tbody.appendChild(tr);
     }
