@@ -23,7 +23,7 @@ numbers were not visible.
 Fixed in `6c9377d` (`web/index.html`, layout only): inside the card each item has its own full-width row, with its
 units and earliest expiry date under it. Headings, values and the detail panel table are unchanged.
 
-**The author has not yet confirmed the fixed card.**
+The author confirmed the fixed card on the live page on 2026-12-07 ("card ok").
 
 Machine evidence (2026-12-07, not a human check): the Chrome already installed on the Windows host, headless, with
 the page fed from `data/briefing-expected.json` instead of the server.
@@ -37,7 +37,6 @@ the page fed from `data/briefing-expected.json` instead of the server.
 
 ## Still unchecked by a human
 
-- The fixed `Expiring stock` card.
 - The error states of the preview (`scripts/preview_briefing.py`).
 - The reflow in a narrow window.
 - A screen reader.
