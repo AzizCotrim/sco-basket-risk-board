@@ -19,6 +19,10 @@ Parameter LINEISSUES = " with components held by humidity, most units first.";
 
 Parameter LINELATE = " with late supplier POs, largest first.";
 
+Parameter LINEEXPIRING = " with expiring components, most units first.";
+
+Parameter LINEONTIME = "Ordered by: lowest supplier on-time delivery.";
+
 ClassMethod Key() As %DynamicObject
 {
     quit ##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE)
@@ -120,7 +124,9 @@ Method TestViewsNoBaskets()
     set sc=##class(BasketRisk.Briefing.Board).Views([],"ok",.views)
     do $$$AssertStatusOK(sc,"Views")
     return:$$$ISERR(sc)
-    do $$$AssertEquals(views.default.%ToJSON(),{"state":"noData","fix":null}.%ToJSON(),"default is noData")
+    for name="default","onTime","late","expiring","issues" {
+        do $$$AssertEquals(..Json(views,name),{"state":"noData","fix":null}.%ToJSON(),name_" is noData")
+    }
 }
 
 /// The figures of a row come from the packable answer: zones in order of first appearance in heldLots,
@@ -311,8 +317,121 @@ Method TestLateUnavailable()
     }
 }
 
-/// The live board equals the key: id, name, packable, orders, late and held of every basket and the views
-/// default, late and issues.
+/// The expiring units of a basket are those of the items of the card that are its components; a card that
+/// is not ok reaches every basket with its own fix line (D-17, D-29).
+Method TestBasketExpiring()
+{
+    set components("A","P1")="",components("A","P2")="",components("B","P3")=""
+    set rows=[{"basket":"A"},{"basket":"B"}]
+    set card={"state":"ok","fix":null,"items":[{"item":"P1","units":10},{"item":"p2","units":5},{"item":"P9","units":99}]}
+    do ##class(BasketRisk.Briefing.Board).AddExpiring(rows,.components,card,"ok")
+    do $$$AssertEquals(..Json(rows.%Get(0),"expiring"),{"state":"ok","fix":null,"units":15}.%ToJSON(),"two components of A")
+    do $$$AssertEquals(..Json(rows.%Get(1),"expiring"),{"state":"ok","fix":null,"units":0}.%ToJSON(),"nothing expiring in B")
+    for source={"state":"unavailable","fix":"the expiring fix"},{"state":"noData","fix":null} {
+        set rows=[(..Entry("A",0,1))]
+        do ##class(BasketRisk.Briefing.Board).AddExpiring(rows,.components,source,source.state)
+        do $$$AssertEquals(..Json(rows.%Get(0),"expiring"),source.%ToJSON(),"basket A, "_source.state)
+        set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views)
+        do $$$AssertStatusOK(sc,"Views")
+        do $$$AssertEquals(..Json(views,"expiring"),source.%ToJSON(),"views.expiring, "_source.state)
+    }
+}
+
+/// Baskets with expiring components by expiring units, then basket id; 0 is left out (D-17).
+Method TestExpiringOrder()
+{
+    set rows=[]
+    for spec="E|0","C|300","B|900","A|300","D|1000" {
+        set row=..Entry($piece(spec,"|",1),0,1)
+        do row.%Set("expiring",{"state":"ok","fix":null,"units":(+$piece(spec,"|",2))})
+        do rows.%Push(row)
+    }
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Board).ExpiringOrder(rows).%ToJSON(),["D","B","A","C"].%ToJSON(),"1000 before 900 before 300; equal units by basket id")
+    set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views)
+    do $$$AssertStatusOK(sc,"Views")
+    do $$$AssertEquals(..Json(views,"expiring"),{"state":"ok","fix":null,"order":["D","B","A","C"],"line":("Showing 4 of 5 baskets"_..#LINEEXPIRING)}.%ToJSON(),"views.expiring")
+}
+
+/// An on-time result with the counts of some suppliers. S1 and S3 print the same 55.6 but S1 is worse;
+/// S2 and S4 have exactly the same share. A supplier not listed has no delivered shipment.
+ClassMethod OnTime() As %DynamicObject
+{
+    set bySupplier={}
+    for spec="S1|304|135|55.6|44.4","S2|292|127|56.5|43.5","S3|1000|444|55.6|44.4","S4|584|254|56.5|43.5" {
+        do bySupplier.%Set($piece(spec,"|",1),{"delivered":(+$piece(spec,"|",2)),"late":(+$piece(spec,"|",3)),"onTimePct":($piece(spec,"|",4)_""),"latePct":($piece(spec,"|",5)_""),"status":"warning"})
+    }
+    quit {"bySupplier":(bySupplier)}
+}
+
+/// The JSON of one supplier of a basket; pct "" is a supplier with no delivered shipment.
+ClassMethod Supplier(id As %String, name As %String, pct As %String = "", latePct As %String = "") As %DynamicObject
+{
+    set one={"supplier":(id),"name":(name)}
+    for field="onTimePct","latePct","status" {
+        set value=$case(field,"onTimePct":pct,"latePct":latePct,:$select(pct="":"",1:"warning"))
+        do one.%Set(field,value,$select(value="":"null",1:"string"))
+    }
+    quit one
+}
+
+/// The suppliers of a basket are those of its components, worst first by the exact on-time share, then
+/// supplier id; those with no delivered shipment are last with null figures (D-18, D-43).
+Method TestSuppliersList()
+{
+    set components("A","P1")="",components("A","P2")="",components("B","P3")=""
+    for supplier="S9","S4","S3","S2" set pairs("P1",supplier)=""
+    for supplier="S8","S1","S2" set pairs("P2",supplier)=""
+    for supplier="S1","S2","S3","S4","S8","S9" set names(supplier)="Name "_supplier
+    set rows=[{"basket":"A"},{"basket":"B"}]
+    do ##class(BasketRisk.Briefing.Board).AddSuppliers(rows,.components,.pairs,..OnTime(),.names,"ok")
+    set expected=[(..Supplier("S1","Name S1","55.6","44.4")),(..Supplier("S3","Name S3","55.6","44.4")),(..Supplier("S2","Name S2","56.5","43.5")),(..Supplier("S4","Name S4","56.5","43.5")),(..Supplier("S8","Name S8")),(..Supplier("S9","Name S9"))]
+    do $$$AssertEquals(..Json(rows.%Get(0),"suppliers"),{"state":"ok","fix":null,"list":(expected)}.%ToJSON(),"worst first, each supplier once")
+    do $$$AssertEquals(..Json(rows.%Get(1),"suppliers"),{"state":"ok","fix":null,"list":[]}.%ToJSON(),"no supplier shipment carries a component of B")
+}
+
+/// The on-time view orders the baskets by the exact share of their worst supplier, then basket id; baskets
+/// with no supplier percentage are last (D-18, D-43).
+Method TestOnTimeOrder()
+{
+    set rows=[]
+    for spec="F|","E|S9","D|S2","C|S4","B|S1","A|S3" {
+        set basket=$piece(spec,"|",1),supplier=$piece(spec,"|",2)
+        set components(basket,"P"_basket)=""
+        if supplier'="" set pairs("P"_basket,supplier)=""
+        do rows.%Push(..Entry(basket,0,1))
+    }
+    do ##class(BasketRisk.Briefing.Board).AddSuppliers(rows,.components,.pairs,..OnTime(),.names,"ok")
+    set order=["B","A","C","D","E","F"]
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Board).OnTimeOrder(rows,..OnTime().bySupplier).%ToJSON(),order.%ToJSON(),"135 of 304 before 444 of 1000, both printed 55.6; equal shares by basket id")
+    set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views,..OnTime())
+    do $$$AssertStatusOK(sc,"Views")
+    do $$$AssertEquals(..Json(views,"onTime"),{"state":"ok","fix":null,"order":(order),"line":(..#LINEONTIME)}.%ToJSON(),"views.onTime")
+    set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views)
+    do $$$AssertEquals(..Json(views,"onTime"),..Unavailable("OTHER"),"without the counts there is no order")
+}
+
+/// A failed KPI makes every suppliers block and the on-time view unavailable with the KPI line, never 0%,
+/// while the late and expiring columns stay (D-09, D-29, D-50).
+Method TestSuppliersKpiFails()
+{
+    set components("A","P1")="",components("B","P1")="",pairs("P1","S1")=""
+    set kpi=##class(BasketRisk.Briefing.Data).Blocked("unavailable","KPI")
+    set rows=[(..Entry("A",0,1)),(..Entry("B",0,1))]
+    do ##class(BasketRisk.Briefing.Board).AddLate(rows,.components,{"lines":[(..Line("PO1","P1",10,1,0))]},"ok")
+    do ##class(BasketRisk.Briefing.Board).AddExpiring(rows,.components,{"state":"ok","items":[{"item":"P1","units":10}]},"ok")
+    do ##class(BasketRisk.Briefing.Board).AddSuppliers(rows,.components,.pairs,kpi,.names,"unavailable")
+    set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views,kpi)
+    do $$$AssertStatusOK(sc,"Views")
+    do $$$AssertEquals(..Json(rows.%Get(0),"suppliers"),..Unavailable("KPI"),"basket A suppliers")
+    do $$$AssertEquals(..Json(rows.%Get(1),"suppliers"),..Unavailable("KPI"),"basket B suppliers")
+    do $$$AssertEquals(..Json(views,"onTime"),..Unavailable("KPI"),"views.onTime")
+    do $$$AssertEquals(..Json(rows.%Get(0),"late"),..Late(1,10,1,0,0),"late stays")
+    do $$$AssertEquals(..Json(rows.%Get(0),"expiring"),{"state":"ok","fix":null,"units":10}.%ToJSON(),"expiring stays")
+    do $$$AssertEquals(views.late.state_" "_..Json(views,"expiring"),"ok "_{"state":"ok","fix":null,"order":["A","B"],"line":("Showing 2 of 2 baskets"_..#LINEEXPIRING)}.%ToJSON(),"the other views stay")
+}
+
+/// The live board equals the key: id, name, packable, orders, late, expiring, suppliers and held of every
+/// basket and the views default, onTime, late, expiring and issues.
 Method TestKeyBoard()
 {
     set key=..Key().data
@@ -329,11 +448,13 @@ Method TestKeyBoard()
         for field="basket","name" {
             do $$$AssertEquals(row.%Get(field),expected.%Get(field),expected.basket_" "_field)
         }
-        for field="packable","orders","late","held" {
+        for field="packable","orders","late","expiring","suppliers","held" {
             do $$$AssertEquals(..Json(row,field),expected.%Get(field).%ToJSON(),expected.basket_" "_field)
         }
     }
-    do $$$AssertEquals(..Json(body.views,"late"),key.views.late.%ToJSON(),"views.late equals the key")
+    for name="onTime","late","expiring" {
+        do $$$AssertEquals(..Json(body.views,name),key.views.%Get(name).%ToJSON(),"views."_name_" equals the key")
+    }
     do $$$AssertEquals(body.views.default.%ToJSON(),key.views.default.%ToJSON(),"views.default equals the key")
     do $$$AssertTrue(body.views.%IsDefined("issues"),"the body has views.issues")
     return:'body.views.%IsDefined("issues")
