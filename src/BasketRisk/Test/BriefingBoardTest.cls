@@ -1,0 +1,208 @@
+/// The Basket Risk Board of the Monday briefing (D-16, D-20, D-21, D-22, D-40, D-46 (b)): the rows, the
+/// order of the views and their fallbacks, and the store order rule shared with the humidity issue, against
+/// the answer key data/briefing-expected.json (D-35). The orders of the views are tested with plain rows;
+/// the others read the live tables and the running production, so run scripts/setup_zones.sh and the
+/// humidity state A (scripts/check_lots.sh) first. Nothing is written. run_tests.sh copies data/ into the
+/// container.
+Class BasketRisk.Test.BriefingBoardTest Extends %UnitTest.TestCase
+{
+
+Parameter KEYFILE = "/tmp/basketrisk-data/briefing-expected.json";
+
+Parameter TODAY = "2026-12-11";
+
+Parameter LINEDEFAULT = "Ordered by: fewest packable today, then most store orders at risk.";
+
+Parameter LINEFALLBACK = "Default order unavailable: sorted by basket code.";
+
+ClassMethod Key() As %DynamicObject
+{
+    quit ##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE)
+}
+
+/// One board row with the figures the views read. packable "" is an unavailable packable block.
+ClassMethod Entry(basket As %String, packable As %String, orders As %Integer, held As %Integer = 0) As %DynamicObject
+{
+    set row={"basket":(basket)}
+    if packable="" {
+        do row.%Set("packable",{"state":"unavailable","fix":"a fix"})
+    } else {
+        do row.%Set("packable",{"state":"ok","fix":null,"packable":(+packable)})
+    }
+    do row.%Set("orders",{"state":"ok","fix":null,"count":(+orders)})
+    do row.%Set("held",{"state":"ok","fix":null,"units":(+held)})
+    quit row
+}
+
+/// A context with readable settings, as Data.LiveContext gives it.
+ClassMethod Context() As %DynamicObject
+{
+    quit {"today":(..#TODAY),"expiryWindowDays":21,"orderWindowDays":7,"settingsError":"","boardError":""}
+}
+
+/// The JSON of one unavailable block with the fix line of a failure kind.
+ClassMethod Unavailable(kind As %String) As %String
+{
+    quit ##class(BasketRisk.Briefing.Data).Blocked("unavailable",kind).%ToJSON()
+}
+
+/// The window ends at 00:00 of today plus the window days, over a year end too (D-21).
+Method TestWindowEnd()
+{
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Impact).WindowEnd("2026-12-11",7),"2026-12-18 00:00:00","7 days after 2026-12-11")
+    do $$$AssertEquals(##class(BasketRisk.Humidity.Impact).WindowEnd("2026-12-31",1),"2027-01-01 00:00:00","over the year end")
+}
+
+/// The store orders of the board are the ones of the humidity issue: for every basket of the DOCK chain,
+/// Impact.Orders over all baskets counts the same orders (D-21).
+Method TestOrdersEqualChain()
+{
+    set sc=##class(BasketRisk.Humidity.Impact).Chain("DOCK",..#TODAY,7,.chain)
+    do $$$AssertStatusOK(sc,"Chain DOCK")
+    return:$$$ISERR(sc)
+    set sc=##class(BasketRisk.Briefing.Board).Baskets(.list)
+    do $$$AssertStatusOK(sc,"all baskets")
+    return:$$$ISERR(sc)
+    set it=list.%GetIterator()
+    while it.%GetNext(.i,.id) {
+        set wanted(id)=""
+    }
+    set sc=##class(BasketRisk.Humidity.Impact).Orders(##class(BasketRisk.Humidity.Impact).WindowEnd(..#TODAY,7),.wanted,.perBasket,.orders)
+    do $$$AssertStatusOK(sc,"Orders over all baskets")
+    return:$$$ISERR(sc)
+    do $$$AssertTrue(chain.baskets.%Size()>0,"the DOCK chain has baskets")
+    set it=chain.baskets.%GetIterator()
+    while it.%GetNext(.i,.basket) {
+        set count=0,uid=""
+        for {
+            set uid=$order(perBasket(basket.id,uid))
+            quit:uid=""
+            set count=count+1
+        }
+        do $$$AssertEquals(count,basket.orders,basket.id_" has the orders of the chain")
+    }
+}
+
+/// Fewest packable today, then most store orders at risk, then basket id (D-22).
+Method TestDefaultOrder()
+{
+    set rows=[(..Entry("A",5,9)),(..Entry("B",0,1)),(..Entry("C",0,3))]
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Board).DefaultOrder(rows).%ToJSON(),["C","B","A"].%ToJSON(),"packable first, then orders")
+    set rows=[(..Entry("E",2,4)),(..Entry("D",2,4)),(..Entry("F",10,4)),(..Entry("G",9,4))]
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Board).DefaultOrder(rows).%ToJSON(),["D","E","G","F"].%ToJSON(),"a tie sorts by basket id and 9 is before 10")
+    set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views)
+    do $$$AssertStatusOK(sc,"Views")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(views.default.%ToJSON(),{"state":"ok","fix":null,"order":["D","E","G","F"],"line":(..#LINEDEFAULT)}.%ToJSON(),"views.default")
+}
+
+/// Without a readable packable or order count the default board is by basket id and says so (D-46 (b)).
+Method TestDefaultFallback()
+{
+    set rows=[(..Entry("C",0,3)),(..Entry("A","",9)),(..Entry("B",0,1))]
+    set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views)
+    do $$$AssertStatusOK(sc,"Views")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(views.default.%ToJSON(),{"state":"ok","fix":null,"order":["A","B","C"],"line":(..#LINEFALLBACK)}.%ToJSON(),"packable unavailable")
+    set rows=[(..Entry("B",0,1)),(..Entry("A",5,9))]
+    do rows.%Get(1).%Set("orders",{"state":"unavailable","fix":"a fix"})
+    set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views)
+    do $$$AssertEquals(views.default.%ToJSON(),{"state":"ok","fix":null,"order":["A","B"],"line":(..#LINEFALLBACK)}.%ToJSON(),"store orders unavailable")
+}
+
+/// Without a basket (no bill of materials row) the view is noData, never an empty ordered list.
+Method TestViewsNoBaskets()
+{
+    set sc=##class(BasketRisk.Briefing.Board).Views([],"ok",.views)
+    do $$$AssertStatusOK(sc,"Views")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(views.default.%ToJSON(),{"state":"noData","fix":null}.%ToJSON(),"default is noData")
+}
+
+/// The figures of a row come from the packable answer: zones in order of first appearance in heldLots,
+/// held units their sum (D-20, D-40).
+Method TestRowsFromAnswers()
+{
+    set answers={"PROD002":{"basket":"PROD002","name":null,"packable":0,"packableIncludingHeld":35,"limitingComponents":["PART001"],"summary":"the sentence","heldLots":[{"zone":"STORAGE","quantity":30},{"zone":"DOCK","quantity":25},{"zone":"STORAGE","quantity":15}]}}
+    set sc=##class(BasketRisk.Briefing.Board).Rows(..Context(),answers,"ok","",.baskets,.perBasket,.orders)
+    do $$$AssertStatusOK(sc,"Rows")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(baskets.%Size(),1,"one row per answer")
+    set row=baskets.%Get(0)
+    do $$$AssertEquals(row.%GetTypeOf("name"),"null","no Product name is null")
+    do $$$AssertEquals(row.packable.%ToJSON(),{"state":"ok","fix":null,"packable":0,"packableIncludingHeld":35,"zones":["STORAGE","DOCK"],"limiting":["PART001"],"summary":"the sentence"}.%ToJSON(),"packable")
+    do $$$AssertEquals(row.held.%ToJSON(),{"state":"ok","fix":null,"units":70,"zones":["STORAGE","DOCK"]}.%ToJSON(),"held")
+    set count=0,uid=""
+    for {
+        set uid=$order(perBasket("PROD002",uid))
+        quit:uid=""
+        set count=count+1
+    }
+    do $$$AssertTrue(count>0,"perBasket is kept for the row detail")
+    do $$$AssertEquals(row.orders.%ToJSON(),{"state":"ok","fix":null,"count":(count)}.%ToJSON(),"orders count the orders of the basket")
+}
+
+/// An unreadable board makes packable and held unavailable with the PRODUCTION line; the store orders do
+/// not depend on it (D-39). Every basket stays on the board.
+Method TestRowsUnreadableBoard()
+{
+    set sc=##class(BasketRisk.Briefing.Board).Rows(..Context(),"","unavailable","",.baskets,.perBasket,.orders)
+    do $$$AssertStatusOK(sc,"Rows")
+    return:$$$ISERR(sc)
+    set key=..Key().data.baskets
+    do $$$AssertEquals(baskets.%Size(),key.%Size(),"every basket of the key")
+    set it=baskets.%GetIterator()
+    while it.%GetNext(.i,.row) {
+        set expected=key.%Get(i)
+        do $$$AssertEquals(row.basket_"|"_row.name,expected.basket_"|"_expected.name,"id and name")
+        do $$$AssertEquals(row.packable.%ToJSON(),..Unavailable("PRODUCTION"),row.basket_" packable")
+        do $$$AssertEquals(row.held.%ToJSON(),..Unavailable("PRODUCTION"),row.basket_" held")
+        do $$$AssertEquals(row.orders.%ToJSON(),expected.orders.%ToJSON(),row.basket_" orders stay")
+    }
+}
+
+/// Without answers each column says why: a missing zone link is LINK, a failed last board read PRODUCTION,
+/// anything else OTHER. A settings failure also takes the store orders, which need today.
+Method TestRowsFailureKinds()
+{
+    for kind="linkIncomplete","board","" {
+        set sc=##class(BasketRisk.Briefing.Board).Rows(..Context(),"","ok",kind,.baskets,.perBasket,.orders)
+        do $$$AssertStatusOK(sc,"Rows "_kind)
+        continue:$$$ISERR(sc)
+        set fix=$case(kind,"linkIncomplete":"LINK","board":"PRODUCTION",:"OTHER")
+        do $$$AssertEquals(baskets.%Get(0).packable.%ToJSON(),..Unavailable(fix),"packable of kind "_kind)
+        do $$$AssertEquals(baskets.%Get(0).held.%ToJSON(),..Unavailable(fix),"held of kind "_kind)
+        do $$$AssertEquals(baskets.%Get(0).orders.state,"ok","orders of kind "_kind)
+    }
+    set ctx={"today":"","settingsError":"the Today setting is not a real date","boardError":""}
+    set sc=##class(BasketRisk.Briefing.Board).Rows(ctx,"","unavailable","",.baskets,.perBasket,.orders)
+    do $$$AssertStatusOK(sc,"Rows without settings")
+    return:$$$ISERR(sc)
+    do $$$AssertEquals(baskets.%Get(0).orders.%ToJSON(),..Unavailable("PRODUCTION"),"orders need today")
+}
+
+/// The live board equals the key: id, name, packable, orders and held of every basket, and views.default.
+Method TestKeyBoard()
+{
+    set key=..Key().data
+    do ##class(BasketRisk.Briefing.Data).LiveContext(.ctx)
+    set sc=##class(BasketRisk.Briefing.Data).Build(ctx,.body)
+    do $$$AssertStatusOK(sc,"Build answers")
+    return:$$$ISERR(sc)
+    do $$$AssertTrue(body.%IsDefined("baskets"),"the body has baskets")
+    return:'body.%IsDefined("baskets")
+    do $$$AssertEquals(body.baskets.%Size(),key.baskets.%Size(),"one row per basket")
+    set it=key.baskets.%GetIterator()
+    while it.%GetNext(.i,.expected) {
+        set row=body.baskets.%Get(i)
+        for field="basket","name" {
+            do $$$AssertEquals(row.%Get(field),expected.%Get(field),expected.basket_" "_field)
+        }
+        for field="packable","orders","held" {
+            do $$$AssertEquals(row.%Get(field).%ToJSON(),expected.%Get(field).%ToJSON(),expected.basket_" "_field)
+        }
+    }
+    do $$$AssertEquals(body.views.default.%ToJSON(),key.views.default.%ToJSON(),"views.default equals the key")
+}
+
+}
