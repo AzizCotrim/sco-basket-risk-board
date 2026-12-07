@@ -58,6 +58,16 @@ articles (bonus tasks outside the phases).
 - **D-20:** The two undecided limits (BI views accept untrusted supply rows; "Who to chase" omits a shipment whose supplier has no row) are documented as known limitations, no code change.
 - **D-21:** Carried forward (2026-12-05 criterion): only a code error that can show a lot as good is fixed; README wording items (including 03 WR-06, 04 IN-22 and IN-23) are handled in the README rewrite; other open review findings stay as recorded.
 
+### Added during planning (2026-12-07, after research)
+- **D-22:** "At most 3 commands" means: `git clone`, `docker compose up -d --wait`, `bash scripts/bootstrap.sh`.
+- **D-23:** The replay stays at 2 s per simulated hour after install and on the demo; `CallInterval` is not restored.
+- **D-24:** Humidity scenarios run with temporary production items on the local production (real classes, own issue prefix), cleaned up afterwards and checked that the board is unchanged; never on the public demo. The exact input values of D-13 are approved by the author in the committed answer key.
+- **D-25:** A second disposable SCO instance on other ports may run next to the current one for development. D-05 still governs the official clean-clone run.
+- **D-26:** Public demo login: the reverse proxy checks the published demo password, so wrong passwords never reach IRIS, and forwards requests with an internal strong password generated on the server (never in git) for the read-only account. IRIS `InvalidLoginLimit` is not changed. Not tested yet: verify locally before the first deploy.
+- **D-27:** IPM: publish to the community registry through Open Exchange (the author ticks the box; the repo must be public well before 12-18). An IPM install leaves the production hosts disabled, with a documented step to enable them; the bootstrap enables them after the data load.
+- **D-28:** Git history is not rewritten (`.planning/` and past CSVs become public). Scan for secrets and personal data before publishing.
+- **D-29:** The template `setup.sh` stays unedited; the README points judges to `bootstrap.sh` and mentions `setup.sh` only for the optional Workbench.
+
 ### Claude's Discretion
 - How the dataset is loaded by script, the replay pace used during setup (and restoring settings), password and user creation, reverse proxy choice, pinned dataset commit, file layout under `docs/`.
 
