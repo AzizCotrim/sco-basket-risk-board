@@ -7,6 +7,42 @@ Class BasketRisk.Test.BriefingWeekTest Extends %UnitTest.TestCase
 
 Parameter NOTE = " (humidity board incomplete: check again before shipping)";
 
+Parameter KEYFILE = "/tmp/basketrisk-data/briefing-expected.json";
+
+/// The data section of the answer key, a fresh copy on every call.
+ClassMethod KeyData() As %DynamicObject
+{
+    quit ##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE).data
+}
+
+/// One row of the supplier table as the sentence reads it.
+ClassMethod Supplier(id As %String, name As %String, overdue As %Integer) As %DynamicObject
+{
+    set row={"supplier":(id),"overduePos":(+overdue)}
+    do row.%Set("name",name,$select(name="":"null",1:"string"))
+    quit row
+}
+
+/// A body whose supplier table has these rows and whose late card counts this many overdue POs.
+ClassMethod SupplierBody(rows As %DynamicArray, cardOverdue As %Integer) As %DynamicObject
+{
+    quit {"suppliers":{"state":"ok","fix":null,"rows":(rows)},"cards":{"late":{"state":"ok","fix":null,"overduePos":(+cardOverdue)}}}
+}
+
+/// One item of the expiring card.
+ClassMethod Item(item As %String, name As %String, units As %Integer, earliest As %String) As %DynamicObject
+{
+    set one={"item":(item),"units":(+units),"earliest":(earliest)}
+    do one.%Set("name",name,$select(name="":"null",1:"string"))
+    quit one
+}
+
+/// A body whose expiring card has these items, with the window of meta.
+ClassMethod ExpiringBody(items As %DynamicArray, window As %Integer = 21) As %DynamicObject
+{
+    quit {"meta":{"state":"ok","fix":null,"expiryWindowDays":(+window)},"cards":{"expiring":{"state":"ok","fix":null,"items":(items)}}}
+}
+
 /// One board row with the packable figures the sentence reads. zones is a comma list, "" for none.
 ClassMethod Basket(basket As %String, name As %String, packable As %Integer, held As %Integer = 0, zones As %String = "") As %DynamicObject
 {
@@ -147,6 +183,114 @@ Method TestUnreadableBoard()
     do body.%Set("board",##class(BasketRisk.Briefing.Data).Blocked("unavailable","PRODUCTION"))
     do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Packable(body).%ToJSON(),..Failed("packable","PRODUCTION"),"packable")
     do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Issues(body).%ToJSON(),..Failed("issues","PRODUCTION"),"issues")
+}
+
+/// The supplier or suppliers with the most overdue POs, every tied one in supplier id order (D-43); none
+/// overdue has its own sentence.
+Method TestSupplierSentence()
+{
+    set body=..SupplierBody([(..Supplier("S3","Cocoa Ridge Chocolatiers",8)),(..Supplier("S4","Harvest",4))],12)
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Supplier(body).%ToJSON(),..Said("supplier","Most overdue POs: Cocoa Ridge Chocolatiers, 8 overdue."),"one")
+
+    // the table orders ties by promised late first, the sentence by supplier id
+    set body=..SupplierBody([(..Supplier("S5","Prairie",3)),(..Supplier("S2","",3)),(..Supplier("S1","North",1))],7)
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Supplier(body).%ToJSON(),..Said("supplier","Most overdue POs: S2, Prairie, 3 overdue."),"tied, no name is the code")
+
+    set body=..SupplierBody([(..Supplier("S1","North",0)),(..Supplier("S2","Golden",0))],0)
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Supplier(body).%ToJSON(),..Said("supplier","No supplier PO is overdue today."),"none")
+
+    set body=..SupplierBody([],0)
+    do body.%Set("suppliers",##class(BasketRisk.Briefing.Data).Blocked("noData"))
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Supplier(body).%ToJSON(),{"theme":"supplier","state":"noData","fix":null}.%ToJSON(),"no shipment loaded")
+}
+
+/// Zero is never said when the figure is missing or when the late card of the same answer counts overdue
+/// POs that no supplier row shows.
+Method TestSupplierNeverGuesses()
+{
+    set body=..SupplierBody([(..Supplier("S1","North",0))],2)
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Supplier(body).%ToJSON(),..Failed("supplier","OTHER"),"the card counts overdue POs")
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Supplier(..SupplierBody([],2)).%ToJSON(),..Failed("supplier","OTHER"),"no supplier row")
+
+    set body=..SupplierBody([(..Supplier("S1","North",1))],1)
+    do body.suppliers.rows.%Get(0).%Remove("overduePos")
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Supplier(body).%ToJSON(),..Failed("supplier","OTHER"),"missing count")
+
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Supplier({}).%ToJSON(),..Failed("supplier","OTHER"),"empty body")
+}
+
+/// The item or items with the most expiring units and the earliest day among them (D-43); no expiring unit
+/// has its own sentence with the window.
+Method TestExpiringSentence()
+{
+    set body=..ExpiringBody([(..Item("P3","Butter Sugar Cookies (12 ct)",18894,"2026-12-14")),(..Item("P14","Bars",10742,"2026-12-12"))])
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Expiring(body).%ToJSON(),..Said("expiring","Most expiring stock: Butter Sugar Cookies (12 ct), 18,894 units within 21 days, earliest Dec 14, 2026."),"top item")
+
+    set body=..ExpiringBody([(..Item("P2","",1500,"2027-01-01")),(..Item("P1","Tin",1500,"2027-01-03")),(..Item("P9","Nuts",3,"2026-12-11"))])
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Expiring(body).%ToJSON(),..Said("expiring","Most expiring stock: Tin, P2, 1,500 units within 21 days, earliest Jan 1, 2027."),"tied: item id order, earliest of them")
+
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Expiring(..ExpiringBody([(..Item("P1","Tin",1,"2026-12-11"))],1)).%ToJSON(),..Said("expiring","Most expiring stock: Tin, 1 unit within 1 day, earliest Dec 11, 2026."),"singular")
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Expiring(..ExpiringBody([])).%ToJSON(),..Said("expiring","No units in stock expire within 21 days."),"none")
+
+    set body=..ExpiringBody([])
+    do body.cards.expiring.%Remove("items")
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Expiring(body).%ToJSON(),..Failed("expiring","OTHER"),"missing list is not none")
+
+    set body=..ExpiringBody([])
+    do body.%Set("meta",##class(BasketRisk.Briefing.Data).Blocked("unavailable","PRODUCTION"))
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Week).Expiring(body).%ToJSON(),..Failed("expiring","PRODUCTION"),"no window")
+}
+
+/// A failed source makes only its theme unavailable, with the fix line of that source (D-29).
+Method TestThemeFails()
+{
+    set data=..KeyData()
+    do data.%Set("suppliers",##class(BasketRisk.Briefing.Data).Blocked("unavailable","PRODUCTION"))
+    $$$ThrowOnError(##class(BasketRisk.Briefing.Week).Build(data,.week))
+    do $$$AssertEquals(week.%Size(),4,"four entries")
+    do $$$AssertEquals(week.%Get(1).%ToJSON(),..Failed("supplier","PRODUCTION"),"supplier unavailable")
+    for i=0,2,3 {
+        do $$$AssertEquals(week.%Get(i).%ToJSON(),..KeyData().thisWeek.%Get(i).%ToJSON(),"theme "_i_" stays")
+    }
+
+    set data=..KeyData()
+    do data.cards.%Set("expiring",##class(BasketRisk.Briefing.Data).Blocked("unavailable","OTHER"))
+    $$$ThrowOnError(##class(BasketRisk.Briefing.Week).Build(data,.week))
+    do $$$AssertEquals(week.%Get(2).%ToJSON(),..Failed("expiring","OTHER"),"expiring unavailable")
+    for i=0,1,3 {
+        do $$$AssertEquals(week.%Get(i).%ToJSON(),..KeyData().thisWeek.%Get(i).%ToJSON(),"theme "_i_" stays")
+    }
+}
+
+/// Over the blocks of the answer key the four entries are those of the key (D-35).
+Method TestAnswerKey()
+{
+    $$$ThrowOnError(##class(BasketRisk.Briefing.Week).Build(..KeyData(),.week))
+    do $$$AssertEquals(week.%ToJSON(),..KeyData().thisWeek.%ToJSON(),"thisWeek of the key")
+}
+
+/// No sentence of any form proposes an action (D-24).
+Method TestNoAdvice()
+{
+    set said=[]
+    for body=..KeyData(),..Body([(..Basket("P1","A",0,5,"DOCK"))],0),..Body([(..Basket("P1","A",2))]) {
+        do said.%Push(##class(BasketRisk.Briefing.Week).Packable(body))
+    }
+    for body=..KeyData(),..SupplierBody([(..Supplier("S1","North",0))],0) {
+        do said.%Push(##class(BasketRisk.Briefing.Week).Supplier(body))
+    }
+    for body=..KeyData(),..ExpiringBody([]) {
+        do said.%Push(##class(BasketRisk.Briefing.Week).Expiring(body))
+    }
+    for body=..KeyData(),..IssuesBody([],0),..IssuesBody([],0,0),..IssuesBody([(..Humidity("DOCK",""))],1,0) {
+        do said.%Push(##class(BasketRisk.Briefing.Week).Issues(body))
+    }
+    set it=said.%GetIterator()
+    while it.%GetNext(.i,.entry) {
+        do $$$AssertEquals(entry.state,"ok","sentence "_i_" is written")
+        set text=$zconvert(entry.%Get("text"),"L")
+        do $$$AssertNotTrue((text["should")||(text["recommend")||(text["consider"),"no advice: "_text)
+    }
 }
 
 }
