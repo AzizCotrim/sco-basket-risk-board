@@ -17,6 +17,8 @@ Parameter LINEFALLBACK = "Default order unavailable: sorted by basket code.";
 
 Parameter LINEISSUES = " with components held by humidity, most units first.";
 
+Parameter LINELATE = " with late supplier POs, largest first.";
+
 ClassMethod Key() As %DynamicObject
 {
     quit ##class(%DynamicAbstractObject).%FromJSONFile(..#KEYFILE)
@@ -239,8 +241,78 @@ Method TestIssuesViewEmpty()
     do $$$AssertEquals(views.issues.%ToJSON(),{"state":"noData","fix":null}.%ToJSON(),"no basket at all")
 }
 
-/// The live board equals the key: id, name, packable, orders and held of every basket, views.default and
-/// views.issues.
+/// One late supply line, the shape of the lines of Supply.Classify.
+ClassMethod Line(po As %String, item As %String, units As %Integer, overdue As %Boolean, promisedLate As %Boolean) As %DynamicObject
+{
+    set line={"po":(po),"item":(item),"units":(units)}
+    do line.%Set("overdue",overdue,"boolean")
+    do line.%Set("promisedLate",promisedLate,"boolean")
+    quit line
+}
+
+/// The JSON of an ok late block.
+ClassMethod Late(pos As %Integer, units As %Integer, overdue As %Integer, promised As %Integer, both As %Integer) As %String
+{
+    quit {"state":"ok","fix":null,"pos":(pos),"units":(units),"overduePos":(overdue),"promisedLatePos":(promised),"bothPos":(both)}.%ToJSON()
+}
+
+/// The JSON of the property of an object, or "absent", so a missing block fails an assertion.
+ClassMethod Json(object As %DynamicObject, name As %String) As %String
+{
+    quit:'object.%IsDefined(name) "absent"
+    quit object.%Get(name).%ToJSON()
+}
+
+/// Two components on one PO are 1 PO with the units of both lines. A line overdue and promised late counts
+/// its units once and its PO in overduePos, promisedLatePos and bothPos (D-17, D-41).
+Method TestBasketLate()
+{
+    set components("A","P1")="",components("A","P2")="",components("B","P3")=""
+    set rows=[{"basket":"A"},{"basket":"B"}]
+    set late={"lines":[(..Line("PO1","P1",10,1,0)),(..Line("PO1","p2 ",20,1,0)),(..Line("PO9","P9",500,1,1))]}
+    do ##class(BasketRisk.Briefing.Board).AddLate(rows,.components,late,"ok")
+    do $$$AssertEquals(..Json(rows.%Get(0),"late"),..Late(1,30,1,0,0),"two components on one PO; the case of an id does not hide a line")
+    do $$$AssertEquals(..Json(rows.%Get(1),"late"),..Late(0,0,0,0,0),"a basket with no late line")
+    set rows=[{"basket":"A"}]
+    set late={"lines":[(..Line("PO1","P1",10,1,0)),(..Line("PO2","P2",5,1,1)),(..Line("PO3","P2",7,0,1))]}
+    do ##class(BasketRisk.Briefing.Board).AddLate(rows,.components,late,"ok")
+    do $$$AssertEquals(..Json(rows.%Get(0),"late"),..Late(3,22,2,2,1),"a line both overdue and promised late counts its units once")
+}
+
+/// Baskets with late POs by late units, then more late POs, then basket id; baskets with none are left out
+/// (D-17, D-41).
+Method TestLateOrder()
+{
+    set rows=[]
+    for spec="F|0|0","C|300|2","B|400|1","E|300|3","D|300|3","A|500|1" {
+        set row=..Entry($piece(spec,"|",1),0,1)
+        do row.%Set("late",{"state":"ok","fix":null,"units":(+$piece(spec,"|",2)),"pos":(+$piece(spec,"|",3))})
+        do rows.%Push(row)
+    }
+    do $$$AssertEquals(##class(BasketRisk.Briefing.Board).LateOrder(rows).%ToJSON(),["A","B","D","E","C"].%ToJSON(),"500 before 400; equal units with 3 POs before 2; then basket id")
+    set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views)
+    do $$$AssertStatusOK(sc,"Views")
+    do $$$AssertEquals(..Json(views,"late"),{"state":"ok","fix":null,"order":["A","B","D","E","C"],"line":("Showing 5 of 6 baskets"_..#LINELATE)}.%ToJSON(),"views.late")
+}
+
+/// A failed late source reaches every basket and the view with its own fix line, never as 0 or as an empty
+/// list; without any shipment both are noData (D-29).
+Method TestLateUnavailable()
+{
+    set components("A","P1")="",components("B","P1")=""
+    for source={"state":"unavailable","fix":"the late fix"},{"state":"noData","fix":null} {
+        set rows=[(..Entry("A",0,1)),(..Entry("B",0,1))]
+        do ##class(BasketRisk.Briefing.Board).AddLate(rows,.components,source,source.state)
+        do $$$AssertEquals(..Json(rows.%Get(0),"late"),source.%ToJSON(),"basket A, "_source.state)
+        do $$$AssertEquals(..Json(rows.%Get(1),"late"),source.%ToJSON(),"basket B, "_source.state)
+        set sc=##class(BasketRisk.Briefing.Board).Views(rows,"ok",.views)
+        do $$$AssertStatusOK(sc,"Views")
+        do $$$AssertEquals(..Json(views,"late"),source.%ToJSON(),"views.late, "_source.state)
+    }
+}
+
+/// The live board equals the key: id, name, packable, orders, late and held of every basket and the views
+/// default, late and issues.
 Method TestKeyBoard()
 {
     set key=..Key().data
@@ -257,10 +329,11 @@ Method TestKeyBoard()
         for field="basket","name" {
             do $$$AssertEquals(row.%Get(field),expected.%Get(field),expected.basket_" "_field)
         }
-        for field="packable","orders","held" {
-            do $$$AssertEquals(row.%Get(field).%ToJSON(),expected.%Get(field).%ToJSON(),expected.basket_" "_field)
+        for field="packable","orders","late","held" {
+            do $$$AssertEquals(..Json(row,field),expected.%Get(field).%ToJSON(),expected.basket_" "_field)
         }
     }
+    do $$$AssertEquals(..Json(body.views,"late"),key.views.late.%ToJSON(),"views.late equals the key")
     do $$$AssertEquals(body.views.default.%ToJSON(),key.views.default.%ToJSON(),"views.default equals the key")
     do $$$AssertTrue(body.views.%IsDefined("issues"),"the body has views.issues")
     return:'body.views.%IsDefined("issues")
