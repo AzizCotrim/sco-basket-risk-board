@@ -43,3 +43,10 @@ the page fed from `data/briefing-expected.json` instead of the server.
 - Open the committed `powerbi/basket-risk-board.pbit` (commit `da26595`) once in Power BI Desktop. The cached
   visual queries and `SecurityBindings` were removed from the author's export after the author last opened a
   template, so this exact file has not been opened (05-13-SUMMARY.md).
+
+## Reported by the author on 2026-12-07, after verification
+
+- The committed `powerbi/basket-risk-board.pbit` opens in Power BI Desktop; clicking a supplier filters and clicking again clears.
+- Two basket rows, including `Peppermint Lovers Basket`, with `Refresh briefing`: works.
+- Keyboard use: works. A screen reader was not tested.
+- Narrow window: screenshots sent; cards reflow to 2 columns and to 1; below 640px the board is cramped and the detail summary sentence is cut off. No decision yet on whether to accept this.

@@ -8,17 +8,18 @@ updated: 2026-12-07T19:10:00Z
 
 ## Current Test
 
-number: 1
-name: Open the committed powerbi/basket-risk-board.pbit in Power BI Desktop, sign in, import, then click Cocoa Ridge Chocolatiers twice
+number: 2
+name: Preview error states
 expected: |
-  Four views import; one page titled Which supplier to chase with Business today Dec 11, 2026; the first click filters Late POs and Affected baskets, the second clears; status colours with no green
+  Screenshots taken on 2026-12-07; waiting for the author to look at them.
 awaiting: user response
 
 ## Tests
 
 ### 1. Open the committed powerbi/basket-risk-board.pbit in Power BI Desktop, sign in, import, then click Cocoa Ridge Chocolatiers twice
 expected: Four views import; one page titled Which supplier to chase with Business today Dec 11, 2026; the first click filters Late POs and Affected baskets, the second clears; status colours with no green
-result: [pending]
+result: pass
+note: Reported by the author on 2026-12-07 (opens, filters and clears).
 
 ### 2. Run python3 -I scripts/preview_briefing.py --state STATE and open http://127.0.0.1:8765/index.html for unavailable, incomplete, unreadable, notoday, empty, nodata, http401 and fail (plans 05-07, 05-08, 05-09, 05-11)
 expected: A failed block reads Unavailable with its fix line and no number; the supplier column is never 0 percent; notoday keeps card 1; empty shows No baskets affected under card 4; incomplete shows the banner
@@ -30,11 +31,13 @@ result: [pending]
 
 ### 4. Open Peppermint Lovers Basket and a second basket, then press Refresh briefing (plan 05-10)
 expected: 0 today with No lot to use, held lots in STORAGE and DOCK, late POs with tags, suppliers and stores; both rows stay open after Refresh
-result: [pending]
+result: pass
+note: Reported by the author on 2026-12-07.
 
 ### 5. Use the page with the keyboard only and with a screen reader
 expected: Tab order follows reading order, focus ring visible, the live region announces the view line and unavailable blocks
-result: [pending]
+result: skipped
+reason: Author reported keyboard use works ("funciona muito bem", 2026-12-07); screen reader not tested.
 
 ### 6. Judgment prohibition 05-01: the answer key was never edited or regenerated to match IRIS output
 expected: Author confirms. Non-authoritative verdict: held (two key commits only, each before the code it covers; part 1 sections equal to commit 7ee79f2)
@@ -67,10 +70,10 @@ result: [pending]
 ## Summary
 
 total: 12
-passed: 0
+passed: 2
 issues: 0
-pending: 12
-skipped: 0
+pending: 9
+skipped: 1
 blocked: 0
 
 ## Gaps
