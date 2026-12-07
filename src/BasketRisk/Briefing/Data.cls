@@ -81,16 +81,19 @@ ClassMethod Build(ctx As %DynamicObject, Output body As %DynamicObject) As %Stat
         do body.%Set("meta",..MetaBlock(ctx))
         set facts=..OnTimeFacts(ctx)
         set packed=..PackableFacts(ctx,.holds)
-        set boardBlock=..BoardBlock(ctx,packed)
-        do body.%Set("board",boardBlock)
-        // thisWeek keeps its place in the contract and is written last, from the blocks below
+        // board and thisWeek keep their place in the contract and are written later: board once the open
+        // issues are read, thisWeek last, from the blocks below
+        do body.%Set("board","","null")
         do body.%Set("thisWeek","","null")
         set cards={}
         do cards.%Set("onTime",..OnTimeCard(facts))
         do cards.%Set("late",..LateCard(ctx,.late))
         do cards.%Set("expiring",..ExpiringCard(ctx))
-        do cards.%Set("issues",..IssuesCard(ctx,packed,.holds))
+        set issues=..IssuesCard(ctx,packed,.holds)
+        do cards.%Set("issues",..BoardAfterIssues(ctx,packed,issues))
         do body.%Set("cards",cards)
+        set boardBlock=..BoardBlock(ctx,packed)
+        do body.%Set("board",boardBlock)
         // the supplier names are read once, for the supplier table and for the board
         set namesStatus=..SupplierRows(.names)
         do ..BasketBlocks(ctx,packed,boardBlock.state,cards,facts,late,.names,namesStatus,.views,.baskets)
@@ -233,6 +236,32 @@ ClassMethod PackableFacts(ctx As %DynamicObject, Output holds) As %DynamicObject
         set facts.board=##class(BasketRisk.Lot.Stock).BoardObject(ctx.boardComplete,ctx.boardHour)
     }
     quit facts
+}
+
+/// Reads the humidity board once more, after the open issues, and returns the issues card to show (review
+/// WR-01 of phase 5). The Service saves the board incomplete before it sends the sample that deletes
+/// issues (Phase 4 D-41 (4)), so a delete that the issue read saw is followed by a board that is not the
+/// earlier one: packed.board is combined with this read and card is returned as it is. A read that fails
+/// or a board Stock.ValidBoard refuses leaves packed as after a failed last read (kind "board", no
+/// answers), so that the board, the packable and held columns and the issues view are unavailable (D-39),
+/// and the card is unavailable with PRODUCTION. Without packable answers the issues were not read and
+/// nothing changes.
+ClassMethod BoardAfterIssues(ctx As %DynamicObject, packed As %DynamicObject, card As %DynamicObject) As %DynamicObject
+{
+    if '$isobject(packed.answers) quit card
+    set shown=card
+    try {
+        $$$ThrowOnError(##class(BasketRisk.Humidity.BoardState).Read(ctx.boardSource,.complete,.hour))
+        if '##class(BasketRisk.Lot.Stock).ValidBoard(complete,hour) {
+            $$$ThrowStatus($$$ERROR($$$GeneralError,"the humidity board read after the issues is not valid: complete="_complete_" lastHour="_hour))
+        }
+        set packed.board=##class(BasketRisk.Briefing.Board).Combine(packed.board,[],##class(BasketRisk.Lot.Stock).BoardObject(complete,hour))
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        set packed.failed=1,packed.kind="board",packed.answers="",packed.board=""
+        set shown=..Blocked("unavailable","PRODUCTION")
+    }
+    quit shown
 }
 
 /// The humidity board state (D-14, D-39): {state, fix, complete, lastHour}. Unavailable with PRODUCTION

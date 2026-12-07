@@ -2,14 +2,24 @@
 /// and the humidity board kept consistent across the packable answers, against the answer key
 /// data/briefing-expected.json (D-35). The rules are tested with plain rows and arrays; the key tests read
 /// the live tables and the running production, so run scripts/setup_zones.sh and the humidity state A
-/// (scripts/check_lots.sh) first. No row of SC_Data, no board state and no KPI is written. run_tests.sh
-/// copies data/ into the container.
+/// (scripts/check_lots.sh) first. No row of SC_Data and no KPI is written. The only board row written is
+/// the one of BOARDHOST, inside a transaction that is rolled back. run_tests.sh copies data/ into the
+/// container.
 Class BasketRisk.Test.BriefingStockIssueTest Extends %UnitTest.TestCase
 {
 
 Parameter KEYFILE = "/tmp/basketrisk-data/briefing-expected.json";
 
 Parameter TODAY = "2026-12-11";
+
+/// Config name of the board row of the tests that change the board in the middle of a request. No
+/// production item has it.
+Parameter BOARDHOST = "BasketRisk.TestSupport.BriefingBoard";
+
+/// The hour of that board before the request, and a later one.
+Parameter BOARDHOUR = "2026-11-26T17:00";
+
+Parameter NEWERHOUR = "2026-11-26T18:00";
 
 ClassMethod Key() As %DynamicObject
 {
@@ -279,6 +289,95 @@ Method TestKeyBoardAndIssues()
     do $$$AssertEquals(body.board.%ToJSON(),key.board.%ToJSON(),"board equals the key")
     do $$$AssertEquals(body.cards.issues.%ToJSON(),key.cards.issues.%ToJSON(),"cards.issues equals the key")
     do $$$AssertEquals(body.cards.expiring.%ToJSON(),key.cards.expiring.%ToJSON(),"cards.expiring equals the key")
+}
+
+/// The body of the live context on the board of BOARDHOST, complete at BOARDHOUR when the request
+/// starts, changed as probe says just before the open issues are read (BriefingDataProbe). The board row
+/// is written inside a transaction that is rolled back. "" when no body was built.
+Method BodyWithBoardChange(probe As %String) As %DynamicObject
+{
+    set level=$tlevel,failure="",body="",sc="not built"
+    try {
+        tstart
+        $$$ThrowOnError(##class(BasketRisk.Humidity.BoardState).MarkEvaluated(..#BOARDHOST,..#BOARDHOUR,1))
+        do ##class(BasketRisk.Briefing.Data).LiveContext(.ctx)
+        do ctx.%Set("boardSource",..#BOARDHOST,"string")
+        do ctx.%Set("boardComplete",1,"boolean")
+        do ctx.%Set("boardHour",..#BOARDHOUR,"string")
+        do ctx.%Set("boardError","","string")
+        do ctx.%Set("probe",probe,"string")
+        do ctx.%Set("probeHour",..#NEWERHOUR,"string")
+        set sc=##class(BasketRisk.TestSupport.BriefingDataProbe).Build(ctx,.body)
+    } catch ex {
+        set failure=ex.DisplayString()
+    }
+    while $tlevel>level {
+        trollback 1
+    }
+    do $$$AssertEquals(failure,"","no exception ("_probe_")")
+    do $$$AssertEquals($tlevel,level,"the transaction is rolled back ("_probe_")")
+    do $$$AssertStatusOK(sc,"Build answers ("_probe_")")
+    quit body
+}
+
+/// A sample that arrives between the last packable read and the read of the open issues makes the board
+/// of the answer incomplete, so a deleted issue is never shown under a complete board (review WR-01,
+/// Phase 4 D-41 (4), D-43 (7)). The counts stay (D-14) and This week warns.
+Method TestBoardReadAfterIssues()
+{
+    set control=..BodyWithBoardChange("")
+    return:'$isobject(control)
+    do $$$AssertEquals(control.board.complete,1,"without a change the board is complete")
+    do $$$AssertEquals(control.board.lastHour,..#BOARDHOUR,"at the hour of the first read")
+    do $$$AssertEquals(control.cards.issues.state,"ok","the issues card is ok")
+    do $$$AssertTrue(..IssuesSentence(control)'="","This week has an issues sentence")
+    do $$$AssertTrue('(..IssuesSentence(control)["humidity board incomplete"),"no warning without a change")
+
+    for probe="restart","newer" {
+        set body=..BodyWithBoardChange(probe)
+        continue:'$isobject(body)
+        set hour=$select(probe="newer":..#NEWERHOUR,1:..#BOARDHOUR)
+        do $$$AssertEquals(body.board.state,"ok","an incomplete board is state ok ("_probe_")")
+        do $$$AssertEquals(body.board.complete,0,"the board is incomplete ("_probe_")")
+        do $$$AssertEquals(body.board.lastHour,hour,"lastHour of the read after the issues ("_probe_")")
+        do $$$AssertEquals(body.cards.issues.%ToJSON(),control.cards.issues.%ToJSON(),"the issues card is kept ("_probe_")")
+        do $$$AssertEquals(body.baskets.%ToJSON(),control.baskets.%ToJSON(),"the basket rows are kept ("_probe_")")
+        do $$$AssertTrue(..IssuesSentence(body)["humidity board incomplete","This week warns ("_probe_")")
+    }
+}
+
+/// The text of the issues sentence of This week, "" without one.
+ClassMethod IssuesSentence(body As %DynamicObject) As %String
+{
+    set it=body.thisWeek.%GetIterator()
+    while it.%GetNext(.i,.entry) {
+        if entry.theme="issues" return entry.%Get("text")
+    }
+    quit ""
+}
+
+/// A board that cannot be read after the open issues were read makes the board, the issues card, the
+/// packable and held columns and the issues view unavailable (D-39); the other cards stay.
+Method TestBoardUnreadableAfterIssues()
+{
+    set body=..BodyWithBoardChange("invalid")
+    return:'$isobject(body)
+    set unavailable={"state":"unavailable","fix":(##class(BasketRisk.Briefing.Data).#FIXPRODUCTION)}.%ToJSON()
+    do $$$AssertEquals(body.board.%ToJSON(),unavailable,"board is unavailable with PRODUCTION")
+    do $$$AssertEquals(body.cards.issues.%ToJSON(),unavailable,"card 4 is unavailable with PRODUCTION")
+    do $$$AssertTrue(body.baskets.%Size()>0,"the baskets stay")
+    set it=body.baskets.%GetIterator()
+    while it.%GetNext(.i,.row) {
+        do $$$AssertEquals(row.packable.%ToJSON(),unavailable,"packable of "_row.basket_" is unavailable")
+        do $$$AssertEquals(row.held.%ToJSON(),unavailable,"held of "_row.basket_" is unavailable")
+    }
+    do $$$AssertEquals(body.views.issues.%ToJSON(),unavailable,"the issues view is unavailable")
+    do $$$AssertEquals(body.cards.expiring.state,"ok","the expiring card stays")
+    do $$$AssertEquals(body.cards.late.state,"ok","the late card stays")
+    set it=body.thisWeek.%GetIterator()
+    while it.%GetNext(.i,.entry) {
+        if (entry.theme="packable")||(entry.theme="issues") do $$$AssertEquals(entry.state,"unavailable","the "_entry.theme_" sentence is unavailable")
+    }
 }
 
 /// The briefing calls the Phase 4 rules and holds no copy of them: the source of the methods names them.
