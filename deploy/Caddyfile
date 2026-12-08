@@ -1,0 +1,36 @@
+# Proxy of demo mode (D-08, D-26). Every value in {$...} comes from the env file scripts/demo_up.sh renders.
+#
+# Only GET and HEAD of the briefing and the Lot API are forwarded, everything else is 404. The published
+# password is checked here, so a wrong one never reaches IRIS; the request is forwarded with the login of
+# the read-only IRIS account instead of the visitor's.
+{
+	admin off
+	# no default: an empty value is a parse error, so Caddy never picks a certificate authority by itself
+	acme_ca {$DEMO_ACME_CA}
+}
+
+# "http://:80" on this machine, the domain on the server (HTTPS, with port 80 redirected and used for ACME)
+{$DEMO_ADDRESS} {
+	redir / /basketrisk/index.html
+
+	# IRIS also takes a login from the query string or a form body, ahead of the Authorization header. A
+	# parameter named like one (IRIS..., Cache..., CSP...), or with an encoded name, is not forwarded.
+	@app {
+		method GET HEAD
+		path /basketrisk/* /api/SC/basketrisk/v1/*
+		not expression `{query}.matches("(?i)(^|&|;)(iris|cache|csp|[^=&;]*%)")`
+	}
+	handle @app {
+		basic_auth {
+			{$DEMO_USER} {$DEMO_HASH}
+		}
+		reverse_proxy webgateway:80 {
+			header_up Authorization "{$DEMO_UPSTREAM_AUTH}"
+			# an opaque type, so a request body is never read as a form (without any type it still is)
+			header_up Content-Type application/octet-stream
+		}
+	}
+	handle {
+		respond 404
+	}
+}

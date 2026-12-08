@@ -1,0 +1,6 @@
+# Server only, added by scripts/demo_up.sh --server on top of compose.yaml and compose.demo.yaml: HTTPS.
+# Local demo mode never loads this file, so it publishes no port 443.
+services:
+  caddy:
+    ports:
+      - "${DEMO_HTTPS_PORT:-443}:443"

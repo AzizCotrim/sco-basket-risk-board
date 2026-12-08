@@ -1,0 +1,56 @@
+# Demo mode, on top of compose.yaml (D-08, D-10, D-26). Use it through scripts/demo_up.sh, which sets the
+# project (basket-risk-demo), the compose files, the port, the directory of the rendered files and the
+# directory of the generated passwords, and renders what is mounted below.
+#
+# Only Caddy publishes a port. SCO and the web gateway are reachable inside the compose network only.
+services:
+  # Also stages the generated admin password for the first start. iris-main applies a writable password
+  # file once: it deletes it and leaves <file>.done, which lives in the data volume next to the instance it
+  # changed. The file is not staged again while that sentinel exists.
+  durable-init:
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        chown 51773:51773 /durable
+        mkdir -p /durable/first-start
+        [ -e /durable/first-start/admin-password.done ] ||
+          install -m 600 /secret/admin-password /durable/first-start/admin-password
+        chown -R 51773:51773 /durable/first-start
+    volumes:
+      - ${BASKETRISK_DEMO_SECRETS:-./build/demo/secrets}/admin-password:/secret/admin-password:ro
+
+  sco:
+    command: ["--password-file", "/durable/first-start/admin-password"]
+    ports: !reset []
+    restart: unless-stopped
+
+  # The rendered CSP.ini holds the generated password of CSPSystem and closes the management pages.
+  webgateway:
+    ports: !reset []
+    volumes:
+      - ${DEMO_RENDER_DIR:-./build/demo}/webgateway:/webgateway-config:ro
+    restart: unless-stopped
+
+  weather-mock:
+    restart: unless-stopped
+
+  # The one published port. 443 is added only by compose.demo-server.yaml.
+  caddy:
+    image: caddy:2.11@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    ports:
+      - "${DEMO_HTTP_PORT:-8080}:80"
+    env_file:
+      - ${DEMO_RENDER_DIR:-./build/demo}/caddy.env
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - webgateway
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
