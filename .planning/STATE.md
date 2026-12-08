@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Completed 06-02-PLAN.md
-last_updated: "2026-12-08T11:56:19.305Z"
+stopped_at: Completed 06-03-PLAN.md
+last_updated: "2026-12-08T12:10:51.353Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: b5fed6389c4f00f421d658b788871c42c7b3e88c
+state_head: 1b68174d8ede1bc81536f9c9e94531917ed82811
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 86
-  completed_plans: 72
+  completed_plans: 73
   percent: 83
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 3 of 16
+Plan: 4 of 16
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 06 execution started
 
@@ -132,6 +132,7 @@ Progress: [████████░░] 83%
 | Phase 05 P13 | 5min | 3 tasks | 8 files |
 | Phase 06 P01 | 33min | 3 tasks | 10 files |
 | Phase 06 P02 | 9min | 3 tasks | 4 files |
+| Phase 06 P03 | 14min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -259,6 +260,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-02: R2 and R3 were built in Task 1 because AC-1 cannot pass with R1 alone
 - [Phase 06]: 06-02 executor choice, not an author rule: AC-20 compares visible words per text node and innerText without white space, also with each card selected and every row open
 - [Phase 06]: 06-02: test_briefing_polish pins the page script and markup to ee47da6; AC-22 (author's look) is pending and the live half of AC-21 runs in 06-06
+- [Phase 06]: 06-03: the author replied 'vou seguir a sua recomendacao' on 2026-12-08: the proposed scenario inputs and hour lists S01 to S10 are approved unchanged (D-24); data/humidity-scenarios.json committed alone in 41cc2f7
+- [Phase 06]: 06-03 executor choice, not an author rule: the key holds the issue status and count of every hour (a reopen is open after close) and --iris-check also requires the same side of 50 and 60
 
 ### Pending Todos
 
@@ -287,6 +290,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T11:56:18.691Z
-Stopped at: Completed 06-02-PLAN.md
+Last session: 2026-12-08T12:10:50.502Z
+Stopped at: Completed 06-03-PLAN.md
 Resume file: None
