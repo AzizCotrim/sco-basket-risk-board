@@ -116,3 +116,15 @@ after its own install. `basket-risk-spike` and the old `basket-risk-dev` were re
 `scripts/fetch_dataset.sh` writes the 17 remapped CSVs directly into `build/sco-data/`, as 06-01 asks.
 The Phase 1 Workbench load path used a subfolder (`build/sco-data/basketrisk/`), which is left as it was.
 The plan that adds the optional Workbench step should check which layout the Workbench lists.
+
+**Looked at in 06-05 (2026-12-08):** `scripts/workbench_up.sh` mounts no sample data folder, and the data is
+loaded by `bootstrap.sh`, so the optional step needs neither layout. Which layout the Workbench lists was not
+checked.
+
+## From 06-05: optional Workbench step, not checked
+
+- The default mode of `scripts/workbench_up.sh` (build and start) was not run on a real Docker: port 3000 is
+  held by the author's Workbench. It was run with a stub that only records the `docker` calls. `--check` was
+  run on the author's clone.
+- On the author's machine the default mode would recreate the running Workbench without
+  `build/workbench.override.yml` (the Phase 1 sample data mount).
