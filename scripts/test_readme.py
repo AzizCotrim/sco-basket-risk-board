@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks of the judge-facing README: section order, install commands, IPM path, links, data names.
+"""Checks of the judge-facing README: section order, install commands, IPM path, links, data names and
+their nature, the TL;DR shared with Open Exchange, the Bonus Table and the local demo command.
 
 Each check is a function over text, so it is also run on deliberately broken in-memory copies, where it
 must fail. Stdlib only; the list of data files comes from git.
@@ -13,6 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
+OPEN_EXCHANGE = ROOT / "docs" / "openexchange.md"
+RECORDED = "weather-replay.json"
+DEMO_COMMAND = "bash scripts/demo_up.sh --local"
+# an environment assignment in front of the demo script, with or without "bash"
+PREFIXED_DEMO = re.compile(r"\b[A-Za-z_]\w*=\S*\s+(?:(?:bash|sh|env)\s+)*(?:\./)?scripts/demo_up\.sh")
 
 TITLE = "# Basket Risk Board"
 SECTIONS = [
@@ -126,6 +132,66 @@ def check_ipm(text):
         assert (ROOT / script).is_file(), "no such script: %s" % script
 
 
+def check_tldr(readme, open_exchange):
+    mine = section(readme, "## TL;DR").strip()
+    theirs = section(open_exchange, "## TL;DR").strip()
+    assert mine, "the TL;DR is empty"
+    assert mine == theirs, "the TL;DR differs between the README and docs/openexchange.md"
+
+
+def check_data_nature(text, names):
+    """weather-replay.json is the one recorded file; every other one is synthetic or derived."""
+    assert RECORDED in names, "git does not list %s" % RECORDED
+    body = section(text, "## Data")
+    assert "non-commercial" in body, "the Open-Meteo terms are not cited"
+    for name in names:
+        named = re.compile(r"(?<![\w.-])%s(?![\w-])" % re.escape(name))
+        lines = [line for line in body.split("\n") if named.search(line)]
+        assert lines, "not named under Data: %s" % name
+        said = " ".join(lines).lower()
+        if name == RECORDED:
+            for word in ("recorded", "open-meteo", "shifted", "2025", "2026"):
+                assert word in said, "%s is not described with %r" % (name, word)
+        else:
+            assert re.search(r"synthetic|derived", said), "%s is not called synthetic or derived" % name
+            assert not re.search(r"\b(recorded|measured|observed)\b", said), "%s is presented as measured" % name
+
+
+def bonus_rows(text):
+    """The rows of the Bonus Table as lists of cells, without the header and its rule."""
+    rows = [line for line in section(text, "## Bonus Table").split("\n") if line.startswith("|")]
+    return [[cell.strip() for cell in line.strip("|").split("|")] for line in rows[2:]]
+
+
+def check_bonus(text, base):
+    rows = bonus_rows(text)
+    assert rows, "the Bonus Table has no row"
+    claimed = 0
+    for cells in rows:
+        name, status, evidence = cells[0], cells[2], cells[3]
+        if status.startswith("Not claimed"):
+            continue
+        assert status.startswith("Claimed"), "%s has no readable status: %r" % (name, status)
+        claimed += 1
+        targets = LINK.findall(evidence)
+        assert targets, "%s is claimed without a link" % name
+        for target in targets:
+            path = target.split("#", 1)[0]
+            assert target.startswith(("https://", "#")) or (base / path).exists(), \
+                "%s links to %r, which does not resolve" % (name, target)
+    assert claimed, "no bonus is claimed"
+
+
+def check_local_demo(text):
+    body = section(section(text, "## Install"), "### Local demo mode")
+    lines = [line for block in FENCE.findall(body) for line in block.split("\n")]
+    assert lines.count(DEMO_COMMAND) == 1, "the code line %r is not there exactly once" % DEMO_COMMAND
+    for line in text.split("\n"):
+        assert not PREFIXED_DEMO.search(line), "an environment prefix before the demo script: %r" % line
+    for word in ("separate demo instance", "basket-risk-demo", "basket-risk-board"):
+        assert word in body, "the local demo mode does not announce %r" % word
+
+
 class TestReadme(unittest.TestCase):
     def setUp(self):
         self.text = read(README)
@@ -147,6 +213,18 @@ class TestReadme(unittest.TestCase):
 
     def test_ipm_path(self):
         check_ipm(self.text)
+
+    def test_tldr_is_the_open_exchange_one(self):
+        check_tldr(self.text, read(OPEN_EXCHANGE))
+
+    def test_data_nature(self):
+        check_data_nature(self.text, tracked_data_files())
+
+    def test_claimed_bonuses_have_evidence(self):
+        check_bonus(self.text, ROOT)
+
+    def test_local_demo_mode(self):
+        check_local_demo(self.text)
 
 
 class TestCheckersDiscriminate(unittest.TestCase):
@@ -197,6 +275,47 @@ class TestCheckersDiscriminate(unittest.TestCase):
         copy = self.broken(sentence, sentence.replace("compose.yaml", "setup"))
         with self.assertRaises(AssertionError):
             check_ipm(copy)
+
+
+    def test_tldr_fails_on_a_different_copy(self):
+        other = read(OPEN_EXCHANGE)
+        self.assertIn("four KPIs", other)
+        with self.assertRaises(AssertionError):
+            check_tldr(self.text, other.replace("four KPIs", "five KPIs"))
+
+    def test_data_nature_fails_when_a_synthetic_file_reads_as_measured(self):
+        copy = self.broken("| `zones.csv` | Synthetic |", "| `zones.csv` | Synthetic, measured |")
+        with self.assertRaises(AssertionError):
+            check_data_nature(copy, tracked_data_files())
+
+    def test_data_nature_fails_when_the_replay_is_not_called_recorded(self):
+        copy = self.broken("| `weather-replay.json` | Recorded |", "| `weather-replay.json` | Synthetic |")
+        with self.assertRaises(AssertionError):
+            check_data_nature(copy, tracked_data_files())
+
+    def test_bonus_fails_without_a_link(self):
+        copy = self.broken("[`BasketRisk.Humidity.Risk`](src/BasketRisk/Humidity/Risk.cls)",
+                           "`BasketRisk.Humidity.Risk`")
+        with self.assertRaises(AssertionError):
+            check_bonus(copy, ROOT)
+
+    def test_bonus_fails_on_a_claim_with_a_dead_link(self):
+        copy = self.broken("| Online Demo | 2 | Not claimed | Not deployed |",
+                           "| Online Demo | 2 | Claimed | [demo](docs/no-such-page.md) |")
+        with self.assertRaises(AssertionError):
+            check_bonus(copy, ROOT)
+
+    def test_demo_fails_on_a_prefixed_command(self):
+        copy = self.broken("\n%s\n" % DEMO_COMMAND, "\nSCO_CONTAINER=other-sco-1 %s\n" % DEMO_COMMAND)
+        with self.assertRaises(AssertionError):
+            check_local_demo(copy)
+
+    def test_demo_fails_without_the_announcement(self):
+        body = section(self.text, "### Local demo mode")
+        announcement = next(p for p in body.split("\n\n") if "separate demo instance" in p)
+        copy = self.broken(announcement, "")
+        with self.assertRaises(AssertionError):
+            check_local_demo(copy)
 
 
 if __name__ == "__main__":
