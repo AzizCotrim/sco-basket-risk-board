@@ -155,3 +155,62 @@ supplier KPI. A normal install has no such mapping.
   an existing demo instance); several visitors at once.
 - Accounts of earlier demo logins stay in the instance (the demo volume holds one `tracer...` account of the
   test runs besides `sam`): same two read roles, not reachable through the proxy.
+
+## Local demo checks (06-08)
+
+Instance `basket-risk-demo` on the author's machine (6 CPUs, 9.7 GiB), next to the author's own stack, board
+frozen at 2026-11-26T17:00. `bash scripts/check_demo.sh --base http://localhost:8080`:
+`CHECK-DEMO-OK base=http://localhost:8080 checks=42 ca=none`.
+
+### Sizing: local demo load
+
+2026-12-08T19:32Z, 50 GET requests, 10 in parallel, one published login, half briefing data and half
+`lots/next` (the size is a test choice, not a product limit):
+`SCO_CONTAINER=basket-risk-demo-sco-1 bash scripts/check_demo.sh --base http://localhost:8080 --load 50 10`
+
+```text
+CHECK-DEMO-LICENSE max_units=1 of=8
+CHECK-DEMO-LOAD-OK requests=50 errors=0
+```
+
+`docker stats --no-stream` (memory, CPU):
+
+| Container | Before | During (19:32:18) | During (19:32:20) | After |
+|-----------|--------|-------------------|-------------------|-------|
+| `basket-risk-demo-sco-1` | 675.2 MiB, 1.69% | 759.1 MiB, 136.68% | 758.8 MiB, 2.41% | 759.1 MiB, 4.63% |
+| `basket-risk-demo-webgateway-1` | 33.71 MiB, 0.10% | 39.18 MiB, 2.43% | 39.11 MiB, 0.09% | 38.97 MiB, 0.07% |
+| `basket-risk-demo-caddy-1` | 11.68 MiB, 0.00% | 14.46 MiB, 1.65% | 14.11 MiB, 0.00% | 14.11 MiB, 0.00% |
+| `basket-risk-demo-weather-mock-1` | 9.73 MiB, 0.03% | 9.73 MiB, 0.02% | 9.73 MiB, 0.02% | 9.73 MiB, 0.02% |
+
+**How to read the license figure.** The one unit includes the session that reads it. Right after requests the
+license manager listed that terminal session only (`CSPUsers()` 0, `MaxCSPUsers()` 0), and
+`LUMaxConsumed()`, the high-water mark since the instance started, was 1. So no unit was seen taken for the
+visitors' web requests. Why is not known; the research expected REST requests to be counted. This is what
+this instance reported, not a guarantee for the server.
+
+A second, separate run fetched the briefing data 50 times, 10 in parallel: 50 bodies, all sections equal to
+`data/briefing-expected.json` (no answer degraded under parallel requests).
+
+### Restart of the SCO container
+
+`docker compose -p basket-risk-demo restart sco`, without rerunning `demo_up.sh`.
+
+| Event (UTC, 2026-12-08) | Time |
+|-------------------------|------|
+| Restart command | 19:33:23 |
+| Container started again | 19:33:30 |
+| Briefing data answers again, board not complete, at 2026-11-20T00:00 | 19:33:33 |
+| Board complete at 2026-11-26T17:00 | 19:39:01 |
+| `CHECK-HUMIDITY-OK`, then `CHECK-DEMO-OK` with the same published login | 19:39:08, 19:39:10 |
+
+- Rebuild time: 338 s from the restart command to the complete board. During it the page is served with a
+  board that is not complete; the data request answered 500 for a few seconds at the start.
+- The first-start password file was not reapplied (log: `Sentinel file
+  /durable/first-start/admin-password.done found; skipping`). `DemoUser.Verify` and `CheckDefaults` still pass.
+
+### Not covered here
+
+- Visitors from several machines, a longer or larger load, load during the rebuild, a 2 vCPU server.
+- A first install on an empty demo volume with the final scripts.
+- `--external` and `--ca-file` against a real server: they were exercised against a local stand-in in an
+  isolated network namespace.

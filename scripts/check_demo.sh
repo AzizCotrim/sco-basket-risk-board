@@ -3,6 +3,7 @@
 # and what is closed. It only sends requests to the given origin and changes nothing.
 #
 #   bash scripts/check_demo.sh --base URL [--external] [--ca-file FILE] [--wait S]
+#   bash scripts/check_demo.sh --base URL --load N P [--ca-file FILE] [--wait S]
 #
 #   --base URL      the origin of the demo, scheme://host[:port]
 #   --external      also check, for a server (https only): TCP 1972 and 52773 of the host do not accept a
@@ -12,6 +13,13 @@
 #   --wait S        before any check, retry every 10 s for up to S seconds until the briefing page answers 200
 #                   and the briefing data shows the rebuilt board (complete, with the lastHour of
 #                   data/briefing-expected.json), so that no figure is judged on a half-built board
+#   --load N P      instead of the checks, send N GET requests, P at a time and all with the published login,
+#                   alternately for the briefing data and for the Lot API, and count the ones that did not
+#                   end with a 2xx answer within 20 s (a measurement for the server size, DEMO-02)
+#
+#   SCO_CONTAINER   --load only, local runs: the SCO container of the instance that is being loaded. Its
+#                   license units in use are read once a second during the load. The reading is itself one
+#                   IRIS session, so it is counted in the number. Unset: the units are not read.
 #
 #   BASKETRISK_DEMO_USER, BASKETRISK_DEMO_PASSWORD   the published login; else read from deploy/demo.env.
 #                   The password is never printed and is in no process list.
@@ -42,6 +50,11 @@
 # (exit 0) or "CHECK-DEMO-FAIL <first failed check>" (exit 1). A wait that times out prints
 # "CHECK-DEMO-FAIL wait board=<complete|not|unreadable> lastHour=<value>" (exit 1). A usage or settings
 # error exits 2 before any request.
+#
+# Output of --load: "CHECK-DEMO-LICENSE max_units=<n> of=<units of the license key>" or
+# "CHECK-DEMO-LICENSE unreadable <reason>", which changes neither the result nor the exit status, then
+# "CHECK-DEMO-LOAD-OK requests=<N> errors=0" (exit 0) or "CHECK-DEMO-LOAD-FAIL requests=<N> errors=<n>"
+# (exit 1).
 set -uo pipefail
 CALLER_DIR=$PWD
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
@@ -52,7 +65,7 @@ NOBODY=basketrisk-no-such-user
 
 usage() {
   [ "$#" -eq 0 ] || echo "check_demo: $*" >&2
-  echo "usage: $0 --base URL [--external] [--ca-file FILE] [--wait S]" >&2
+  echo "usage: $0 --base URL ([--external] | --load N P) [--ca-file FILE] [--wait S]" >&2
   exit 2
 }
 
@@ -60,11 +73,16 @@ BASE=""
 WAIT=""
 EXTERNAL=""
 CA_FILE=""
+LOAD_N=""
+LOAD_P=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --base) [ "$#" -ge 2 ] || usage; BASE=${2%/}; shift 2 ;;
     --external) EXTERNAL=1; shift ;;
     --ca-file) [ "$#" -ge 2 ] && [ -n "$2" ] || usage "--ca-file needs a file"; CA_FILE=$2; shift 2 ;;
+    --load) [ "$#" -ge 3 ] && [[ "$2" =~ ^[1-9][0-9]{0,4}$ ]] && [[ "$3" =~ ^[1-9][0-9]{0,2}$ ]] \
+              || usage "--load needs the number of requests and how many at a time"
+            LOAD_N=$2; LOAD_P=$3; shift 3 ;;
     --wait) [ "$#" -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]{0,4}$ ]] || usage "--wait needs a number of seconds"
             WAIT=$2; shift 2 ;;
     *) usage ;;
@@ -74,6 +92,7 @@ done
 SCHEME=${BASH_REMATCH[1]}
 HOST=${BASH_REMATCH[2]}
 [ -z "$EXTERNAL" ] || [ "$SCHEME" = https ] || usage "--external needs an https --base"
+[ -z "$EXTERNAL" ] || [ -z "$LOAD_N" ] || usage "--external and --load cannot be combined"
 CA=none
 [ "$SCHEME" = http ] || CA=system
 if [ -n "$CA_FILE" ]; then
@@ -330,7 +349,68 @@ check_external() {
   verdict external-certificate $? "$CODE"
 }
 
+# One reading of the license units of the instance in $SCO_CONTAINER, appended to $TMP/license as
+# "<in use> <licensed>"; when it fails, the reason is left in $TMP/license-reason.
+read_license() {
+  local out found
+  if ! out=$(bash scripts/iris.sh \
+    'write !,"@@LICENSE ",$system.License.LUConsumed()," ",$system.License.KeyLicenseUnits(),!' 2>&1); then
+    echo "IRIS could not be asked in $SCO_CONTAINER" >"$TMP/license-reason"
+    return
+  fi
+  found=$(tr -d '\r' <<<"$out" | sed -nE 's/^([A-Za-z0-9%]*>)*@@LICENSE ([0-9]+) ([0-9]+)$/\2 \3/p')
+  if [ -n "$found" ]; then
+    echo "$found" >>"$TMP/license"
+  else
+    echo "IRIS reported no numeric value" >"$TMP/license-reason"
+  fi
+}
+
+run_load() {
+  local i pid good errors
+  for ((i = 1; i <= LOAD_N; i++)); do
+    if ((i % 2)); then
+      echo "$BASE/basketrisk/data"
+    else
+      echo "$BASE/api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM"
+    fi
+  done >"$TMP/urls"
+  : >"$TMP/license"
+  xargs -n 1 -P "$LOAD_P" "${CURL[@]}" "${LOGIN[@]}" -o /dev/null -w '%{http_code} %{exitcode}\n' \
+    <"$TMP/urls" >"$TMP/answers" 2>"$TMP/error" &
+  pid=$!
+  if [ -n "${SCO_CONTAINER:-}" ]; then
+    # during the load, and once more after it: a unit stays taken for a while after its request
+    while kill -0 "$pid" 2>/dev/null; do
+      read_license
+      sleep 1
+    done
+    wait "$pid"
+    read_license
+  else
+    echo "SCO_CONTAINER is not set" >"$TMP/license-reason"
+    wait "$pid"
+  fi
+  if [ -s "$TMP/license" ]; then
+    sort -n "$TMP/license" | tail -n 1 | awk '{print "CHECK-DEMO-LICENSE max_units=" $1 " of=" $2}'
+  else
+    echo "CHECK-DEMO-LICENSE unreadable $(cat "$TMP/license-reason" 2>/dev/null || echo 'no reading was made')"
+  fi
+  # a request without an answer line counts as an error
+  good=$(grep -cE '^2[0-9][0-9] 0$' "$TMP/answers")
+  errors=$((LOAD_N - good))
+  if [ "$errors" -eq 0 ]; then
+    echo "CHECK-DEMO-LOAD-OK requests=$LOAD_N errors=0"
+    exit 0
+  fi
+  echo "check_demo: answers (HTTP status, curl exit status), counted:" >&2
+  sort "$TMP/answers" | uniq -c >&2
+  echo "CHECK-DEMO-LOAD-FAIL requests=$LOAD_N errors=$errors"
+  exit 1
+}
+
 [ -z "$WAIT" ] || wait_for_board
+[ -z "$LOAD_N" ] || run_load
 
 check_root
 check_logins
