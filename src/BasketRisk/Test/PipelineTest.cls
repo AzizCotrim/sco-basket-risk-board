@@ -394,7 +394,9 @@ Method TestPeakAndEpisodesReachTheIssue()
             do ..AssertIssuePeak(uid,"61.0",peakHour,2,"after the close")
             set text=..IssueData(uid,.status)
             do $$$AssertEquals(status,"closed","the issue is closed")
-            do $$$AssertEquals($find(text,"Alert humidity in "_..#ISSUEZONE_": "),$length("Alert humidity in "_..#ISSUEZONE_": ")+1,"the closed issue keeps the level and zone of its last change")
+            // the last change before the close was the raise of hour 6
+            set head="Critical humidity in "_..#ISSUEZONE_": "
+            do $$$AssertEquals($extract(text,1,$length(head)),head,"the closed issue keeps the level and zone of its last change")
             for part=" RH, since "," UTC (checked ","Exposed: ","Orders at risk: " do $$$AssertTrue(text[part,"the closed issue keeps '"_part_"'")
             do ..AssertIssueImpact(uid,"after the close")
             set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)

@@ -332,7 +332,7 @@ Method TestOtherWordings()
     set chain=..SyntheticChain(..#ZONE,2,1,0)
     do chain.%Set("units",1500,"number"),chain.%Set("orderCount",0,"number")
     do chain.baskets.%Get(0).%Set("orders",0,"number")
-    do ##class(BasketRisk.Issue.Operation).Texts(req,chain,.description,.data)
+    do ##class(BasketRisk.Issue.Operation).Texts(..Req("open","alert",55.21,"2026-11-21T03:00"),chain,.description,.data)
     do $$$AssertEquals(data,"Alert humidity in DOCK: 55.2% RH, since Nov 21 03:00 UTC (checked Nov 21 03:00). Exposed: 2 lots, 1,500 units. Orders at risk: 0. Baskets (orders): PROD1 (0).","lots at risk and no order")
 }
 
