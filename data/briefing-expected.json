@@ -2,7 +2,7 @@
   "contract": 1,
   "generatedBy": "scripts/briefing_oracle.py",
   "inputs": {
-    "dump_sha256": "ebe34f965d74f0a1e0e09840eea3355f3359c110f08869f97d727ce146c80654",
+    "dump_sha256": "62ee4651352d7b94d315277dc18296e224b3f8cc23ddb277e8ca902cc0e4e070",
     "lot_oracle_sha256": "022edf55c57406daf2b0ace1747356073799aabfda24842d63bdf3253315687a",
     "humidity_key_sha256": "2913fbf2b9f884bd012e539652c7317cdb7835c168b55995002643f820acfc0e",
     "zone_key_sha256": "348b47e0188b4d1f02e903067f053b1b84f2e532f9c61c50ce22fdea4e37b279",

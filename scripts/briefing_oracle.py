@@ -114,11 +114,11 @@ TABLES.update({
     "SHIP": (5, "SELECT uid, supplierId, committedTimeOfArrival, requestedTimeOfArrival, actualTimeOfArrival "
                 "FROM SC_Data.SupplyShipment ORDER BY uid"),
     "SHIPLINE": (4, "SELECT supplyShipmentId, productId, purchaseOrderId, quantityShipped "
-                    "FROM SC_Data.SupplyShipmentLine ORDER BY ID"),
+                    "FROM SC_Data.SupplyShipmentLine ORDER BY supplyShipmentId, productId, purchaseOrderId, quantityShipped"),
     "SUPPLIER": (2, "SELECT uid, name FROM SC_Data.Supplier ORDER BY uid"),
     "ORDER": (4, "SELECT uid, customerId, requestedDeliveryDate, orderStatus FROM SC_Data.SalesOrder "
                  "ORDER BY uid"),
-    "ORDERLINE": (2, "SELECT salesOrderId, productId FROM SC_Data.SalesOrderLine ORDER BY ID"),
+    "ORDERLINE": (2, "SELECT salesOrderId, productId FROM SC_Data.SalesOrderLine ORDER BY salesOrderId, productId"),
     "CUSTOMER": (2, "SELECT uid, name FROM SC_Data.Customer ORDER BY uid"),
     "ISSUE": (4, "SELECT uid, status, severity, description FROM SC_Data.Issue ORDER BY uid"),
 })
