@@ -269,3 +269,27 @@ and run `python3 -I scripts/check_images.py --strip docs/images/workbench-dock-i
 **Disposable instances left behind:** `basket-risk-details` (web 52776, superserver 1975; full replay done) and
 `basket-risk-dev` (now stopped; new code, the three issues rewritten as sentences). To remove one:
 `COMPOSE_PROJECT_NAME=<name> docker compose down -v`.
+
+## Issue Details applied to the author's instance (2026-12-08)
+
+This closes the "pending the author's approval" and "Not done" parts of the section above.
+
+**Author's answers (question dialog, 2026-12-08)**
+- Stores: "As 9 (Recommended)". The demo DOCK issue lists all 9 stores; no new limit.
+- Wording variations 1 to 11: "Aprovar (Recommended)".
+- Applying: "Pode aplicar (Recommended)", for: compile the 4 classes, restart only the
+  `BasketRisk.Issue.Operation` host, rewrite the open issues and retake
+  `docs/images/workbench-dock-issue.png`, without restarting containers or the replay.
+
+**Done on `sco-ce-setup-sco-1`**
+- 4 classes compiled with 0 errors; only the Operation host was stopped and started.
+- DOCK, RECEIVING and STORAGE issues rewritten (PICKING has none). Compared with the values saved before,
+  only `issueData` changed in each (DOCK 487, RECEIVING 181, STORAGE 438 characters).
+- `check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00` OK (19 transitions, 3 issues);
+  `check_lots.sh` OK (13 cases). `check_briefing.sh` was not run. No new error in the event log after the
+  rewrite. The containers were not restarted.
+
+**How the Workbench shows the text** (1440x900, Issue Management, By Severity, High, DOCK): one plain
+paragraph under "Details", wrapped by the page into five lines, every sentence visible, nothing cut. The
+RECEIVING and STORAGE issues were not opened in the Workbench. The retaken image passes
+`check_images.py --require all`.
