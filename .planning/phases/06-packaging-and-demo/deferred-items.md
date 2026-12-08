@@ -342,3 +342,28 @@ The rewrite skips a zone whose last request was a close. An issue closed by hand
 request that is not a close, is reopened by it. Afterwards retake the image and run
 `python3 -I scripts/check_images.py --strip docs/images/workbench-dock-issue.png` and
 `python3 -I scripts/check_images.py --require all`.
+
+## Marked issue details applied to the author's instance (2026-12-08)
+
+This closes the "pending the author's approval" and "Not done" parts of the section above, and WINDOWS.md
+item 14.
+
+**Author's answer (2026-12-08, relayed to the executor by the orchestrator)**
+Asked: "Do you approve the three details (labels BASKETS (orders) / STORES (orders, first due), no full stops,
+ZONE: label when unreadable) and may I apply it on your instance and retake the print? Same as last time:
+compile 3 classes, restart only the Issue.Operation host, rewrite the issues, no container restart." The
+recommendation shown was to approve. Reply, verbatim: "vou seguir sua recomendacao".
+
+**Done on `sco-ce-setup-sco-1`**
+- Before the change, the three humidity issues were open and no zone's last request was a close.
+- 3 classes compiled with 0 errors; only the Operation host was stopped and started.
+- DOCK, RECEIVING and STORAGE issues rewritten (PICKING has none). Compared with the values saved before,
+  only `issueData` changed in each (DOCK 484, RECEIVING 171, STORAGE 430 characters).
+- `check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00` OK (19 transitions, 3 issues);
+  `check_lots.sh` OK (13 cases). `check_briefing.sh` was not run. The event log shows only information entries
+  from the host restart on. The container was not restarted and the replay was left as it was.
+
+**How the Workbench shows the text** (1440x900, Issue Management, By Severity, High, DOCK): still one paragraph
+under "Details", wrapped by the page into five lines, nothing cut. Each marker is a small triangle in front of
+an upper-case label; a part can start in the middle of a line. The RECEIVING and STORAGE issues were not opened
+in the Workbench. The retaken image (6da052f) passes `check_images.py --require all`.

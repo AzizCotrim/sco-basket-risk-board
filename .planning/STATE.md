@@ -4,10 +4,10 @@ current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
 stopped_at: Completed 06-06-PLAN.md
-last_updated: "2026-12-08T17:39:48.150Z"
+last_updated: "2026-12-08T18:19:43.260Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: bfe13f27fca646989dad2ea8fad83172d336c562
+state_head: 6da052f10079a36383354f45fc7daffaa4dc7464
 progress:
   total_phases: 6
   completed_phases: 5
@@ -279,6 +279,7 @@ Recent decisions affecting current work:
 - [Phase 06]: Issue Details sentences: the author approved all 9 stores on the demo DOCK issue (no new limit) and the wording variations (2026-12-08); applied to the author's instance and the Workbench image retaken
 - [Phase 06]: author, 2026-12-08: the issue Details become marked and labelled parts (replaces the sentences, still hard to read in the Workbench paragraph); built in fbe5a37; not applied to the author's instance and the Workbench image not retaken, both need a new approval
 - [Phase 06]: Details marker form executor choices, pending the author's approval: the two list labels, no full stops, and ZONE as the label of the zone-only fallback (deferred-items.md)
+- [Phase 06]: author, 2026-12-08: approved the three marker-form choices (labels BASKETS (orders) and STORES (orders, first due), no full stops, ZONE label when unreadable) and applying them ('vou seguir sua recomendacao'); applied to the author's instance and the Workbench image retaken (deferred-items.md)
 
 ### Pending Todos
 
