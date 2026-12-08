@@ -3,7 +3,11 @@
 #
 # Usage:
 #   docker compose up -d --wait
-#   bash scripts/bootstrap.sh
+#   bash scripts/bootstrap.sh [--no-http-checks]
+#
+#   --no-http-checks   leave out the checks step, which calls the API and the briefing over HTTP with the
+#                      default login. scripts/demo_up.sh uses it: demo mode publishes no web port and
+#                      replaces that login, and runs its own checks.
 #
 # Target: SCO_CONTAINER when set, else the running sco container of the current compose project, so the
 # COMPOSE_PROJECT_NAME and port variables of "docker compose up" are the ones to repeat here. The
@@ -58,6 +62,7 @@ BOARD_WAIT=900
 WEATHER_MODE=replay
 STEP=target
 DONE=""
+HTTP_CHECKS=1
 
 fail() {
   echo "BOOTSTRAP-FAIL $STEP $*"
@@ -284,6 +289,13 @@ run_step() {
   DONE="${DONE:+$DONE,}$STEP"
 }
 
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --no-http-checks) HTTP_CHECKS=0; shift ;;
+    *) echo "usage: $0 [--no-http-checks]" >&2; exit 2 ;;
+  esac
+done
+
 command -v docker >/dev/null || fail "Docker is required"
 CONTAINER="${SCO_CONTAINER:-}"
 if [ -z "$CONTAINER" ]; then
@@ -301,7 +313,9 @@ if ! flock -n 8; then
   exit 2
 fi
 
-echo "BOOTSTRAP target container=$SCO_CONTAINER web=http://localhost:$WEB_PORT"
+WEB_URL="http://localhost:$WEB_PORT"
+[ "$HTTP_CHECKS" = 1 ] || WEB_URL=-
+echo "BOOTSTRAP target container=$SCO_CONTAINER web=$WEB_URL"
 
 run_step ready
 run_step passwords
@@ -314,6 +328,11 @@ run_step weather
 run_step zone-data
 run_step replay
 run_step board
-run_step checks
+if [ "$HTTP_CHECKS" = 1 ]; then
+  run_step checks
+else
+  echo "BOOTSTRAP-STEP checks skipped"
+  DONE="$DONE,checks-skipped"
+fi
 
 echo "BOOTSTRAP-OK steps=$DONE elapsed=${SECONDS}s"
