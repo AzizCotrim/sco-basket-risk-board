@@ -11,8 +11,8 @@ Include Ensemble
 /// What the zone puts at risk comes from BasketRisk.Humidity.Impact.Chain, computed once on every
 /// open, raise, lower and reopen, and rewrites the description and issueData (D-21, D-24). The
 /// description is a headline of at most 128 characters (D-23); issueData is the Details a person reads,
-/// sentences of at most 512 characters built by BasketRisk.Issue.Details (the author's wording of
-/// 2026-12-08, which replaces the short JSON of D-22). A new issue points at the zone's
+/// marked and labelled parts of at most 512 characters built by BasketRisk.Issue.Details (the author's
+/// form of 2026-12-08, which replaces the short JSON of D-22). A new issue points at the zone's
 /// earliest-expiring exposed lot, or at the zone's own BasketRiskZone row when the zone has none (D-20).
 ///
 /// Once the zone reached critical, issueData also names its peak RH, the peak hour and the number of
@@ -151,11 +151,11 @@ ClassMethod Urgency(level As %String) As %Integer
     quit $case(level,"alert":..#ALERTURGENCY,"critical":..#CRITICALURGENCY,:"")
 }
 
-/// Builds the description (at most 128 characters) and the issueData sentences (at most 512,
+/// Builds the description (at most 128 characters) and the issueData text (at most 512,
 /// BasketRisk.Issue.Details) from the request and the zone's chain (BasketRisk.Humidity.Impact.Chain).
 /// The description is the headline "<zone> <rh>% <level>: <n> lots, <n> baskets, <n> orders", or
 /// "...: no exposed soft lots" (D-23).
-/// data comes back empty when even the header sentences do not fit.
+/// data comes back empty when even the header parts do not fit.
 ClassMethod Texts(req As BasketRisk.Issue.Request, chain As %DynamicObject, Output description As %String, Output data As %String)
 {
     if chain.lots=0 {
@@ -167,12 +167,12 @@ ClassMethod Texts(req As BasketRisk.Issue.Request, chain As %DynamicObject, Outp
     set data=##class(BasketRisk.Issue.Details).Fit(##class(BasketRisk.Issue.Details).Build(req,chain))
 }
 
-/// The issueData of an existing issue with the request's peak sentence merged in, the other sentences
+/// The issueData of an existing issue with the request's peak part merged in, the other parts
 /// untouched unless the result would exceed 512 characters: then store and basket rows are left out,
 /// so a long issueData never keeps an issue from closing (RESEARCH Pitfall 5). An issue that still
-/// holds the old short JSON comes back as sentences. The issue's issueData is parsed as data (never
-/// executed); when it is empty or cannot be read, only the zone and the peak are written. Returns ""
-/// only when it cannot be made to fit.
+/// holds the sentences or the old short JSON comes back in the marked form. The issue's issueData is
+/// parsed as data (never executed); when it is empty or cannot be read, only the zone and the peak are
+/// written. Returns "" only when it cannot be made to fit.
 ClassMethod MergedData(issue As %DynamicObject, req As BasketRisk.Issue.Request) As %String
 {
     set text=""

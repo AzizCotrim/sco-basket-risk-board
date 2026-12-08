@@ -21,7 +21,7 @@
 # (f) the Service reads the replay source and its source line carries the same until (without
 # --until the line may also say until=- or have no until, the Service's empty setting); (g) every request carries the key's critical_episodes,
 # peak_hour and peak_rh of its transition; (h) every zone's peak, peakh and ce equal the key's final
-# entry; (i) every issue's ce, peakh (the key's hour without the year, plus Z: the sentences of an
+# entry; (i) every issue's ce, peakh (the key's hour without the year, plus Z: the details of an
 # issue name no year) and peak (within 0.05) equal, for a closed
 # issue, the key's final entry and, for a still-open issue, the zone's last transition: the issue is
 # written only on a level change, so an open one shows the values as of its last change (author
@@ -164,7 +164,7 @@ def peak_diffs(label, got, peak_rh, peak_hour, episodes, tol, of_issue=False):
     ce = got.get("ce")
     if ce is None or ce != str(episodes):
         out.append("%s: ce %s expected %d" % (label, ce, episodes))
-    # an issue's sentences name the hour without the year (MM-DDTHH:00, UTC)
+    # an issue's details name the hour without the year (MM-DDTHH:00, UTC)
     want_h = (peak_hour[5:] + "Z" if of_issue else peak_hour) if peak_hour else "-"
     if got.get("peakh") != want_h:
         out.append("%s: peakh %s expected %s" % (label, got.get("peakh"), want_h))

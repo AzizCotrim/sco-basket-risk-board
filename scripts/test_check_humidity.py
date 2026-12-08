@@ -2,7 +2,7 @@
 """Host unittest for scripts/check_humidity.sh: the peak RH, peak hour and critical episode checks
 (G-02-2), the selection of a run by Today and replay-until hour (D-27) and the impact of every issue
 against the zone key (D-22, D-23). A still-open issue carries the peak and episode count of the zone's
-last level change (author decision PICO=A, 03-NOTES.md). The sentences of an issue name the peak hour
+last level change (author decision PICO=A, 03-NOTES.md). The details of an issue name the peak hour
 without the year, so an @@ISSUE line says peakh=MM-DDTHH:00Z.
 
 A report is built from the answer keys (data/humidity-expected.json, data/zone-expected.json) the way a
@@ -34,7 +34,7 @@ RUNS = [(r["today"], r["until"]) for r in KEY["runs"]]
 
 
 def issue_hour(hour: str) -> str:
-    """The peakh token of an @@ISSUE line for a key hour: the sentences have no year."""
+    """The peakh token of an @@ISSUE line for a key hour: the details have no year."""
     return hour[5:] + "Z"
 
 
