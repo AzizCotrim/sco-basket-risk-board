@@ -23,6 +23,9 @@
 # The passwords of the IRIS accounts are generated once on this machine, kept in the secrets directory
 # (mode 700, never in git, never printed) and reused. The published password is checked by the proxy only.
 #
+# Demo mode also keeps the Analytics result cache of namespace SC in the temporary database IRISTEMP, so
+# that the read-only account can compute the supplier KPI (DemoUser.EnsureCacheMapping).
+#
 # Output: "DEMO-UP target container=<name>", the BOOTSTRAP and check lines, and last
 # "DEMO-UP-OK address=<url> user=<name>" (exit 0). --server also prints
 # "DEMO-UP caddy ca=<url> host=<address>"; --render-only ends with "DEMO-UP-RENDERED dir=...".
@@ -308,6 +311,8 @@ account() {
 }
 account @@DEMO-USER-OK "do ##class(BasketRisk.Setup.DemoUser).Ensure(\"$DEMO_USER_NAME\",\"$STAGE/password\")"
 unstage
+# the on-time card needs the Analytics result cache in a database the read-only account may write
+account @@DEMO-CACHE-OK "do ##class(BasketRisk.Setup.DemoUser).EnsureCacheMapping()"
 
 # --- checks -------------------------------------------------------------------------------------------
 

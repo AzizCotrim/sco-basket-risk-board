@@ -14,6 +14,46 @@ Parameter HOMENAMESPACE = "SC";
 /// The accepted account names.
 Parameter NAMEPATTERN = "[A-Za-z][A-Za-z0-9_.\-]{2,31}";
 
+/// The globals of the Analytics result cache.
+Parameter CACHEGLOBAL = "DeepSee.Cache.*";
+
+/// Where demo mode keeps those globals: the temporary database, which every account may write.
+Parameter CACHEDATABASE = "IRISTEMP";
+
+/// Demo mode only: maps the Analytics result cache of namespace SC to the temporary database. A KPI query
+/// stores its result in that cache, and the demo account may not write the SC database, so without the
+/// mapping the on-time card answers "unavailable". The cache is rebuilt from the data when it is empty,
+/// which it is after every start. Idempotent. A mapping to another database is an error: it is never
+/// rewritten. No privilege is granted. Prints "@@DEMO-CACHE-OK global=<name> database=<name>" or
+/// "@@DEMO-CACHE-ERROR <text>".
+ClassMethod EnsureCacheMapping() As %Status
+{
+    // read before the switch to %SYS, where the parameters of this class are not visible
+    set global=..#CACHEGLOBAL,database=..#CACHEDATABASE,home=..#HOMENAMESPACE
+    new $namespace
+    set sc=$$$OK
+    try {
+        set $namespace="%SYS"
+        if '##class(Config.MapGlobals).Exists(home,global) {
+            set props("Database")=database
+            set sc=##class(Config.MapGlobals).Create(home,global,.props)
+        } else {
+            set sc=##class(Config.MapGlobals).Get(home,global,.have)
+            if $$$ISOK(sc),$zconvert($get(have("Database")),"U")'=database {
+                set sc=$$$ERROR($$$GeneralError,"global mapping "_global_" exists with a different Database: "_$get(have("Database"))_" instead of "_database)
+            }
+        }
+    } catch ex {
+        set sc=ex.AsStatus()
+    }
+    if $$$ISOK(sc) {
+        write !,"@@DEMO-CACHE-OK global=",global," database=",database,!
+    } else {
+        write !,"@@DEMO-CACHE-ERROR ",$translate($system.Status.GetErrorText(sc),$char(13,10),"  "),!
+    }
+    quit sc
+}
+
 /// Creates the account when it does not exist, or sets its password when it exists as this method creates
 /// it. Idempotent. An existing account that differs (roles, escalation roles, enabled, namespace, password
 /// expiry) is an error naming the first difference, and nothing of it is changed.
