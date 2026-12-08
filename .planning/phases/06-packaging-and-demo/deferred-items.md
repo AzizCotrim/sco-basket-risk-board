@@ -367,3 +367,11 @@ recommendation shown was to approve. Reply, verbatim: "vou seguir sua recomendac
 under "Details", wrapped by the page into five lines, nothing cut. Each marker is a small triangle in front of
 an upper-case label; a part can start in the middle of a line. The RECEIVING and STORAGE issues were not opened
 in the Workbench. The retaken image (6da052f) passes `check_images.py --require all`.
+
+## Author's answers of 2026-12-08, given during the Phase 7 discussion
+
+- **LICENSE:** keep the InterSystems line (from the template) and add `Copyright (c) 2026 Aziz Cotrim`.
+- **`%IPM` mapping bug:** prepare a draft report for sco-bug-reports; the author files it. Draft not written yet.
+- **Screen reader test (backlog 999.1):** left out; stays in the backlog, no accessibility claim.
+- **CLAUDE.md dataset note:** update that item only.
+- **06-12:** runs as soon as the server is ready, without waiting for Phase 7.
