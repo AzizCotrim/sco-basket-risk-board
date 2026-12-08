@@ -128,3 +128,30 @@ GitHub URL (the repository is private; the clone was made from the local path), 
   and settings unchanged, the three issue texts have the same lengths as applied before (484, 171, 430).
   `check_briefing.sh` was not run on the author's instance.
 - The clone folder `../basket-risk-board-cleanclone` is left on disk.
+
+## Demo mode (06-07)
+
+**Author's decisions (2026-12-08, question dialog, relayed to the executor by the orchestrator)**
+
+| Question | Reply |
+|----------|-------|
+| Demo KPI | "A: cache no temporário (Recommended)": demo mode only, `^DeepSee.Cache.*` of SC mapped to IRISTEMP; no new privilege |
+| No-write check | "Aceitar IRISTEMP (Recommended)": Verify refuses write on any `%DB_` resource except `%DB_IRISTEMP` |
+| Published login | "sam (Recommended)": user `sam`, password in `deploy/demo.env`, public by design |
+| UnknownUser | "Trocar (Recommended)": demo mode only, a random password that is not stored |
+
+**Obligation for 06-13 (README):** say that demo mode keeps the Analytics result cache of namespace SC
+(`^DeepSee.Cache.*`) in the temporary database IRISTEMP, so that the read-only account can compute the
+supplier KPI. A normal install has no such mapping.
+
+**For 06-08**
+
+- `check_demo.sh` should try a login in the query string (`IRISUsername`, `CacheUsername`) and in a form
+  body: the Caddyfile refuses the first and relabels the body.
+- Observed in the first session of 06-07: HEAD is forwarded and answers 405;
+  `/csp/sys/%2e%2e/%2e%2e/basketrisk/index.html` answers 200 and serves the allowed page.
+- Not tested: that the demo login still works after a restart without rerunning `demo_up.sh`; a first
+  install on an empty volume with the final script (the cache mapping and the account proofs were added to
+  an existing demo instance); several visitors at once.
+- Accounts of earlier demo logins stay in the instance (the demo volume holds one `tracer...` account of the
+  test runs besides `sam`): same two read roles, not reachable through the proxy.
