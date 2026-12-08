@@ -1,0 +1,546 @@
+{
+  "generated_by": "scripts/eval_oracle.py",
+  "inputs": {
+    "ABOVE_60": 7.0,
+    "AT_50": 3.419842062572079,
+    "AT_60": 6.694246219560152,
+    "BELOW_50": 3.0,
+    "BETWEEN": 6.0
+  },
+  "scenarios": [
+    {
+      "d13": 1,
+      "expected": {
+        "actions": [],
+        "final_level": "",
+        "final_status": "none",
+        "issues": 0
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 1,
+          "input": "BELOW_50",
+          "issues": 0,
+          "level": "",
+          "rh": 48.831007060226106,
+          "status": "none"
+        },
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 2,
+          "input": "BELOW_50",
+          "issues": 0,
+          "level": "",
+          "rh": 48.831007060226106,
+          "status": "none"
+        },
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 3,
+          "input": "BELOW_50",
+          "issues": 0,
+          "level": "",
+          "rh": 48.831007060226106,
+          "status": "none"
+        },
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 4,
+          "input": "BELOW_50",
+          "issues": 0,
+          "level": "",
+          "rh": 48.831007060226106,
+          "status": "none"
+        }
+      ],
+      "id": "S01",
+      "sentence": "Several hours just below 50% -> no issue"
+    },
+    {
+      "d13": 2,
+      "expected": {
+        "actions": [],
+        "final_level": "",
+        "final_status": "none",
+        "issues": 0
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 1,
+          "input": "BELOW_50",
+          "issues": 0,
+          "level": "",
+          "rh": 48.831007060226106,
+          "status": "none"
+        },
+        {
+          "action": "",
+          "dew_point": 3.419842062572079,
+          "hour": 2,
+          "input": "AT_50",
+          "issues": 0,
+          "level": "",
+          "rh": 50.0,
+          "status": "none"
+        },
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 3,
+          "input": "BELOW_50",
+          "issues": 0,
+          "level": "",
+          "rh": 48.831007060226106,
+          "status": "none"
+        },
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 4,
+          "input": "BELOW_50",
+          "issues": 0,
+          "level": "",
+          "rh": 48.831007060226106,
+          "status": "none"
+        }
+      ],
+      "id": "S02",
+      "sentence": "A single hour at 50% or more -> no issue"
+    },
+    {
+      "d13": 3,
+      "expected": {
+        "actions": [
+          "open"
+        ],
+        "final_level": "alert",
+        "final_status": "open",
+        "issues": 1
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 3.419842062572079,
+          "hour": 1,
+          "input": "AT_50",
+          "issues": 0,
+          "level": "",
+          "rh": 50.0,
+          "status": "none"
+        },
+        {
+          "action": "open",
+          "dew_point": 3.419842062572079,
+          "hour": 2,
+          "input": "AT_50",
+          "issues": 1,
+          "level": "alert",
+          "rh": 50.0,
+          "status": "open"
+        }
+      ],
+      "id": "S03",
+      "sentence": "2 hours at exactly 50% -> opens as alert"
+    },
+    {
+      "d13": 4,
+      "expected": {
+        "actions": [
+          "open"
+        ],
+        "final_level": "critical",
+        "final_status": "open",
+        "issues": 1
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 7.0,
+          "hour": 1,
+          "input": "ABOVE_60",
+          "issues": 0,
+          "level": "",
+          "rh": 61.01830273250973,
+          "status": "none"
+        },
+        {
+          "action": "open",
+          "dew_point": 7.0,
+          "hour": 2,
+          "input": "ABOVE_60",
+          "issues": 1,
+          "level": "critical",
+          "rh": 61.01830273250973,
+          "status": "open"
+        }
+      ],
+      "id": "S04",
+      "sentence": "Jump straight to 60% or more for 2 hours -> opens directly as critical"
+    },
+    {
+      "d13": 5,
+      "expected": {
+        "actions": [
+          "open",
+          "raise"
+        ],
+        "final_level": "critical",
+        "final_status": "open",
+        "issues": 1
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 6.0,
+          "hour": 1,
+          "input": "BETWEEN",
+          "issues": 0,
+          "level": "",
+          "rh": 57.74339705866839,
+          "status": "none"
+        },
+        {
+          "action": "open",
+          "dew_point": 6.0,
+          "hour": 2,
+          "input": "BETWEEN",
+          "issues": 1,
+          "level": "alert",
+          "rh": 57.74339705866839,
+          "status": "open"
+        },
+        {
+          "action": "",
+          "dew_point": 6.694246219560152,
+          "hour": 3,
+          "input": "AT_60",
+          "issues": 1,
+          "level": "alert",
+          "rh": 60.0,
+          "status": "open"
+        },
+        {
+          "action": "raise",
+          "dew_point": 6.694246219560152,
+          "hour": 4,
+          "input": "AT_60",
+          "issues": 1,
+          "level": "critical",
+          "rh": 60.0,
+          "status": "open"
+        }
+      ],
+      "id": "S05",
+      "sentence": "In alert, 2 hours at 60% or more -> the same issue rises to critical"
+    },
+    {
+      "d13": 6,
+      "expected": {
+        "actions": [
+          "open"
+        ],
+        "final_level": "alert",
+        "final_status": "open",
+        "issues": 1
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 6.0,
+          "hour": 1,
+          "input": "BETWEEN",
+          "issues": 0,
+          "level": "",
+          "rh": 57.74339705866839,
+          "status": "none"
+        },
+        {
+          "action": "open",
+          "dew_point": 6.0,
+          "hour": 2,
+          "input": "BETWEEN",
+          "issues": 1,
+          "level": "alert",
+          "rh": 57.74339705866839,
+          "status": "open"
+        },
+        {
+          "action": "",
+          "dew_point": 7.0,
+          "hour": 3,
+          "input": "ABOVE_60",
+          "issues": 1,
+          "level": "alert",
+          "rh": 61.01830273250973,
+          "status": "open"
+        },
+        {
+          "action": "",
+          "dew_point": 6.0,
+          "hour": 4,
+          "input": "BETWEEN",
+          "issues": 1,
+          "level": "alert",
+          "rh": 57.74339705866839,
+          "status": "open"
+        }
+      ],
+      "id": "S06",
+      "sentence": "In alert, a single hour at 60% or more -> stays alert"
+    },
+    {
+      "d13": 7,
+      "expected": {
+        "actions": [
+          "open",
+          "lower"
+        ],
+        "final_level": "alert",
+        "final_status": "open",
+        "issues": 1
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 7.0,
+          "hour": 1,
+          "input": "ABOVE_60",
+          "issues": 0,
+          "level": "",
+          "rh": 61.01830273250973,
+          "status": "none"
+        },
+        {
+          "action": "open",
+          "dew_point": 7.0,
+          "hour": 2,
+          "input": "ABOVE_60",
+          "issues": 1,
+          "level": "critical",
+          "rh": 61.01830273250973,
+          "status": "open"
+        },
+        {
+          "action": "lower",
+          "dew_point": 6.0,
+          "hour": 3,
+          "input": "BETWEEN",
+          "issues": 1,
+          "level": "alert",
+          "rh": 57.74339705866839,
+          "status": "open"
+        }
+      ],
+      "id": "S07",
+      "sentence": "In critical, drop to between 50% and 60% -> lowers to alert at once"
+    },
+    {
+      "d13": 8,
+      "expected": {
+        "actions": [
+          "open"
+        ],
+        "final_level": "critical",
+        "final_status": "open",
+        "issues": 1
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 7.0,
+          "hour": 1,
+          "input": "ABOVE_60",
+          "issues": 0,
+          "level": "",
+          "rh": 61.01830273250973,
+          "status": "none"
+        },
+        {
+          "action": "open",
+          "dew_point": 7.0,
+          "hour": 2,
+          "input": "ABOVE_60",
+          "issues": 1,
+          "level": "critical",
+          "rh": 61.01830273250973,
+          "status": "open"
+        },
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 3,
+          "input": "BELOW_50",
+          "issues": 1,
+          "level": "critical",
+          "rh": 48.831007060226106,
+          "status": "open"
+        },
+        {
+          "action": "",
+          "dew_point": 7.0,
+          "hour": 4,
+          "input": "ABOVE_60",
+          "issues": 1,
+          "level": "critical",
+          "rh": 61.01830273250973,
+          "status": "open"
+        }
+      ],
+      "id": "S08",
+      "sentence": "In critical, 1 hour below 50% -> stays critical"
+    },
+    {
+      "d13": 9,
+      "expected": {
+        "actions": [
+          "open",
+          "close"
+        ],
+        "final_level": "",
+        "final_status": "closed",
+        "issues": 1
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 6.0,
+          "hour": 1,
+          "input": "BETWEEN",
+          "issues": 0,
+          "level": "",
+          "rh": 57.74339705866839,
+          "status": "none"
+        },
+        {
+          "action": "open",
+          "dew_point": 6.0,
+          "hour": 2,
+          "input": "BETWEEN",
+          "issues": 1,
+          "level": "alert",
+          "rh": 57.74339705866839,
+          "status": "open"
+        },
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 3,
+          "input": "BELOW_50",
+          "issues": 1,
+          "level": "alert",
+          "rh": 48.831007060226106,
+          "status": "open"
+        },
+        {
+          "action": "close",
+          "dew_point": 3.0,
+          "hour": 4,
+          "input": "BELOW_50",
+          "issues": 1,
+          "level": "",
+          "rh": 48.831007060226106,
+          "status": "closed"
+        }
+      ],
+      "id": "S09",
+      "sentence": "2 hours below 50% -> closes"
+    },
+    {
+      "d13": 10,
+      "expected": {
+        "actions": [
+          "open",
+          "close",
+          "open"
+        ],
+        "final_level": "alert",
+        "final_status": "open",
+        "issues": 1
+      },
+      "hours": [
+        {
+          "action": "",
+          "dew_point": 6.0,
+          "hour": 1,
+          "input": "BETWEEN",
+          "issues": 0,
+          "level": "",
+          "rh": 57.74339705866839,
+          "status": "none"
+        },
+        {
+          "action": "open",
+          "dew_point": 6.0,
+          "hour": 2,
+          "input": "BETWEEN",
+          "issues": 1,
+          "level": "alert",
+          "rh": 57.74339705866839,
+          "status": "open"
+        },
+        {
+          "action": "",
+          "dew_point": 3.0,
+          "hour": 3,
+          "input": "BELOW_50",
+          "issues": 1,
+          "level": "alert",
+          "rh": 48.831007060226106,
+          "status": "open"
+        },
+        {
+          "action": "close",
+          "dew_point": 3.0,
+          "hour": 4,
+          "input": "BELOW_50",
+          "issues": 1,
+          "level": "",
+          "rh": 48.831007060226106,
+          "status": "closed"
+        },
+        {
+          "action": "",
+          "dew_point": 6.0,
+          "hour": 5,
+          "input": "BETWEEN",
+          "issues": 1,
+          "level": "",
+          "rh": 57.74339705866839,
+          "status": "closed"
+        },
+        {
+          "action": "open",
+          "dew_point": 6.0,
+          "hour": 6,
+          "input": "BETWEEN",
+          "issues": 1,
+          "level": "alert",
+          "rh": 57.74339705866839,
+          "status": "open"
+        }
+      ],
+      "id": "S10",
+      "sentence": "After closing, 2 hours high again -> the same issue reopens"
+    }
+  ],
+  "settings": {
+    "alert_threshold": 50.0,
+    "consecutive_hours": 2,
+    "critical_threshold": 60.0,
+    "grace": "keep",
+    "hours_to_close": 2
+  },
+  "zone": {
+    "draftFactor": 0.8,
+    "id": "DOCK",
+    "tdBaseC": 5.0,
+    "tempC": 14.0
+  }
+}
