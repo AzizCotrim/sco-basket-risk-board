@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 3
+open_count: 4
 waived_count: 0
 fixed_count: 7
-total_count: 10
-last_updated: 2026-12-07T19:31:32.108Z
+total_count: 11
+last_updated: 2026-12-08T11:55:38.937Z
 ---
 
 # Broken Windows Ledger
@@ -25,6 +25,7 @@ last_updated: 2026-12-07T19:31:32.108Z
 | 8 | 05 | stub | README.md | 300 | Monday briefing section says the board has no view for the Expiring stock card (it reads Unavailable while selected) and two card buttons are disabled; 05-09 must replace the sentence (its file list lacks README.md) | fixed |  | 2026-12-07T09:21:29.003Z | 2026-12-07T09:29:12.414Z |
 | 9 | 05 | stub | web/index.html | 1033 | Selecting card 3 (Expiring stock) shows the board as Unavailable until 05-09 sends views.expiring (a missing view is never replaced by the default order) | fixed |  | 2026-12-07T09:21:29.098Z | 2026-12-07T09:29:12.508Z |
 | 10 | 05 | unrun-verify | powerbi/basket-risk-board.pbit |  | The committed Power BI template has not been opened in Power BI Desktop since its cached queries were removed by script | fixed |  | 2026-12-07T18:45:15.538Z | 2026-12-07T19:31:32.108Z |
+| 11 | 06 | unrun-verify | .planning/phases/06-packaging-and-demo/06-02-PLAN.md |  | 06-02 AC-22 author's look at the polished briefing (desktop first screen and phone width with one row open) is pending for the end-of-phase check | open |  | 2026-12-08T11:55:38.937Z |  |
 
 ````json
 [
@@ -156,6 +157,19 @@ last_updated: 2026-12-07T19:31:32.108Z
     "reason": "",
     "recorded_at": "2026-12-07T18:45:15.538Z",
     "resolved_at": "2026-12-07T19:31:32.108Z",
+    "milestone": null
+  },
+  {
+    "id": 11,
+    "kind": "unrun-verify",
+    "phase": "06",
+    "file": ".planning/phases/06-packaging-and-demo/06-02-PLAN.md",
+    "line": null,
+    "description": "06-02 AC-22 author's look at the polished briefing (desktop first screen and phone width with one row open) is pending for the end-of-phase check",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-08T11:55:38.937Z",
+    "resolved_at": null,
     "milestone": null
   }
 ]
