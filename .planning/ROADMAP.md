@@ -388,7 +388,12 @@ Author decisions (2026-12-08): approved as Phase 7; the author states the "Commu
 Open points for discuss: how routes are added (UrlMap is not assumed to be inherited), use of the hand-written docs/openapi.json versus a generated spec, offline swagger-ui assets and their license, the demo proxy allow-list, and an honest "how it helps Sam" text.
 **Requirements**: BON-01
 **Depends on:** Phase 4
-**Plans:** 0 plans
+**Plans:** 6 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 7 to break down)
+- [ ] 07-01-PLAN.md — wave 1: author's legitimacy check of swagger-ui-dist 5.36.0, then vendor its files with checksums and licence (D-06)
+- [ ] 07-02-PLAN.md — wave 2: spike on the dev instance (2026-12-09, two hours): /docs from an inherited hook, sign-in front class, assets and spec, author's go/no-go (D-13)
+- [ ] 07-03-PLAN.md — wave 3: setup_lots.sh and the exact-state DispatchClass upgrade (D-15) applied to the author's instance, with tests and Lot/briefing regression
+- [ ] 07-04-PLAN.md — wave 4: schema pruning, DocsTest, check_docs.sh and the headless render check
+- [ ] 07-05-PLAN.md — wave 5: IPM module, bootstrap check, fresh install and demo upgrade with check_demo.sh coverage (D-10, D-12)
+- [ ] 07-06-PLAN.md — wave 6: guide, author's README decision with idea text, browser and D-13 date check (claim, keep or remove)
