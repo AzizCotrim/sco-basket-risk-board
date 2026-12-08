@@ -24,7 +24,9 @@
 # (mode 700, never in git, never printed) and reused. The published password is checked by the proxy only.
 #
 # Demo mode also keeps the Analytics result cache of namespace SC in the temporary database IRISTEMP, so
-# that the read-only account can compute the supplier KPI (DemoUser.EnsureCacheMapping).
+# that the read-only account can compute the supplier KPI (DemoUser.EnsureCacheMapping). It gives
+# UnknownUser a random password that is not stored, and stops unless the instance proves that the account
+# only reads (DemoUser.Verify) and that no enabled account has the shipped password (CheckDefaults).
 #
 # Output: "DEMO-UP target container=<name>", the BOOTSTRAP and check lines, and last
 # "DEMO-UP-OK address=<url> user=<name>" (exit 0). --server also prints
@@ -313,6 +315,11 @@ account @@DEMO-USER-OK "do ##class(BasketRisk.Setup.DemoUser).Ensure(\"$DEMO_USE
 unstage
 # the on-time card needs the Analytics result cache in a database the read-only account may write
 account @@DEMO-CACHE-OK "do ##class(BasketRisk.Setup.DemoUser).EnsureCacheMapping()"
+# UnknownUser has no role, so the first-start password file left it with the shipped password
+account @@DEMO-PASSWORD-OK "do ##class(BasketRisk.Setup.DemoUser).ReplacePassword()"
+# the proof, asked of the instance: the account only reads, and no enabled account has the shipped password
+account @@DEMO-VERIFY-OK "do ##class(BasketRisk.Setup.DemoUser).Verify(\"$DEMO_USER_NAME\")"
+account @@DEMO-DEFAULTS-OK "do ##class(BasketRisk.Setup.DemoUser).CheckDefaults()"
 
 # --- checks -------------------------------------------------------------------------------------------
 
