@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Completed 06-06-PLAN.md
-last_updated: "2026-12-08T18:19:43.260Z"
+stopped_at: Completed 06-09-PLAN.md
+last_updated: "2026-12-08T18:46:13.299Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: 6da052f10079a36383354f45fc7daffaa4dc7464
+state_head: 1ea62d0ba6283e27670a582ccbf2a15cf7b82561
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 86
-  completed_plans: 76
+  completed_plans: 77
   percent: 83
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 7 of 16
+Plan: 8 of 16
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 06 execution started
 
@@ -136,6 +136,7 @@ Progress: [████████░░] 83%
 | Phase 06 P04 | 75min | 3 tasks | 7 files |
 | Phase 06 P05 | 165min | 3 tasks | 12 files |
 | Phase 06 P06 | 55min | 3 tasks | 8 files |
+| Phase 06 P09 | 17min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -280,6 +281,7 @@ Recent decisions affecting current work:
 - [Phase 06]: author, 2026-12-08: the issue Details become marked and labelled parts (replaces the sentences, still hard to read in the Workbench paragraph); built in fbe5a37; not applied to the author's instance and the Workbench image not retaken, both need a new approval
 - [Phase 06]: Details marker form executor choices, pending the author's approval: the two list labels, no full stops, and ZONE as the label of the zone-only fallback (deferred-items.md)
 - [Phase 06]: author, 2026-12-08: approved the three marker-form choices (labels BASKETS (orders) and STORES (orders, first due), no full stops, ZONE label when unreadable) and applying them ('vou seguir sua recomendacao'); applied to the author's instance and the Workbench image retaken (deferred-items.md)
+- [Phase 06]: 06-09: author, 2026-12-08: approved the official clean-clone run ('agora sim ficou bom, e pode rodar agora'); clone of afe55e1 ended in BOOTSTRAP-OK (407 s) and CHECK-IPM-OK, sizing figures in 06-NOTES.md, the author's environment restored
 
 ### Pending Todos
 
@@ -307,6 +309,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T17:05:24.044Z
-Stopped at: Completed 06-06-PLAN.md
+Last session: 2026-12-08T18:46:12.340Z
+Stopped at: Completed 06-09-PLAN.md
 Resume file: None
