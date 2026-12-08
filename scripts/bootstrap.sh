@@ -14,6 +14,8 @@
 #   passwords   unexpire the default passwords the image ships with
 #   production  SC.Core.BP.SCDefaultProduction is running (started when it is not)
 #   dataset-fetch  pinned CrunchCo CSVs downloaded, checked and remapped (scripts/fetch_dataset.sh)
+#   classes     compile the dataset loader
+#   dataset     load the 17 SC_Data tables; a complete table is skipped, a partial one stops the run
 #
 # Output: "BOOTSTRAP target container=<name> web=<url>", one "BOOTSTRAP-STEP <name> ok <seconds>s" per
 # step and last "BOOTSTRAP-OK steps=<list> elapsed=<seconds>s" (exit 0); "BOOTSTRAP-FAIL <step> <reason>"
@@ -22,6 +24,9 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 PRODUCTION=SC.Core.BP.SCDefaultProduction
+# where BasketRisk.Setup.Dataset reads the files (its DATADIR parameter)
+DATASET_DIR=/tmp/basketrisk-dataset
+export IRIS_NS=SC
 WEB_PORT="${BASKETRISK_WEB_PORT:-52773}"
 READY_TIMEOUT=600
 STEP=target
@@ -89,6 +94,26 @@ step_dataset_fetch() {
   grep '^FETCH-DATASET-OK ' <<<"$OUT"
 }
 
+step_classes() {
+  local rc=0
+  OUT=$(bash scripts/compile.sh BasketRisk/Setup/Dataset.cls 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf '%s\n' "$OUT" >&2
+    fail "compile.sh exit $rc"
+  fi
+}
+
+step_dataset() {
+  # a fresh copy every run: nothing left over from an earlier staging is read
+  docker exec -u root "$SCO_CONTAINER" rm -rf "$DATASET_DIR" || fail "could not remove $DATASET_DIR"
+  docker exec -u root "$SCO_CONTAINER" mkdir -p "$DATASET_DIR" || fail "could not create $DATASET_DIR"
+  docker cp build/sco-data/. "$SCO_CONTAINER:$DATASET_DIR" || fail "docker cp of build/sco-data failed"
+  docker exec -u root "$SCO_CONTAINER" chmod -R a+rX "$DATASET_DIR" || fail "could not open $DATASET_DIR to IRIS"
+  iris 'do ##class(BasketRisk.Setup.Dataset).Load()' || fail "the IRIS session failed"
+  grep '^@@DATASET-OK ' <<<"$OUT" \
+    || fail "$(grep -m 1 '^@@DATASET-ERROR ' <<<"$OUT" || echo 'no result line from the loader')"
+}
+
 run_step() {
   STEP=$1
   local start=$SECONDS
@@ -119,5 +144,7 @@ run_step ready
 run_step passwords
 run_step production
 run_step dataset-fetch
+run_step classes
+run_step dataset
 
 echo "BOOTSTRAP-OK steps=$DONE elapsed=${SECONDS}s"
