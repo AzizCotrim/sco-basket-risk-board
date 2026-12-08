@@ -14,6 +14,9 @@ Parameter HOMENAMESPACE = "SC";
 /// The accepted account names.
 Parameter NAMEPATTERN = "[A-Za-z][A-Za-z0-9_.\-]{2,31}";
 
+/// The password every account of the image starts with.
+Parameter SHIPPED = "SYS";
+
 /// The globals of the Analytics result cache.
 Parameter CACHEGLOBAL = "DeepSee.Cache.*";
 
@@ -78,6 +81,212 @@ ClassMethod Ensure(name As %String, passwordFile As %String) As %Status
         write !,"@@DEMO-USER-ERROR ",$translate($system.Status.GetErrorText(sc),$char(13,10),"  "),!
     }
     quit sc
+}
+
+/// Proves that the account is read only: it exists, holds exactly the two roles and no escalation role, is
+/// enabled, and neither its roles (granted roles included) nor a public permission give %All or a write on a
+/// database resource other than %DB_IRISTEMP. The temporary database is accepted (author's decision):
+/// SC_SC_API_RO itself and every account of an instance may write it, and it holds no data of the app.
+/// Prints "@@DEMO-VERIFY-OK name=<name> roles=2 write=0" or "@@DEMO-VERIFY-ERROR <text>". Changes nothing.
+ClassMethod Verify(name As %String) As %Status
+{
+    set sc=$$$OK
+    try {
+        set sc=..Read(name,.exists,.have)
+        if $$$ISOK(sc),'exists set sc=$$$ERROR($$$GeneralError,"no account "_name)
+        if $$$ISOK(sc) {
+            if ..Sorted($get(have("Roles")))'=..Sorted(..#ROLES) {
+                set sc=$$$ERROR($$$GeneralError,"account "_name_" holds roles "_$get(have("Roles"))_" instead of "_..#ROLES)
+            } elseif $get(have("EscalationRoles"))'="" {
+                set sc=$$$ERROR($$$GeneralError,"account "_name_" holds escalation roles "_have("EscalationRoles"))
+            } elseif '$get(have("Enabled")) {
+                set sc=$$$ERROR($$$GeneralError,"account "_name_" is disabled")
+            }
+        }
+        if $$$ISOK(sc) set sc=..Writes(have("Roles"),.byRole)
+        if $$$ISOK(sc) set sc=..PublicWrites(.byPublic)
+        if $$$ISOK(sc),(byRole'="")||(byPublic'="") {
+            set sc=$$$ERROR($$$GeneralError,"account "_name_" may write: roles ["_byRole_"] public ["_byPublic_"]")
+        }
+    } catch ex {
+        set sc=ex.AsStatus()
+    }
+    if $$$ISOK(sc) {
+        write !,"@@DEMO-VERIFY-OK name=",name," roles=",$length(..#ROLES,",")," write=0",!
+    } else {
+        write !,"@@DEMO-VERIFY-ERROR ",$translate($system.Status.GetErrorText(sc),$char(13,10),"  "),!
+    }
+    quit sc
+}
+
+/// The write privileges that a comma list of roles gives, following granted roles: "%All", or
+/// "<resource> via <role>" for each database resource with W other than %DB_IRISTEMP. "" when there is none.
+/// An unknown role is an error.
+ClassMethod Writes(roles As %String, Output grants As %String) As %Status
+{
+    set grants=""
+    // read before the switch to %SYS, where the parameters of this class are not visible
+    set temporary="%DB_"_$zconvert(..#CACHEDATABASE,"U")
+    set pending=..Sorted(roles)
+    new $namespace
+    set $namespace="%SYS"
+    set sc=$$$OK
+    for {
+        quit:pending=""
+        set role=$piece(pending,",",1),pending=$piece(pending,",",2,*)
+        continue:role=""
+        continue:$data(seen($zconvert(role,"U")))
+        set seen($zconvert(role,"U"))=""
+        if $zconvert(role,"U")="%ALL" {
+            set grants=grants_$select(grants="":"",1:",")_"%All"
+            continue
+        }
+        kill have
+        set sc=##class(Security.Roles).Get(role,.have)
+        quit:$$$ISERR(sc)
+        set resources=$get(have("Resources"))
+        for i=1:1:$length(resources,",") {
+            set resource=$piece($piece(resources,",",i),":",1)
+            set permission=$zconvert($piece($piece(resources,",",i),":",2),"U")
+            continue:$zconvert($extract(resource,1,4),"U")'="%DB_"
+            continue:permission'["W"
+            continue:$zconvert(resource,"U")=temporary
+            set grants=grants_$select(grants="":"",1:",")_resource_" via "_role
+        }
+        set granted=$get(have("GrantedRoles"))
+        if granted'="" set pending=pending_$select(pending="":"",1:",")_granted
+    }
+    quit sc
+}
+
+/// The database resources other than %DB_IRISTEMP that everybody may write, as a comma list, or "". Every
+/// account holds a public permission without any role.
+ClassMethod PublicWrites(Output grants As %String) As %Status
+{
+    set grants=""
+    set temporary="%DB_"_$zconvert(..#CACHEDATABASE,"U")
+    new $namespace
+    set $namespace="%SYS"
+    set rows=##class(%ResultSet).%New("Security.Resources:List")
+    set sc=rows.Execute("*")
+    if $$$ISERR(sc) quit sc
+    set examined=0
+    while rows.Next(.sc) {
+        set resource=rows.Get("Name")
+        continue:$zconvert($extract(resource,1,4),"U")'="%DB_"
+        set examined=examined+1
+        continue:$zconvert(rows.Get("PublicPermission"),"U")'["W"
+        continue:$zconvert(resource,"U")=temporary
+        set grants=grants_$select(grants="":"",1:",")_resource
+    }
+    if $$$ISOK(sc),'examined set sc=$$$ERROR($$$GeneralError,"no database resource was examined")
+    quit sc
+}
+
+/// Checks, without a login, that accounts no longer have the password the image ships with: each account's
+/// stored hash is compared with the hash of that password under the account's own salt and algorithm
+/// (Security.Users.CheckPassword, which counts no login attempt). names is a comma list; "" means every
+/// enabled account. Prints "@@DEMO-DEFAULTS-OK accounts=<examined> open=0",
+/// "@@DEMO-DEFAULTS-OPEN open=<n> names=<list>" (with an error status) or "@@DEMO-DEFAULTS-ERROR <text>".
+/// Examining no account is an error, and so is a name with no account.
+ClassMethod CheckDefaults(names As %String = "", Output examined As %Integer, Output open As %Integer, Output openNames As %String) As %Status
+{
+    set examined=0,open=0,openNames=""
+    set shipped=..#SHIPPED
+    set sc=$$$OK
+    try {
+        set list=..Sorted(names)
+        if names="" set sc=..EnabledAccounts(.list)
+        if $$$ISOK(sc) set sc=..Compare(list,shipped,.examined,.open,.openNames)
+        if $$$ISOK(sc),'examined set sc=$$$ERROR($$$GeneralError,"no account was examined")
+    } catch ex {
+        set sc=ex.AsStatus()
+    }
+    if $$$ISERR(sc) {
+        write !,"@@DEMO-DEFAULTS-ERROR ",$translate($system.Status.GetErrorText(sc),$char(13,10),"  "),!
+        quit sc
+    }
+    if open {
+        write !,"@@DEMO-DEFAULTS-OPEN open=",open," names=",openNames,!
+        quit $$$ERROR($$$GeneralError,"accounts with the shipped password: "_openNames)
+    }
+    write !,"@@DEMO-DEFAULTS-OK accounts=",examined," open=0",!
+    quit $$$OK
+}
+
+/// The names of the enabled accounts, as a comma list.
+ClassMethod EnabledAccounts(Output list As %String) As %Status [ Private ]
+{
+    set list=""
+    new $namespace
+    set $namespace="%SYS"
+    set rows=##class(%ResultSet).%New("Security.Users:List")
+    set sc=rows.Execute("*")
+    if $$$ISERR(sc) quit sc
+    while rows.Next(.sc) {
+        set name=rows.Get("Name")
+        set user=##class(Security.Users).%OpenId($zconvert(name,"L"),,.opened)
+        if '$isobject(user) {
+            set sc=opened
+            quit
+        }
+        if user.Enabled set list=list_$select(list="":"",1:",")_name
+    }
+    quit sc
+}
+
+/// Counts the accounts of the list and those whose password is the given one.
+ClassMethod Compare(list As %String, password As %String, ByRef examined As %Integer, ByRef open As %Integer, ByRef openNames As %String) As %Status [ Private ]
+{
+    new $namespace
+    set $namespace="%SYS"
+    set sc=$$$OK
+    for i=1:1:$length(list,",") {
+        set name=$piece(list,",",i)
+        continue:name=""
+        set user=##class(Security.Users).%OpenId($zconvert(name,"L"))
+        if '$isobject(user) {
+            set sc=$$$ERROR($$$GeneralError,"no account "_name)
+            quit
+        }
+        set examined=examined+1
+        if ##class(Security.Users).CheckPassword(.user,password) {
+            set open=open+1
+            set openNames=openNames_$select(openNames="":"",1:",")_name
+        }
+    }
+    quit sc
+}
+
+/// Demo mode only: gives an account a random password that is neither stored nor printed. Used for
+/// UnknownUser, which has no role, so the first-start password file leaves it with the shipped one. The
+/// account is not created, enabled or given anything. Prints "@@DEMO-PASSWORD-OK name=<name>" or
+/// "@@DEMO-PASSWORD-ERROR <text>".
+ClassMethod ReplacePassword(name As %String = "UnknownUser") As %Status
+{
+    set sc=$$$OK
+    try {
+        set sc=..Read(name,.exists,.have)
+        if $$$ISOK(sc),'exists set sc=$$$ERROR($$$GeneralError,"no account "_name)
+        if $$$ISOK(sc) set sc=..SetRandomPassword(name)
+    } catch ex {
+        set sc=ex.AsStatus()
+    }
+    if $$$ISOK(sc) {
+        write !,"@@DEMO-PASSWORD-OK name=",name,!
+    } else {
+        write !,"@@DEMO-PASSWORD-ERROR ",$translate($system.Status.GetErrorText(sc),$char(13,10),"  "),!
+    }
+    quit sc
+}
+
+/// Sets 32 random bytes, as text, as the password of an existing account.
+ClassMethod SetRandomPassword(name As %String) As %Status [ Private ]
+{
+    set props("Password")=$system.Encryption.Base64Encode($system.Encryption.GenCryptRand(32),1)
+    new $namespace
+    set $namespace="%SYS"
+    quit ##class(Security.Users).Modify(name,.props)
 }
 
 /// Reads the first line of the file into password and deletes the file.
