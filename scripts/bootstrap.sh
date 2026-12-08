@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Third install command: make a fresh instance of compose.yaml ready for Basket Risk Board.
+# Third install command: turn a fresh instance of compose.yaml into a complete Basket Risk Board.
 #
 # Usage:
 #   docker compose up -d --wait
@@ -19,6 +19,16 @@
 #   app         the app loaded from module.xml through IPM, production hosts switched off
 #               (scripts/install_app.sh)
 #   dataset     load the 17 SC_Data tables; a complete table is skipped, a partial one stops the run
+#   weather     the weather source answers hourly data from inside the SCO container (replay from
+#               weather-mock, or the URL of the container's BASKETRISK_WEATHER_URL)
+#   zone-data   sensor readings generated (data/sensor-readings.csv, not versioned), then zones,
+#               readings, lot links, the shipment cube and the Power BI views
+#   replay      CallInterval 2 on the humidity Service, then the three hosts are switched on. A Service
+#               that is already on is left alone. The interval is not restored
+#   board       wait up to 900 s for the replay of Today 2026-12-11 up to 2026-11-26T17:00 and compare
+#               it with the committed key (scripts/check_humidity.sh)
+#   checks      the Lot API and the briefing against their keys (check_lots.sh, check_briefing.sh)
+# The board and checks steps compare with the recorded replay, so a live weather install stops at board.
 #
 # Output: "BOOTSTRAP target container=<name> web=<url>", one "BOOTSTRAP-STEP <name> ok <seconds>s" per
 # step and last "BOOTSTRAP-OK steps=<list> elapsed=<seconds>s" (exit 0); "BOOTSTRAP-FAIL <step> <reason>"
@@ -32,6 +42,13 @@ DATASET_DIR=/tmp/basketrisk-dataset
 export IRIS_NS=SC
 WEB_PORT="${BASKETRISK_WEB_PORT:-52773}"
 READY_TIMEOUT=600
+# where BasketRisk.Setup.ZoneData reads the files (its DATADIR parameter)
+ZONE_DIR=/tmp/basketrisk-data
+SERVICE=BasketRisk.Humidity.Service
+BOARD_TODAY=2026-12-11
+BOARD_UNTIL=2026-11-26T17:00
+BOARD_WAIT=900
+WEATHER_MODE=replay
 STEP=target
 DONE=""
 
@@ -97,8 +114,8 @@ step_dataset_fetch() {
   grep '^FETCH-DATASET-OK ' <<<"$OUT"
 }
 
-# Runs a script of this directory that ends in <marker>-OK or <marker>-FAIL. Shows its own notes and
-# its result line; the whole transcript only on failure.
+# Runs a script of this directory that ends in <marker>-OK or <marker>-FAIL. Shows its own notes, its
+# result line and the @@<marker>-OK line from IRIS; the whole transcript only on failure.
 child() {
   local script=$1 marker=$2 rc=0
   OUT=$(bash "scripts/$script" 2>&1) || rc=$?
@@ -106,7 +123,7 @@ child() {
     printf '%s\n' "$OUT" >&2
     fail "$(grep -m 1 "^$marker-FAIL " <<<"$OUT" || echo "$script exit $rc without a result line")"
   fi
-  grep -E "^(${script//./\\.}: |$marker-OK )" <<<"$OUT"
+  grep -E "^(${script//./\\.}: |@@$marker-OK |$marker-OK )" <<<"$OUT"
 }
 
 step_ipm() { child install_ipm.sh INSTALL-IPM; }
@@ -122,6 +139,118 @@ step_dataset() {
   iris 'do ##class(BasketRisk.Setup.Dataset).Load()' || fail "the IRIS session failed"
   grep '^@@DATASET-OK ' <<<"$OUT" \
     || fail "$(grep -m 1 '^@@DATASET-ERROR ' <<<"$OUT" || echo 'no result line from the loader')"
+}
+
+step_weather() {
+  local url target body="" hours deadline=$((SECONDS + 30))
+  # the container's own variable is what the Service reads, not the one of this shell
+  url=$(docker exec "$SCO_CONTAINER" printenv BASKETRISK_WEATHER_URL 2>/dev/null) || url=""
+  if [ -z "$url" ]; then
+    WEATHER_MODE=replay
+    target=http://weather-mock:8080/v1/forecast
+  else
+    WEATHER_MODE=live
+    target="${url%/}/v1/forecast?latitude=0&longitude=0&hourly=temperature_2m,dew_point_2m&past_days=1&forecast_days=1"
+  fi
+  until body=$(docker exec "$SCO_CONTAINER" curl -sf -m 20 "$target" 2>/dev/null) && [ -n "$body" ]; do
+    [ "$SECONDS" -lt "$deadline" ] || fail "$SCO_CONTAINER cannot read the $WEATHER_MODE weather source"
+    sleep 5
+  done
+  hours=$(python3 -I -c 'import json, sys
+n = len(json.load(sys.stdin)["hourly"]["time"])
+sys.exit(1) if n < 1 else print(n)' <<<"$body" 2>/dev/null) \
+    || fail "the $WEATHER_MODE weather source did not answer hourly data"
+  echo "BOOTSTRAP-WEATHER mode=$WEATHER_MODE hours=$hours"
+}
+
+# The zone tables are loaded only while they are empty: a rerun keeps their rows, also under a running
+# replay. The cube and the views can be built again at any time.
+step_zone_data() {
+  local counts
+  python3 -I scripts/gen_sensor_readings.py || fail "the sensor readings could not be generated"
+  docker exec -u root "$SCO_CONTAINER" rm -rf "$ZONE_DIR" || fail "could not remove $ZONE_DIR"
+  docker exec -u root "$SCO_CONTAINER" mkdir -p "$ZONE_DIR" || fail "could not create $ZONE_DIR"
+  docker cp data/. "$SCO_CONTAINER:$ZONE_DIR" || fail "docker cp of data/ failed"
+  docker exec -u root "$SCO_CONTAINER" chmod -R a+rX "$ZONE_DIR" || fail "could not open $ZONE_DIR to IRIS"
+  iris \
+    'set sc=##class(BasketRisk.Setup.ZoneData).Counts(.z,.r,.l)' \
+    'write !,"@@ZONECOUNTS ",$select($system.Status.IsOK(sc):z_" "_r_" "_l,1:"error"),!' \
+    || fail "the IRIS session failed"
+  counts=$(sed -n 's/^@@ZONECOUNTS //p' <<<"$OUT")
+  if [ "$counts" = "0 0 0" ]; then
+    iris 'do ##class(BasketRisk.Setup.Install).AfterData()' || fail "the IRIS session failed"
+    grep '^@@INSTALL-DATA-OK ' <<<"$OUT" \
+      || fail "$(grep -m 1 '^@@INSTALL-DATA-ERROR ' <<<"$OUT" || echo 'no result line from the data setup')"
+  elif [[ "$counts" =~ ^[1-9][0-9]*\ [1-9][0-9]*\ [1-9][0-9]*$ ]]; then
+    iris \
+      'set f=0,sc=##class(BasketRisk.Setup.Briefing).BuildCube(.f)' \
+      'write !,$select($system.Status.IsOK(sc)&&(f>0):"@@CUBE-OK facts="_f,1:"@@CUBE-ERROR facts="_f_" "_$system.Status.GetErrorText(sc)),!' \
+      'do ##class(BasketRisk.Setup.BIViews).Install()' \
+      || fail "the IRIS session failed"
+    grep -q '^@@CUBE-OK ' <<<"$OUT" || fail "$(grep -m 1 '^@@CUBE-ERROR ' <<<"$OUT" || echo 'no cube result line')"
+    grep -q '^@@BRIEFING-VIEWS-OK ' <<<"$OUT" \
+      || fail "$(grep -m 1 '^@@BRIEFING-VIEWS-ERROR ' <<<"$OUT" || echo 'no views result line')"
+    echo "BOOTSTRAP-STEP zone-data kept (zones, readings, lot links: $counts)"
+  else
+    fail "unexpected zone, reading and lot link counts: ${counts:-none}; reset with docker compose down -v"
+  fi
+}
+
+# 1 or 0, the Enabled flag of a host in the Status() lines held by OUT; empty when the host is absent
+enabled() { sed -n "s/^@@ITEM $1 class=[^ ]* enabled=\([01]\) .*/\1/p" <<<"$OUT"; }
+
+# Changing a setting of a running Service restarts the replay, so nothing is changed once it is on.
+step_replay() {
+  local name on flags="" lines=()
+  iris 'do ##class(BasketRisk.Setup.Production).Status()' || fail "the IRIS session failed"
+  for name in BasketRisk.Issue.Operation BasketRisk.Humidity.Process "$SERVICE"; do
+    on=$(enabled "$name")
+    [ -n "$on" ] || fail "$name is not in the production"
+    flags+=$on
+    [ "$on" = 1 ] || lines+=("if \$system.Status.IsOK(sc) { set sc=##class(Ens.Director).EnableConfigItem(\"$name\",1,0) }")
+  done
+  if [ "${flags:2}" = 1 ]; then
+    echo "BOOTSTRAP-STEP replay kept"
+    return
+  fi
+  # all three off: one call of the setup class. Some already on (an interrupted run): only the others
+  if [ "$flags" = 000 ]; then
+    lines=('if $system.Status.IsOK(sc) { set sc=##class(BasketRisk.Setup.Production).Enable(1) }')
+  else
+    lines+=('if $system.Status.IsOK(sc) { set sc=##class(BasketRisk.Setup.Production).Apply() }')
+  fi
+  iris \
+    "set sc=##class(BasketRisk.Setup.Production).SetSettings(\"$SERVICE\",\$listbuild(\$listbuild(\"Adapter\",\"CallInterval\",\"2\")))" \
+    "${lines[@]}" \
+    'write !,$select($system.Status.IsOK(sc):"@@REPLAY-OK",1:"@@REPLAY-ERROR "_$system.Status.GetErrorText(sc)),!' \
+    || fail "the IRIS session failed"
+  grep -q '^@@REPLAY-OK' <<<"$OUT" || fail "$(grep -m 1 '^@@REPLAY-ERROR ' <<<"$OUT" || echo 'no result line')"
+  echo "BOOTSTRAP-STEP replay started"
+}
+
+# Runs a check script; shows its OK line, or its whole output and fails.
+check() {
+  local script=$1 marker=$2 rc=0
+  shift 2
+  OUT=$(bash "scripts/$script" "$@" 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || ! grep -q "^$marker-OK " <<<"$OUT"; then
+    printf '%s\n' "$OUT" >&2
+    fail "$script exit $rc: $(grep -m 1 -E "^($marker-|DIFF )" <<<"$OUT" || echo 'no result line')"
+  fi
+  grep "^$marker-OK " <<<"$OUT"
+}
+
+step_board() {
+  [ "$WEATHER_MODE" = replay ] || fail "live weather has no answer key: the app is installed and the hosts are on, \
+but the board and the checks compare with the replay. For the demo board, unset BASKETRISK_WEATHER_URL, \
+run docker compose up -d --wait and this script again"
+  echo "bootstrap: waiting up to ${BOARD_WAIT}s for the replay to reach $BOARD_UNTIL (several minutes)"
+  check check_humidity.sh CHECK-HUMIDITY --today "$BOARD_TODAY" --until "$BOARD_UNTIL" --wait "$BOARD_WAIT"
+}
+
+step_checks() {
+  check check_lots.sh CHECK-LOTS --base "http://localhost:$WEB_PORT/api/SC/basketrisk/v1"
+  check check_briefing.sh CHECK-BRIEFING --base "http://localhost:$WEB_PORT/basketrisk"
 }
 
 run_step() {
@@ -158,5 +287,10 @@ run_step dataset-fetch
 run_step ipm
 run_step app
 run_step dataset
+run_step weather
+run_step zone-data
+run_step replay
+run_step board
+run_step checks
 
 echo "BOOTSTRAP-OK steps=$DONE elapsed=${SECONDS}s"
