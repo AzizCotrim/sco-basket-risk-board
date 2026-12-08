@@ -52,10 +52,10 @@ LOAD_PAUSE_S = 1
 
 # criterion -> the states it is measured in; None means every state
 ALL_STATES = None
-CRITERIA = {
-    "AC-1": ("ok",),
-    "AC-4": ("ok",),
-}
+CRITERIA = {"AC-%d" % n: ("ok",) for n in range(1, 21)}
+CRITERIA.update({"AC-8": ("nodata",), "AC-9": ("unavailable",), "AC-10": ALL_STATES, "AC-13": ALL_STATES,
+                 "AC-20": ALL_STATES})
+COMPARE = "AC-20"       # measured only with --compare-text
 
 HARNESS_HTML = """<!DOCTYPE html>
 <html lang="en">
@@ -171,11 +171,14 @@ def run_browser(browser, url):
     return result
 
 
-def measure_state(browser, state, wanted, page):
-    """The measurements of one state: a list of {ac, viewport, pass, measured}."""
+def measure_state(browser, state, wanted, page, base):
+    """The measurements of one state: a list of {ac, viewport, pass, measured}. base is the page that
+    AC-20 compares with, or None."""
     config = {"state": state, "criteria": wanted}
     harness = HARNESS_HTML % (json.dumps(config), HARNESS_JS.read_text(encoding="utf-8"))
     files = {"/index.html": Path(page).read_bytes(), "/layout-check.html": harness.encode("utf-8")}
+    if base is not None:
+        files["/base.html"] = Path(base).read_bytes()
     preview, preview_port = start_preview(state)
     try:
         front = make_front(preview_port, files)
@@ -201,9 +204,14 @@ def main(argv):
     p.add_argument("--state", action="append", choices=states)
     p.add_argument("--only", action="append", choices=sorted(CRITERIA, key=number), metavar="AC-n")
     p.add_argument("--page", default=str(PAGE))
+    p.add_argument("--compare-text", metavar="BASE_FILE")
     a = p.parse_args(argv)
     chosen = a.state or list(states)
     criteria = sorted(set(a.only or CRITERIA), key=number)
+    if a.compare_text is None:
+        if a.only and COMPARE in a.only:
+            p.error("%s needs --compare-text BASE_FILE" % COMPARE)
+        criteria = [c for c in criteria if c != COMPARE]
 
     browser = find_browser()
     if browser is None:
@@ -217,7 +225,7 @@ def main(argv):
         if not wanted:
             continue
         try:
-            results = measure_state(browser, state, wanted, a.page)
+            results = measure_state(browser, state, wanted, a.page, a.compare_text)
         except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as ex:
             print("LAYOUT harness %s - fail %s" % (state, ex))
             failed.append("harness %s" % state)

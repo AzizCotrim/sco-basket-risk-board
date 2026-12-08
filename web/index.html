@@ -26,13 +26,14 @@
   --md: 16px;
   --lg: 24px;
   --xl: 32px;
+  --2xl: 48px;
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
 html { background: var(--page); }
 body {
   margin: 0;
-  padding: 0 var(--lg) 48px var(--lg);
+  padding: 0 var(--lg) var(--2xl) var(--lg);
   font-family: var(--font);
   font-size: 16px;
   font-weight: 400;
@@ -47,9 +48,13 @@ header.top {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--md);
-  padding: var(--lg) 0 var(--md) 0;
+  padding: var(--lg) 0 var(--xl) 0;
 }
 h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+p { margin: 0; }
+td p + p { margin-top: var(--xs); }
+.table-wrap + .blocked { margin-top: var(--sm); }
+strong { font-weight: 600; }
 .subtitle { margin: var(--xs) 0 0 0; color: var(--text-muted); font-size: 14px; }
 .meta { margin: var(--sm) 0 0 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 14px; }
 .meta li { margin: 0; }
@@ -65,7 +70,13 @@ button {
   border-radius: 4px;
   cursor: pointer;
 }
-button:disabled { cursor: default; opacity: 0.7; }
+button:disabled, .card button.card-button:disabled {
+  color: var(--text-muted);
+  background: var(--neutral-bg);
+  border-color: var(--border);
+  opacity: 1;
+  cursor: default;
+}
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .message {
   margin: 0 0 var(--xl) 0;
@@ -144,7 +155,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 .blocked strong { font-weight: 600; }
 .week {
   margin: 0;
-  padding: var(--md);
+  padding: var(--lg);
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -192,9 +203,9 @@ table.card-table { min-width: 0; table-layout: fixed; overflow-wrap: break-word;
 .scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom: 1px solid var(--border); }
 .scroll thead th:first-child { z-index: 2; }
 th, td { padding: var(--sm) var(--md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
-tbody th { font-weight: 400; }
+tbody > tr > th { font-weight: 400; }
 th { font-weight: 600; white-space: nowrap; }
-tbody tr:last-child > td { border-bottom: 0; }
+tbody > tr:last-child > th, tbody > tr:last-child > td { border-bottom: 0; }
 th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 th:first-child, td:first-child { position: sticky; left: 0; background: var(--surface); }
 th .code, td .code { display: block; color: var(--text-muted); }
@@ -216,6 +227,28 @@ tr.detail-row > td { position: static; }
 .detail-box .chip { margin-top: var(--xs); }
 .lot { display: block; }
 .short-id { position: relative; white-space: nowrap; }
+@media (min-width: 640px) and (max-width: 1199px) {
+  #board th, #board td { padding-left: var(--sm); padding-right: var(--sm); }
+}
+/* Phone widths: the tables stay tables. The board wrapper scrolls, its first column stays in view and
+   wraps, and the row detail is as wide as the visible part of the wrapper. */
+@media (max-width: 639px) {
+  .detail-box table.components { min-width: 720px; }
+  body { padding-left: var(--md); padding-right: var(--md); }
+  table:not(.card-table) th, table:not(.card-table) td { padding-left: var(--sm); padding-right: var(--sm); }
+  table:not(.card-table) tr > th:first-child {
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #board button.detail-button { width: 100%; padding: 0 var(--xs); }
+  #board > .table-wrap > table { min-width: 960px; }
+  #board > .table-wrap { container-type: inline-size; }
+  #board tr.detail-row > td { padding-left: var(--sm); padding-right: var(--sm); }
+  .detail-box { position: sticky; left: var(--sm); width: calc(100cqw - 2 * var(--sm)); min-width: 0; }
+}
 </style>
 </head>
 <body>
@@ -1364,7 +1397,9 @@ tr.detail-row > td { position: static; }
       rows.push(tableRow([item, cell("num", count(one.quantityPerBasket)), cell("num", count(one.goodStock)),
         cell("num", count(one.heldStock)), cell("num", count(one.maxBaskets)), lotsCell(one.usedLots, packable.packable)]));
     }
-    return detailTable([["Item", ""], ["Per basket", "num"], ["Good stock", "num"], ["Held", "num"], ["Max baskets", "num"], ["Lots to use", ""]], rows, false);
+    var wrap = detailTable([["Item", ""], ["Per basket", "num"], ["Good stock", "num"], ["Held", "num"], ["Max baskets", "num"], ["Lots to use", ""]], rows, false);
+    wrap.firstChild.classList.add("components");
+    return wrap;
   }
 
   /* The item names the components section received, for the sections that carry only item codes. */
