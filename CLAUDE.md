@@ -72,9 +72,10 @@ Always compile after changing a class and read the output. Never report success 
   `do ##class(Security.Users).UnExpireUserPasswords("*")` in namespace `%SYS`.
 - **Linux data dir permission**: `sco-ce-setup/external` must exist and be owned by `51773:51773`
   before the first `up`, otherwise IRIS cannot write its durable data.
-- **Dataset headers**: the contest CSVs in `dataset/` use friendly headers that the SCO loader
-  rejects. `scripts/remap_dataset.py dataset <out-dir>` rewrites them to SC_Data column names;
-  the output is loaded via Workbench → Load sample data. Never edit `dataset/` itself.
+- **Dataset headers**: the contest CSVs are not in the repo. `bash scripts/fetch_dataset.sh` downloads
+  them to `build/download/dataset/`; their friendly headers are rejected by the SCO loader, so
+  `scripts/remap_dataset.py` rewrites them to SC_Data column names (output in `build/sco-data/`).
+  `scripts/bootstrap.sh` loads them. Never edit the downloaded CSVs.
 
 ## SCO reference — read before touching SCO APIs
 The Workbench ships SCO-specific skills. Read the relevant one before planning code that uses
