@@ -398,19 +398,30 @@ do ##class(BasketRisk.Setup.Production).Enable(1)
 | A10 | Community Edition license terms permit a public contest demo | Pattern 5 | Author should confirm |
 | A11 | Files must be listed in module.xml to ship in a published package | Pattern 4 | Registry install misses files |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **"`docker compose up` in at most 3 commands".** Recommendation: clone, `docker compose up -d --wait`, `bash scripts/bootstrap.sh`. Confirm this reading satisfies PKG-01.
+   RESOLVED by D-22: the three commands are `git clone`, `docker compose up -d --wait`, `bash scripts/bootstrap.sh`.
 2. **Replay pace left at 2 s** after install and on the demo. Recommended; confirm.
+   RESOLVED by D-23: the replay stays at 2 s per simulated hour after install and on the demo; `CallInterval` is not restored.
 3. **Eval method** (temporary items on a running local production, versus a disposable instance) and the exact input values for "just below 50", "50 or more", "high again". Author approves the key.
+   RESOLVED by D-24 and D-30: temporary production items on real classes with their own issue prefix, run on the production of the disposable development instance, cleaned up, never on the public demo. The exact input values are approved by the author at the 06-03 Task 2 checkpoint, before the key is committed.
 4. **Demo user:** name, published password, and the 5-wrong-passwords lockout. Options: raise or disable `InvalidLoginLimit` on the demo server only (security setting, author decision), or a scheduled re-enable.
+   RESOLVED by D-26 for the lockout: the reverse proxy checks the published password and forwards an internal one, so wrong passwords never reach IRIS; `InvalidLoginLimit` is not changed. The user name and published password are chosen by the author at the 06-07 Task 2 checkpoint.
 5. **Proxy methods and extras:** GET/HEAD only is derived from D-08; should `docs/openapi.json` be public too? Not recommended without a request.
+   RESOLVED by D-08: the public surface is the briefing and the API only, read-only (GET and HEAD under the two prefixes in 06-07); `docs/openapi.json` is not served, as there is no request for it.
 6. **IPM:** publish to the community registry (checkbox) or only ship `module.xml`? Should install leave hosts disabled with a README step to enable (recommended, follows `manage-production`)?
+   RESOLVED by D-27: published to the community registry through Open Exchange (the author ticks the box); an IPM install leaves the production hosts disabled with a documented step to enable them, and the bootstrap enables them after the data load.
 7. **Bonus Table:** state of BON-01 and BON-02.
+   RESOLVED by plan checkpoint: the author gives the status of BON-01 and BON-02 at the 06-13 Task 2 checkpoint; a row without a status is shown as not claimed.
 8. **Server facts:** actual specs, OS, existing services on 80/443, DNS record; confirm before the first deploy.
+   RESOLVED by plan checkpoint: the author creates the DNS record and gives the SSH target at the 06-12 Task 2 checkpoint, and the approved preflight (06-10 tool, 06-12 run) reads OS, Docker, Compose, memory, disk and listeners on 80 and 443 before any deploy.
 9. **Going public:** `.planning/` is tracked and the CSVs stay in git history. Is either a problem? Do not rewrite history without an explicit decision. Scan for secrets and personal data before publishing.
+   RESOLVED by D-28: git history is not rewritten (`.planning/` and past CSVs become public); a scan for secrets and personal data runs before publishing (06-14).
 10. **Template `setup.sh`** stays in the repo (unedited) or is removed to avoid judges running it?
+   RESOLVED by D-29: `setup.sh` stays unedited; the README points judges to `bootstrap.sh` and mentions `setup.sh` only for the optional Workbench.
 11. **Parallel disposable instance for development:** may a second project on other ports run next to the current one (about 6.4 GiB available) to iterate without stopping it? D-05 still governs the official clean-clone test.
+   RESOLVED by D-25, D-31 and D-32: a second disposable instance on other ports may run next to the author's stack; at most one at a time (the development instance is stopped before the local demo instance starts); spikes and tests on disposable instances need no per-run approval, while D-05 still governs each clean-clone run.
 
 ## Environment Availability
 
@@ -460,7 +471,7 @@ All IRIS commands need `SCO_CONTAINER` when the instance is not `sco-ce-setup-sc
 - **Phase gate:** one approved clean-clone run from scratch (D-05) plus `check_demo.sh`.
 - No long waits: use the accelerated replay in every test.
 
-### Wave 0 Gaps (spikes need author approval; they touch containers or IRIS)
+### Wave 0 Gaps (superseded by D-32: spikes on disposable instances need no per-run approval; changes to the author's environment, clean-clone runs and VPS connections still do)
 - [ ] Fresh-instance spike: A1, password-file and `CSP.ini`, named volume, peak `docker stats`
 - [ ] IPM spike: A2, A3
 - [ ] Read-only user spike: A4 against `/basketrisk/data` and the Lot API

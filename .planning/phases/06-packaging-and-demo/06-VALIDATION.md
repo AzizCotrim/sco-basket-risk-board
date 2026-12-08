@@ -49,13 +49,14 @@ Task IDs are assigned by the plans.
 | PKG-01 | Clean clone to complete board; 17 table counts; rerun safe | end to end | `bash scripts/bootstrap.sh` ending in `BOOTSTRAP-OK` | ❌ W0 | ⬜ pending |
 | PKG-01 | Checksum manifest rejects a changed CSV; loader refuses partial table | unit | `unittest` + `bash scripts/run_tests.sh DatasetTest` | ❌ W0 | ⬜ pending |
 | PKG-06 | Module installs on a fresh instance; `BasketRiskFront` in the right database; anonymous gets 401 | smoke | `scripts/check_ipm.sh` | ❌ W0 | ⬜ pending |
-| DEMO-01 | Allowed paths 401 anonymous / 200 demo user; others 404; writes refused; default password fails | integration | `scripts/check_demo.sh --base <url>` | ❌ W0 | ⬜ pending |
+| DEMO-01 | Allowed paths 401 anonymous / 200 demo user; others 404; writes refused | integration | `scripts/check_demo.sh --base <url>` | ❌ W0 | ⬜ pending |
+| DEMO-01 | No enabled account keeps the shipped password (checked inside IRIS, no login; the test shows the check can fail) | unit + integration | `bash scripts/run_tests.sh DemoUserTest`, `DemoUser.CheckDefaults()` on the demo container | ❌ W0 | ⬜ pending |
 | DEMO-01 | Existing figures read as the demo user | integration | `check_lots.sh`, `check_briefing.sh` with `BASKETRISK_API_USER` | ✅ (may need adapting) | ⬜ pending |
-| DEMO-02 | Same from outside; 1972 and 52773 closed; valid certificate | smoke, after approved deploy | `scripts/check_demo.sh --base https://sco.azizcotrim.tech --external` | ❌ W0 | ⬜ pending |
+| DEMO-02 | Same from outside; 1972 and 52773 closed; valid certificate (staging: only the staging roots trusted) | smoke, inside an approved deploy only | `scripts/deploy_demo.sh deploy` runs `scripts/check_demo.sh --base https://sco.azizcotrim.tech --external [--ca-file deploy/letsencrypt-staging-roots.pem]` | ❌ W0 | ⬜ pending |
 | EVAL-01 | Scenarios match the committed key; demo board unchanged | integration | `bash scripts/run_eval.sh`, then `bash scripts/check_humidity.sh` | ❌ W0 | ⬜ pending |
 | EVAL-03, PKG-02..04 | README sections and statements in order; TL;DR equals Open Exchange text; links resolve | static | `scripts/test_readme.py` | ❌ W0 | ⬜ pending |
 | PKG-05 | Published, submitted, video | manual | checklist (D-17) | manual | ⬜ pending |
-| D-18 | UI-SPEC acceptance criteria | manual + unit | `scripts/test_preview_briefing.py`, `check_briefing.sh` | ✅ | ⬜ pending |
+| D-18 | UI-SPEC acceptance criteria | manual + unit | `scripts/test_preview_briefing.py`, `scripts/briefing_layout_check.py`; live `check_briefing.sh` in the bootstrap checks step on a fresh development instance (06-06), never on the author's instance | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -63,7 +64,7 @@ Task IDs are assigned by the plans.
 
 ## Wave 0 Requirements
 
-Spikes need the author's approval, because they touch containers or IRIS.
+Spikes and tests on disposable instances (the development instance and the local demo instance) need no per-run approval (D-32). Approval stays mandatory for anything that stops or changes the author's environment, for each clean-clone run (D-05) and for every VPS connection (D-11). At most one disposable instance runs next to the author's stack: the development instance is stopped before the local demo instance starts (D-31).
 
 - [ ] Fresh-instance spike: password file and `CSP.ini`, named volume, peak `docker stats`
 - [ ] IPM spike: install inside its transaction
