@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 4
+open_count: 5
 waived_count: 0
 fixed_count: 10
-total_count: 14
-last_updated: 2026-12-08T18:19:42.334Z
+total_count: 15
+last_updated: 2026-12-08T19:21:16.691Z
 ---
 
 # Broken Windows Ledger
@@ -29,6 +29,7 @@ last_updated: 2026-12-08T18:19:42.334Z
 | 12 | 06 | unrun-verify | scripts/workbench_up.sh |  | 06-05 default mode of workbench_up.sh (build and start) only run with a fake docker, never on a real one | open |  | 2026-12-08T16:08:47.525Z |  |
 | 13 | 06 | unrun-verify | docs/images/workbench-dock-issue.png |  | Issue Details sentences not yet looked at in the Workbench; the image still shows the JSON (needs the author's instance) | fixed |  | 2026-12-08T17:36:13.300Z | 2026-12-08T17:39:48.267Z |
 | 14 | 06 | unrun-verify | docs/images/workbench-dock-issue.png |  | Marked and labelled issue Details not applied to the author's instance nor looked at in the Workbench; the image still shows the sentences (needs a new approval) | fixed |  | 2026-12-08T18:10:00.303Z | 2026-12-08T18:19:42.334Z |
+| 15 | 06 | unrun-verify | .planning/phases/06-packaging-and-demo/06-07-PLAN.md |  | 06-07 Task 1 verification 1, third command (read of the author's instance proving the demo account was not created there) not run | open |  | 2026-12-08T19:21:16.691Z |  |
 
 ````json
 [
@@ -212,6 +213,19 @@ last_updated: 2026-12-08T18:19:42.334Z
     "reason": "",
     "recorded_at": "2026-12-08T18:10:00.303Z",
     "resolved_at": "2026-12-08T18:19:42.334Z",
+    "milestone": null
+  },
+  {
+    "id": 15,
+    "kind": "unrun-verify",
+    "phase": "06",
+    "file": ".planning/phases/06-packaging-and-demo/06-07-PLAN.md",
+    "line": null,
+    "description": "06-07 Task 1 verification 1, third command (read of the author's instance proving the demo account was not created there) not run",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-08T19:21:16.691Z",
+    "resolved_at": null,
     "milestone": null
   }
 ]

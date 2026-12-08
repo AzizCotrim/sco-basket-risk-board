@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Completed 06-09-PLAN.md
-last_updated: "2026-12-08T18:46:13.299Z"
+stopped_at: Completed 06-07-PLAN.md
+last_updated: "2026-12-08T19:21:27.955Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: 1ea62d0ba6283e27670a582ccbf2a15cf7b82561
+state_head: 24b84aab795cb309a2d284919e2e4af365393a23
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 86
-  completed_plans: 77
+  completed_plans: 78
   percent: 83
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 8 of 16
+Plan: 9 of 16
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 06 execution started
 
@@ -137,6 +137,7 @@ Progress: [████████░░] 83%
 | Phase 06 P05 | 165min | 3 tasks | 12 files |
 | Phase 06 P06 | 55min | 3 tasks | 8 files |
 | Phase 06 P09 | 17min | 3 tasks | 1 files |
+| Phase 06 P07 | 30min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -282,6 +283,10 @@ Recent decisions affecting current work:
 - [Phase 06]: Details marker form executor choices, pending the author's approval: the two list labels, no full stops, and ZONE as the label of the zone-only fallback (deferred-items.md)
 - [Phase 06]: author, 2026-12-08: approved the three marker-form choices (labels BASKETS (orders) and STORES (orders, first due), no full stops, ZONE label when unreadable) and applying them ('vou seguir sua recomendacao'); applied to the author's instance and the Workbench image retaken (deferred-items.md)
 - [Phase 06]: 06-09: author, 2026-12-08: approved the official clean-clone run ('agora sim ficou bom, e pode rodar agora'); clone of afe55e1 ended in BOOTSTRAP-OK (407 s) and CHECK-IPM-OK, sizing figures in 06-NOTES.md, the author's environment restored
+- [Phase 06]: 06-07: published demo user is sam; password in deploy/demo.env, public on purpose
+- [Phase 06]: 06-07: demo mode only, DeepSee.Cache.* of SC mapped to IRISTEMP; the README must mention it (06-13)
+- [Phase 06]: 06-07: DemoUser.Verify refuses write on any %DB_ resource except %DB_IRISTEMP
+- [Phase 06]: 06-07: demo mode only, UnknownUser gets a random password that is not stored
 
 ### Pending Todos
 
@@ -309,6 +314,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T18:46:12.340Z
-Stopped at: Completed 06-09-PLAN.md
+Last session: 2026-12-08T19:21:27.291Z
+Stopped at: Completed 06-07-PLAN.md
 Resume file: None
