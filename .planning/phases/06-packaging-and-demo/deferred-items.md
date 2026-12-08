@@ -186,3 +186,18 @@ orchestrator with the author's approval.
 - `CLAUDE.md`, "Gotchas already solved", still says that the contest CSVs are in `dataset/` and gives
   `scripts/remap_dataset.py dataset <out-dir>`. On a clean clone the files are in `build/download/dataset/`
   after `bash scripts/fetch_dataset.sh`. The author decides whether to edit it.
+
+## From 06-06: git will delete the author's local dataset/ when main and this branch meet
+
+`main` still tracks the 17 files. Checked in a scratch clone: switching to `main` and back to this branch, or
+merging this branch into `main`, removes `dataset/` from the working tree. The author's files are untouched
+today. To get them back afterwards: `bash scripts/fetch_dataset.sh` (identical files in
+`build/download/dataset/`, checked against `data/dataset.sha256`) and copy them, or copy the folder aside before
+the merge.
+
+## From 06-06: disposable instances left behind
+
+- `basket-risk-t1`, `basket-risk-t2`, `basket-risk-t3` and `basket-risk-proof` are stopped; their volumes
+  remain. `basket-risk-t2` has one Carrier row removed (partial-table test).
+- `basket-risk-dev` (running) and `basket-risk-clean` (stopped) are from earlier plans and were not touched.
+- To remove one: `COMPOSE_PROJECT_NAME=<name> docker compose down -v`.
