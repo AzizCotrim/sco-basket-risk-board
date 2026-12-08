@@ -145,6 +145,10 @@ Progress: [████████░░] 83%
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- Phase 7 added: Community Idea DPI-I-767 API docs (2026-12-08); runs before 06-14 and 06-15
+
 ### Decisions
 
 Decisions are logged in PROJECT.md Key Decisions table and `docs/contest-brief.md` section 5.

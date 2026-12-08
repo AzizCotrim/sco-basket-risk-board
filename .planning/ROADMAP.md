@@ -31,6 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Lot API** - `/lots/next` and `/baskets/{id}/packable` with the answer key for 10 lot queries (12-11 to 12-13) (completed 2026-12-05)
 - [x] **Phase 5: Monday Briefing** - `web/index.html` with 4 KPIs, cube + SCO KPI, each KPI pointing to affected baskets, plus the Power BI report (12-12 to 12-13) (completed 2026-12-07)
 - [ ] **Phase 6: Packaging and Demo** - Clean-clone install, IPM package, local demo mode, humidity evaluation, README with Bonus Table, Open Exchange submission, online demo (12-14 to 12-18)
+- [ ] **Phase 7: Community Idea DPI-I-767 API docs**
 
 ## Phase Details
 
@@ -379,3 +380,15 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 **Deferred at:** 2026-12-07 during /gsd-verify-work 05 session completion
 **Follow-ups:**
 - [ ] Test 5: 1 P - test the briefing page with a screen reader in Phase 6 (view line and unavailable blocks announced) (deferred 2026-12-07)
+
+### Phase 7: Community Idea DPI-I-767 API docs
+
+**Goal:** Implement Ideas Portal idea DPI-I-767 (https://ideas.intersystems.com/ideas/DPI-I-767): a `%CSP.REST` dispatch class gets interactive API documentation (`/docs`) automatically, applied to the Lot API (bonus Community Idea, BON-01).
+Author decisions (2026-12-08): approved as Phase 7; the author states the "Community Opportunity" status was validated. Order: runs before plans 06-14 and 06-15 (publication scan and publication), although Phase 6 is still open. Feature freeze 2026-12-14. Start with a two-hour spike of the route mechanism; if automatic `/docs` does not work, drop the idea.
+Open points for discuss: how routes are added (UrlMap is not assumed to be inherited), use of the hand-written docs/openapi.json versus a generated spec, offline swagger-ui assets and their license, the demo proxy allow-list, and an honest "how it helps Sam" text.
+**Requirements**: BON-01
+**Depends on:** Phase 4
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 7 to break down)
