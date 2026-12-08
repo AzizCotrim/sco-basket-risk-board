@@ -21,7 +21,8 @@
 # (f) the Service reads the replay source and its source line carries the same until (without
 # --until the line may also say until=- or have no until, the Service's empty setting); (g) every request carries the key's critical_episodes,
 # peak_hour and peak_rh of its transition; (h) every zone's peak, peakh and ce equal the key's final
-# entry; (i) every issue's ce, peakh (the key's hour plus Z) and peak (within 0.05) equal, for a closed
+# entry; (i) every issue's ce, peakh (the key's hour without the year, plus Z: the sentences of an
+# issue name no year) and peak (within 0.05) equal, for a closed
 # issue, the key's final entry and, for a still-open issue, the zone's last transition: the issue is
 # written only on a level change, so an open one shows the values as of its last change (author
 # decision PICO=A, .planning/phases/03-zones-and-impact/03-NOTES.md). A zone that never reached
@@ -157,13 +158,14 @@ if reqs != expected:
             if len([d for d in diffs if d.startswith("request ")]) >= 5:
                 break
 
-def peak_diffs(label, got, peak_rh, peak_hour, episodes, tol, hour_suffix=""):
+def peak_diffs(label, got, peak_rh, peak_hour, episodes, tol, of_issue=False):
     """Mismatches of the peak=, peakh= and ce= fields of one report line against the key's values."""
     out = []
     ce = got.get("ce")
     if ce is None or ce != str(episodes):
         out.append("%s: ce %s expected %d" % (label, ce, episodes))
-    want_h = (peak_hour + hour_suffix) if peak_hour else "-"
+    # an issue's sentences name the hour without the year (MM-DDTHH:00, UTC)
+    want_h = (peak_hour[5:] + "Z" if of_issue else peak_hour) if peak_hour else "-"
     if got.get("peakh") != want_h:
         out.append("%s: peakh %s expected %s" % (label, got.get("peakh"), want_h))
     pk = got.get("peak")
@@ -223,7 +225,8 @@ for z, f in wanted.items():
         diffs.append("issue %s: severity %s expected %s (%s)" % (z, i.get("severity"), sev, f["issue_level"]))
     # an open issue was last written at the zone's last transition, a closed one by its close (PICO=A)
     held = [t for t in run["transitions"] if t["zone"] == z][-1] if f["status"] == "open" else f
-    diffs += peak_diffs("issue %s" % z, i, held["peak_rh"], held["peak_hour"], held["critical_episodes"], 0.05, "Z")
+    diffs += peak_diffs("issue %s" % z, i, held["peak_rh"], held["peak_hour"], held["critical_episodes"], 0.05,
+                        of_issue=True)
 for z in by_region:
     if z not in wanted:
         diffs.append("issue region %s: %d issues, the key has none" % (z, len(by_region[z])))

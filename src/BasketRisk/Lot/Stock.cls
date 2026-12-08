@@ -155,7 +155,7 @@ ClassMethod ResolveItem(text As %String, Output item As %String, Output name As 
 
 /// holds(zone) = level for every zone of SC_Data.BasketRiskZone whose issue uidPrefix_zone exists in
 /// SC_Data.Issue with any status other than closed, also an empty or a workflow status (D-07, D-35).
-/// level is the level of the issueData, else the level of the author's severity mapping, else ""; a
+/// level is the level the issueData names, else the level of the author's severity mapping, else ""; a
 /// missing level never removes a hold. uidPrefix has no default on purpose: the caller says which
 /// issues it reads. An error for a prefix BasketRisk.Issue.Operation refuses or a failed read; holds is
 /// then empty and says nothing.
@@ -211,8 +211,9 @@ ClassMethod HoldsAndBoard(uidPrefix As %String, boardSource As %String, ByRef bo
     quit $$$OK
 }
 
-/// The level of a humidity issue: the level key of its issueData (a stream or a string, parsed as
-/// data), else "critical" or "alert" for the Operation's severity of that level, else "".
+/// The level of a humidity issue: the level its issueData (a stream or a string) names
+/// (BasketRisk.Issue.Details.Level), else "critical" or "alert" for the Operation's severity of that
+/// level, else "".
 ClassMethod Level(data As %String, severity As %String) As %String [ Private ]
 {
     set level=""
@@ -221,7 +222,7 @@ ClassMethod Level(data As %String, severity As %String) As %String [ Private ]
             do data.Rewind()
             set data=data.Read(32000)
         }
-        if data'="" set level={}.%FromJSON(data).%Get("level")
+        set level=##class(BasketRisk.Issue.Details).Level(data)
     } catch ex {
         set level=""
     }

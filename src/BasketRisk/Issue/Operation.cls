@@ -10,12 +10,13 @@ Include Ensemble
 ///
 /// What the zone puts at risk comes from BasketRisk.Humidity.Impact.Chain, computed once on every
 /// open, raise, lower and reopen, and rewrites the description and issueData (D-21, D-24). The
-/// description is a headline of at most 128 characters (D-23); issueData is a summary of at most 512
-/// characters (D-22). A new issue points at the zone's earliest-expiring exposed lot, or at the zone's
-/// own BasketRiskZone row when the zone has none (D-20).
+/// description is a headline of at most 128 characters (D-23); issueData is the Details a person reads,
+/// sentences of at most 512 characters built by BasketRisk.Issue.Details (the author's wording of
+/// 2026-12-08, which replaces the short JSON of D-22). A new issue points at the zone's
+/// earliest-expiring exposed lot, or at the zone's own BasketRiskZone row when the zone has none (D-20).
 ///
-/// issueData also carries criticalEpisodes (always), peakRh and peakHour (only once the zone reached
-/// critical): written on open, raise and lower, and merged in before the close (G-02-2, A1).
+/// Once the zone reached critical, issueData also names its peak RH, the peak hour and the number of
+/// critical episodes: written on open, raise and lower, and merged in before the close (G-02-2, A1).
 Class BasketRisk.Issue.Operation Extends Ens.BusinessOperation
 {
 
@@ -150,127 +151,44 @@ ClassMethod Urgency(level As %String) As %Integer
     quit $case(level,"alert":..#ALERTURGENCY,"critical":..#CRITICALURGENCY,:"")
 }
 
-/// Builds the description (at most 128 characters) and the issueData JSON (at most 512) from the
-/// request and the zone's chain (BasketRisk.Humidity.Impact.Chain).
+/// Builds the description (at most 128 characters) and the issueData sentences (at most 512,
+/// BasketRisk.Issue.Details) from the request and the zone's chain (BasketRisk.Humidity.Impact.Chain).
 /// The description is the headline "<zone> <rh>% <level>: <n> lots, <n> baskets, <n> orders", or
-/// "...: no exposed soft lots" (D-23). issueData holds zone, level, rh, since, hour, the peak fields,
-/// lots, units, orders (distinct affected orders), baskets as [id, orders], stores as
-/// [id, orders, earliest] and more, the number of basket and store rows left out (D-22).
-/// RH is rounded to one decimal here and in the close comment only (RESEARCH Pitfall 10).
-/// data comes back empty when even the header keys do not fit.
+/// "...: no exposed soft lots" (D-23).
+/// data comes back empty when even the header sentences do not fit.
 ClassMethod Texts(req As BasketRisk.Issue.Request, chain As %DynamicObject, Output description As %String, Output data As %String)
 {
-    set rh=$justify(req.Rh,0,1)
     if chain.lots=0 {
         set impact="no exposed soft lots"
     } else {
-        set impact=..Counted(chain.lots,"lot")_", "_..Counted(chain.baskets.%Size(),"basket")_", "_..Counted(chain.orderCount,"order")
+        set impact=##class(BasketRisk.Issue.Details).Counted(chain.lots,"lot")_", "_##class(BasketRisk.Issue.Details).Counted(chain.baskets.%Size(),"basket")_", "_##class(BasketRisk.Issue.Details).Counted(chain.orderCount,"order")
     }
-    set description=$extract(req.ZoneId_" "_rh_"% "_req.Level_": "_impact,1,128)
-    set since=$select(req.Since="":req.Hour,1:req.Since)
-    set json={}
-    set json.zone=req.ZoneId
-    set json.level=req.Level
-    do json.%Set("rh",rh,"number")
-    set json.since=since_"Z"
-    set json.hour=req.Hour_"Z"
-    do ..PeakFields(req,json)
-    do json.%Set("lots",chain.lots,"number")
-    do json.%Set("units",chain.units,"number")
-    do json.%Set("orders",chain.orderCount,"number")
-    do json.%Set("baskets",..Pairs(chain.baskets,$listbuild("id","orders")))
-    do json.%Set("stores",..Pairs(chain.stores,$listbuild("id","orders","earliest")))
-    do json.%Set("more",0,"number")
-    set data=..Fit(json)
+    set description=$extract(req.ZoneId_" "_$justify(req.Rh,0,1)_"% "_req.Level_": "_impact,1,128)
+    set data=##class(BasketRisk.Issue.Details).Fit(##class(BasketRisk.Issue.Details).Build(req,chain))
 }
 
-/// "1 lot", "2 lots", "0 lots".
-ClassMethod Counted(count As %Integer, word As %String) As %String
-{
-    quit count_" "_word_$select(count=1:"",1:"s")
-}
-
-/// The chain objects as short arrays that hold the named properties in that order. The property
-/// orders is a number, the others are strings.
-ClassMethod Pairs(objects As %DynamicArray, names As %List) As %DynamicArray
-{
-    set list=[]
-    set iterator=objects.%GetIterator()
-    while iterator.%GetNext(.i,.object) {
-        set row=[]
-        for n=1:1:$listlength(names) {
-            set name=$list(names,n)
-            do row.%Push(object.%Get(name),$select(name="orders":"number",1:"string"))
-        }
-        do list.%Push(row)
-    }
-    quit list
-}
-
-/// The JSON text of an issueData object, at most 512 characters (D-22). While the whole serialized
-/// object is too long, the last stores row is removed, and once there is no store the last baskets
-/// row; more grows by 1 for each removed row. Header keys are never removed and the JSON is never
-/// cut. json is changed. Returns "" when nothing is left to remove and it still does not fit.
-ClassMethod Fit(json As %DynamicObject) As %String
-{
-    set text=json.%ToJSON()
-    while $length(text)>512 {
-        if '..DropLast(json,"stores"),'..DropLast(json,"baskets") return ""
-        do json.%Set("more",+json.%Get("more")+1,"number")
-        set text=json.%ToJSON()
-    }
-    quit text
-}
-
-/// Removes the last element of the array under key; 0 when there is no such array or it is empty.
-ClassMethod DropLast(json As %DynamicObject, key As %String) As %Boolean
-{
-    if json.%GetTypeOf(key)'="array" quit 0
-    set array=json.%Get(key)
-    if array.%Size()=0 quit 0
-    do array.%Remove(array.%Size()-1)
-    quit 1
-}
-
-/// Sets criticalEpisodes (always), peakRh (one decimal, number) and peakHour (UTC hour with Z) in the
-/// issueData object. With no peak (the zone never reached critical) both peak keys are removed (G-02-2, A1).
-ClassMethod PeakFields(req As BasketRisk.Issue.Request, json As %DynamicObject)
-{
-    if req.PeakHour'="" {
-        do json.%Set("peakRh",$justify(req.PeakRh,0,1),"number")
-        set json.peakHour=req.PeakHour_"Z"
-    } else {
-        do json.%Remove("peakRh")
-        do json.%Remove("peakHour")
-    }
-    do json.%Set("criticalEpisodes",+req.CriticalEpisodes,"number")
-}
-
-/// The issueData JSON of an existing issue with the request's peak fields merged in, other keys
-/// untouched unless the result would exceed 512 characters: then Fit leaves out store and basket rows,
-/// so a long issueData never keeps an issue from closing (RESEARCH Pitfall 5). The issue's issueData is
-/// parsed as data (never executed); when it is empty or does not parse, a fresh object with the zone is
-/// used. Returns "" only when it cannot be made to fit.
+/// The issueData of an existing issue with the request's peak sentence merged in, the other sentences
+/// untouched unless the result would exceed 512 characters: then store and basket rows are left out,
+/// so a long issueData never keeps an issue from closing (RESEARCH Pitfall 5). An issue that still
+/// holds the old short JSON comes back as sentences. The issue's issueData is parsed as data (never
+/// executed); when it is empty or cannot be read, only the zone and the peak are written. Returns ""
+/// only when it cannot be made to fit.
 ClassMethod MergedData(issue As %DynamicObject, req As BasketRisk.Issue.Request) As %String
 {
-    set json=""
+    set text=""
     try {
         set type=issue.%GetTypeOf("issueData")
         if type="object" {
-            set json=issue.%Get("issueData")
+            set text=issue.%Get("issueData").%ToJSON()
         } elseif type="string" {
             set text=issue.%Get("issueData")
-            if text'="" set json={}.%FromJSON(text)
         }
     } catch ex {
-        set json=""
+        set text=""
     }
-    if '$isobject(json)||('json.%IsA("%Library.DynamicObject")) {
-        set json={}
-        set json.zone=req.ZoneId
-    }
-    do ..PeakFields(req,json)
-    quit ..Fit(json)
+    if '##class(BasketRisk.Issue.Details).Read(text,.parts) set parts=##class(BasketRisk.Issue.Details).Unknown(req.ZoneId)
+    set parts.peak=##class(BasketRisk.Issue.Details).Peak(req.PeakRh,req.PeakHour,req.CriticalEpisodes)
+    quit ##class(BasketRisk.Issue.Details).Fit(parts)
 }
 
 /// open, raise, lower: create the issue, or update the one that exists (reopening it when it is not open).

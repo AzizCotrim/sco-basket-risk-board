@@ -342,7 +342,7 @@ ClassMethod SslExists() As %Boolean
 /// @@ISSUE and @@REQ line ends with the zone's critical-level peak and the critical episode count
 /// (G-02-2): " peak=<RH>" (three decimals on @@ZONE and @@REQ, one decimal on @@ISSUE, "-" when the zone
 /// has no peak), " peakh=<hour>" ("-" when none) and " ce=<count>". @@ZONE reads ZoneState, @@REQ the
-/// persisted Issue.Request, @@ISSUE the issue's issueData (a key that is absent prints "-").
+/// persisted Issue.Request, @@ISSUE the sentences of the issue's issueData (see IssuePeakTail).
 /// Since 03-08 every @@ISSUE line then ends with the issue's impact (D-22, D-23):
 /// " lots=<n> units=<n> orders=<n> more=<n> dlen=<n> jlen=<n>" (see IssueImpactTail).
 ClassMethod Report() As %Status
@@ -359,22 +359,30 @@ ClassMethod PeakTail(peak As %String, hour As %String, episodes As %String) As %
     quit " peak="_..Dash($select(peak="":"",1:$justify(peak,0,3)))_" peakh="_..Dash(hour)_" ce="_+episodes
 }
 
-/// " peak=<RH> peakh=<hour> ce=<count>" read from an issue's issueData JSON: peakRh with one decimal,
-/// peakHour, criticalEpisodes; "-" for a key that is absent. The text is parsed as data, never executed;
-/// a value that cannot be parsed prints dashes and never stops the report.
+/// " peak=<RH> peakh=<MM-DDThh:00Z> ce=<count>" read from the sentences of an issue's issueData
+/// (BasketRisk.Issue.Details, which also reads the old short JSON). The sentences name no year, so
+/// peakh has none. Details without a peak sentence print peak=- peakh=- ce=0 (the zone never reached
+/// critical). A text that cannot be read prints three dashes and never stops the report.
 ClassMethod IssuePeakTail(data As %String) As %String
 {
     set peak="-",hour="-",episodes="-"
     try {
-        if $isobject(data) set data=data.Read(32000)
-        if data'="" {
-            set obj={}.%FromJSON(data)
-            set value=obj.%Get("peakRh")
-            if value'="" set peak=$justify(value,0,1)
-            set value=obj.%Get("peakHour")
-            if value'="" set hour=value
-            set value=obj.%Get("criticalEpisodes")
-            if value'="" set episodes=+value
+        if $isobject(data) {
+            do data.Rewind()
+            set data=data.Read(32000)
+        }
+        if ##class(BasketRisk.Issue.Details).Read(data,.parts) {
+            set sentence=parts.peak
+            if sentence="" {
+                set episodes=0
+            } else {
+                // "Peak 72.3% on Nov 22 10:00; 3 critical episodes."
+                set peak=$piece($piece(sentence,"Peak ",2),"%",1)
+                set on=$piece($piece(sentence," on ",2),";",1)
+                set month=$listfind($listfromstring(##class(BasketRisk.Issue.Details).#MONTHS),$piece(on," ",1))
+                set hour=$translate($justify(month,2)," ","0")_"-"_$translate($justify($piece(on," ",2),2)," ","0")_"T"_$piece(on," ",3)_"Z"
+                set episodes=+$piece(sentence,"; ",2)
+            }
         }
     } catch ex {
         set peak="-",hour="-",episodes="-"
@@ -383,10 +391,10 @@ ClassMethod IssuePeakTail(data As %String) As %String
 }
 
 /// " lots=<n> units=<n> orders=<n> more=<n> dlen=<n> jlen=<n>" of an issue: the exposed lots, their
-/// units, the affected orders and the basket and store rows left out, read from the issueData JSON ("-"
-/// for a key that is absent, and for all four when the text cannot be parsed), then the lengths of the
-/// stored description and issueData (the SCO limits are 128 and 512). The text is parsed as data, never
-/// executed, and a bad value never stops the report.
+/// units, the affected orders and the basket and store rows left out, read from the sentences of the
+/// issueData (all four "-" when it cannot be read or has no counts), then the lengths of the stored
+/// description (dlen) and issueData (jlen); the SCO limits are 128 and 512. The text is parsed as data,
+/// never executed, and a bad value never stops the report.
 ClassMethod IssueImpactTail(data As %String, description As %String) As %String
 {
     set (lots,units,orders,more)="-",text=""
@@ -397,16 +405,13 @@ ClassMethod IssueImpactTail(data As %String, description As %String) As %String
         } else {
             set text=data
         }
-        if text'="" {
-            set obj={}.%FromJSON(text)
-            set value=obj.%Get("lots")
-            if value'="" set lots=+value
-            set value=obj.%Get("units")
-            if value'="" set units=+value
-            set value=obj.%Get("orders")
-            if value'="" set orders=+value
-            set value=obj.%Get("more")
-            if value'="" set more=+value
+        if ##class(BasketRisk.Issue.Details).Read(text,.parts),parts.counts'="" {
+            // "Exposed: 15 lots, 11,563 units. Orders at risk: 29."
+            set counts=parts.counts
+            set lots=+$piece(counts,"Exposed: ",2)
+            set units=+$translate($piece($piece(counts,", ",2)," unit",1),",")
+            set orders=+$piece(counts,"Orders at risk: ",2)
+            set more=parts.more
         }
     } catch ex {
         set (lots,units,orders,more)="-"
