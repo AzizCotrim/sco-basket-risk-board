@@ -37,6 +37,13 @@ no change to the answers of the Lot API.
 - **D-13:** Two-hour spike on 2026-12-09 (it includes D-09). If it fails, drop the idea at once. If `/docs` is not working and tested by the end of 2026-12-11, remove it from the code and leave the bonus "Not claimed".
 - **D-14:** README text is honest: Sam does not open `/docs`; whoever connects a scanner or warehouse system to the Lot API tries the calls there. Claude proposes the English wording and the author approves before it is published.
 
+### Decided at planning, after research (2026-12-08)
+- **D-15:** The setup changes the `DispatchClass` of an existing Lot API web application only when the stored value is exactly `BasketRisk.API.Lots` and everything else matches, and it prints a line saying so. Exception to "never rewritten"; no manual step on the server.
+- **D-16:** If the spike shows the docs classes must be loadable before login, mapping them to `IRISLOCALDATA` is accepted (same pattern as the briefing fix).
+- **D-17:** An anonymous `OPTIONS` on the Lot API may answer 200 after the sign-in fix, as the briefing does.
+- **D-18:** If the idea is dropped (D-13), the Lot API sign-in fix is dropped with it.
+- **D-19:** Stated limits of the generic component, to be written in the guide: `Forward` entries are not expanded; without a hand-written spec there are no query parameters or response schemas.
+
 ### Claude's Discretion
 - Route names under the application (`/docs`, spec path), how the vendored assets are served, how the hand-written spec reaches the instance (install and IPM), server URL in the spec (it must work on another port and behind the demo proxy), test design.
 
