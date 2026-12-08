@@ -5,6 +5,9 @@ Checks shape, window, units/values, UTC, the 2025 -> 2026 rewrite, the warehouse
 that the mock answers any path with the file bytes. The sibling scripts are loaded by file path,
 so it runs under isolated mode with no package import.
 
+The warehouse coordinate test reads the downloaded dataset (scripts/fetch_dataset.sh), which is not in the
+repository; without it that one test is skipped.
+
 Usage:
     python3 -I -m unittest discover -s scripts -p 'test_weather_data.py' -v
 """
@@ -19,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPLAY = ROOT / "data" / "weather-replay.json"
-LOCATIONS = ROOT / "dataset" / "locations.csv"
+LOCATIONS = ROOT / "build" / "download" / "dataset" / "locations.csv"
 
 
 def load_module(name: str):
@@ -103,6 +106,7 @@ class TestRecorder(unittest.TestCase):
         with self.assertRaises(ValueError):
             record_weather.rewrite_years({"hourly": {"time": ["2025-11-20T00:00", "2024-11-20T01:00"]}})
 
+    @unittest.skipUnless(LOCATIONS.is_file(), "run scripts/fetch_dataset.sh first")
     def test_warehouse_coordinates(self):
         lat, lon = record_weather.warehouse_coordinates(LOCATIONS)
         self.assertIsInstance(lat, str)

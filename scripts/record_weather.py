@@ -11,11 +11,12 @@ Provenance: Open-Meteo historical weather archive, free non-commercial use, no A
 (https://open-meteo.com/en/docs/historical-weather-api). The replay is 2025 weather replayed as 2026.
 
 All times are UTC: no time-zone parameter is sent, so the API answers with GMT and
-utc_offset_seconds = 0. The warehouse coordinates come from dataset/locations.csv (the single
-active Warehouse row), never from a literal in this script.
+utc_offset_seconds = 0. The warehouse coordinates come from build/download/dataset/locations.csv,
+which scripts/fetch_dataset.sh downloads (the single active Warehouse row), never from a literal in
+this script.
 
 Usage:
-    python3 scripts/record_weather.py --locations dataset/locations.csv --out data/weather-replay.json [--force]
+    python3 scripts/record_weather.py --locations build/download/dataset/locations.csv --out data/weather-replay.json [--force]
 """
 import argparse
 import copy
@@ -99,7 +100,7 @@ def rewrite_years(payload: dict) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Record the replay weather (Open-Meteo archive 2025 -> 2026).")
-    ap.add_argument("--locations", required=True, type=Path, help="dataset/locations.csv")
+    ap.add_argument("--locations", required=True, type=Path, help="build/download/dataset/locations.csv")
     ap.add_argument("--out", required=True, type=Path, help="data/weather-replay.json")
     ap.add_argument("--force", action="store_true", help="overwrite an existing --out file")
     args = ap.parse_args()
