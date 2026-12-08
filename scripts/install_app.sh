@@ -8,7 +8,9 @@
 #
 # module.xml, src/ and web/ are copied to /tmp/basketrisk-module/ in the container (only that
 # directory is removed first) and loaded with zpm "load". The load compiles the app classes and runs
-# BasketRisk.Setup.Install.App. Safe to rerun. A host lock serializes the work on the one container.
+# BasketRisk.Setup.Install.App. It runs without a transaction (a default of module.xml), so a load that
+# stops half way keeps what it did; running the script again completes it. Safe to rerun. A host lock
+# serializes the work on the one container.
 #
 # Output: the IPM lines, then "INSTALL-APP-OK module=basket-risk-board version=1.0.0" (exit 0) or
 # "INSTALL-APP-FAIL <reason>" (exit 1; 2 when the lock cannot be taken).

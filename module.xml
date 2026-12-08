@@ -15,12 +15,20 @@
       <Packaging>module</Packaging>
       <SourcesRoot>src</SourcesRoot>
       <SystemRequirements Interoperability="enabled" />
+      <!-- A first install runs a setup step that ends the load transaction, and IPM then fails on its
+           closing commit although every step succeeded. Every setup step can be run again, so the load
+           needs no transaction: a load that stops half way is completed by loading again. -->
+      <Defaults>
+        <Parameter Name="NoTransaction">1</Parameter>
+      </Defaults>
       <Resource Name="BasketRisk.API.PKG" />
       <Resource Name="BasketRisk.Briefing.PKG" />
       <Resource Name="BasketRisk.Humidity.PKG" />
       <Resource Name="BasketRisk.Issue.PKG" />
       <Resource Name="BasketRisk.Lot.PKG" />
       <Resource Name="BasketRisk.Setup.PKG" />
+      <FileCopy Name="web/" InstallDirectory="${dataDir}basketrisk-module/web/" />
+      <FileCopy Name="src/BasketRiskFront/" InstallDirectory="${dataDir}basketrisk-module/front/" />
       <Invoke Class="BasketRisk.Setup.Install" Method="App" CheckStatus="true">
         <Arg>${dataDir}basketrisk-module/</Arg>
       </Invoke>
