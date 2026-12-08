@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Completed 06-04-PLAN.md
-last_updated: "2026-12-08T13:25:09.867Z"
+stopped_at: Completed 06-05-PLAN.md
+last_updated: "2026-12-08T16:08:47.221Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: bd01c24dbc6ff4c36c3fd0817ed588cd4fc8f687
+state_head: 4e48840e6f6d8e54e645df54da59fad9e767ffff
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 86
-  completed_plans: 74
+  completed_plans: 75
   percent: 83
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 5 of 16
+Plan: 6 of 16
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 06 execution started
 
@@ -134,6 +134,7 @@ Progress: [████████░░] 83%
 | Phase 06 P02 | 9min | 3 tasks | 4 files |
 | Phase 06 P03 | 14min | 3 tasks | 3 files |
 | Phase 06 P04 | 75min | 3 tasks | 7 files |
+| Phase 06 P05 | 165min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -266,10 +267,15 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-04: author decisions applied: compose.yaml health check accepts alert; install_ipm.sh redirects the image's leftover %IPM routine mapping of SC only in that exact state and turns IPM analytics off; the README (06-13) must say both
 - [Phase 06]: 06-04 executor choice, not an author rule: module.xml sets NoTransaction=1 because a first-time setup step ends the IPM load transaction
 - [Phase 06]: 06-04 executor choice, not an author rule: the package stops on a production item that has our name with another class
+- [Phase 06]: 06-05: author, 2026-12-08: KPI cards of a row have equal height and each button sits directly below its card text (AC-4 changed, AC-23 added); AC-22 approved apart from card height, the author has not yet looked at the final version
+- [Phase 06]: 06-05: author, 2026-12-08: Power BI screenshots used as they are, an exception to D-19 ('Filtrar (0)' in Portuguese, selection handles in the second image); the 06-13 README caption must not claim a fully English interface or reading view
+- [Phase 06]: 06-05: author, 2026-12-08: humidity issue Details become readable sentences (changes Phase 3 D-22); wording pending approval, due before 12-14, then retake the Workbench image; no code written
 
 ### Pending Todos
 
-- [Phase 6]: Retake the Power BI screenshots without `Filtrar (0)`
+- [Phase 6]: Author's look at the final briefing (AC-22) after the 06-05 card changes
+- [Phase 6]: Approve the wording of the humidity issue Details, build it before 12-14, retake the Workbench image
+- [Phase 6]: `powerbi/basket-risk-board.pbit` is modified and not committed; the author decides
 - [Phase 6]: UI review findings (05-UI-REVIEW.md), including the cramped board below 640px
 - [Phase 6]: A public demo needs a read-only user, no default password, no exposed 1972 and HTTPS (05-SECURITY.md)
 - [Phase 6]: Test the briefing page with a screen reader (ROADMAP.md backlog 999.1)
@@ -293,6 +299,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T13:25:09.230Z
-Stopped at: Completed 06-04-PLAN.md
+Last session: 2026-12-08T16:08:46.538Z
+Stopped at: Completed 06-05-PLAN.md
 Resume file: None
