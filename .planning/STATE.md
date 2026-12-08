@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Completed 06-03-PLAN.md
-last_updated: "2026-12-08T12:25:59.687Z"
+stopped_at: Completed 06-04-PLAN.md
+last_updated: "2026-12-08T13:25:09.867Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: 2ad50a72f418e3e8b5a00723e83f658f1555ce71
+state_head: bd01c24dbc6ff4c36c3fd0817ed588cd4fc8f687
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 86
-  completed_plans: 73
+  completed_plans: 74
   percent: 83
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 4 of 16
+Plan: 5 of 16
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 06 execution started
 
@@ -133,6 +133,7 @@ Progress: [████████░░] 83%
 | Phase 06 P01 | 33min | 3 tasks | 10 files |
 | Phase 06 P02 | 9min | 3 tasks | 4 files |
 | Phase 06 P03 | 14min | 3 tasks | 3 files |
+| Phase 06 P04 | 75min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -262,6 +263,9 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-02: test_briefing_polish pins the page script and markup to ee47da6; AC-22 (author's look) is pending and the live half of AC-21 runs in 06-06
 - [Phase 06]: 06-03: the author replied 'vou seguir a sua recomendacao' on 2026-12-08: the proposed scenario inputs and hour lists S01 to S10 are approved unchanged (D-24); data/humidity-scenarios.json committed alone in 41cc2f7
 - [Phase 06]: 06-03 executor choice, not an author rule: the key holds the issue status and count of every hour (a reopen is open after close) and --iris-check also requires the same side of 50 and 60
+- [Phase 06]: 06-04: author decisions applied: compose.yaml health check accepts alert; install_ipm.sh redirects the image's leftover %IPM routine mapping of SC only in that exact state and turns IPM analytics off; the README (06-13) must say both
+- [Phase 06]: 06-04 executor choice, not an author rule: module.xml sets NoTransaction=1 because a first-time setup step ends the IPM load transaction
+- [Phase 06]: 06-04 executor choice, not an author rule: the package stops on a production item that has our name with another class
 
 ### Pending Todos
 
@@ -278,7 +282,6 @@ Recent decisions affecting current work:
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 - [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
 - [Phase 5]: Two limits have no author decision recorded (05 deferred-items.md): the Power BI views do not refuse untrusted supply rows (05-12), and "Who to chase" omits a shipment whose supplier has no row (05-11)
-- 06-04: the image's leftover %IPM routine mapping blocks the pinned IPM installer; author to choose an option before 06-04 resumes (06 deferred-items.md)
 
 ## Deferred Items
 
@@ -290,6 +293,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T12:10:50.502Z
-Stopped at: Completed 06-03-PLAN.md
+Last session: 2026-12-08T13:25:09.230Z
+Stopped at: Completed 06-04-PLAN.md
 Resume file: None

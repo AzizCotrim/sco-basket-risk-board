@@ -76,6 +76,41 @@ Suggested: option 1.
 - Both need `docker compose down -v` with their `COMPOSE_PROJECT_NAME`, which the executor's safety check
   does not allow without the author.
 
+**Decided and done (2026-12-08): option 1, with IPM analytics turned off after the install.** The author
+was asked with recommendations and answered "naoi rodei a limpeza e vou seguir suas recomendacoes".
+`install_ipm.sh` redirects the mapping only in the exact leftover state, prints it, and turns analytics off
+after its own install. `basket-risk-spike` and the old `basket-risk-dev` were removed by the author.
+
+## From 06-04: obligations and open points for later plans
+
+**README (06-13) must state openly**
+- `scripts/install_ipm.sh` (run by `bootstrap.sh`) changes one routine mapping of the mandatory image:
+  `%IPM.*` of namespace `SC`, from `IRISSYS` (which holds no IPM) to `SC`. Without it the IPM installer
+  fails with `ERROR #5770`. Anyone installing IPM on this image without our scripts meets the same error,
+  so `zpm "load"` or `zpm "install"` instructions must say so (also `docs/openexchange.md`, 06-14).
+- IPM analytics is turned off after our install. The installer itself runs with analytics on; whether it
+  sends anything during that run was not checked.
+- The installer also adds the `ipm` and `iriscli` shell scripts and Python wheels to the instance.
+
+**For 06-06**
+- `bootstrap.sh` reloads the module on every run, which recompiles the app classes. On an instance whose
+  hosts are already switched on, running hosts keep the old code until they are restarted (see 03-02).
+- `BasketRisk.Setup.Install.AfterData()` expects `data/` (with the generated sensor readings) in
+  `/tmp/basketrisk-data/` of the container.
+
+**Not checked**
+- Which first-time setup step ends the IPM load transaction (the reason `module.xml` sets
+  `NoTransaction`).
+- `zpm "install basket-risk-board"` from a registry (nothing is published).
+
+**Candidate, not filed (the author did not decide)**
+- A report to InterSystems about the image's leftover `%IPM` routine mapping.
+
+**Disposable instances left behind**
+- `basket-risk-dev` (web 52774, superserver 1973) is running.
+- `basket-risk-clean` (web 52775, superserver 1974), used for one from-scratch run, is stopped; its two
+  volumes remain. To remove it: `COMPOSE_PROJECT_NAME=basket-risk-clean docker compose down -v`.
+
 ## From 06-01: Workbench sample data folder
 
 `scripts/fetch_dataset.sh` writes the 17 remapped CSVs directly into `build/sco-data/`, as 06-01 asks.

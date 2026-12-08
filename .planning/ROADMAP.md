@@ -296,7 +296,7 @@ Plans:
   4. The app is published on Open Exchange and submitted by 2026-12-18, with the demo video by 2026-12-19
   5. The online demo is reachable on a VPS with its own domain or on InterSystems Developer Cloud, with a read-only user and URL and credentials in the README, sized from `docker stats` measured locally, and its deployment does not block the clean-clone, README or submission work
   6. The app or its SCO components install through IPM (`module.xml`), and the install is verified
-**Plans**: 3/16 plans executed in 11 waves
+**Plans**: 4/16 plans executed in 11 waves
 
 Plans:
 **Wave 1**
@@ -305,7 +305,7 @@ Plans:
 - [x] 06-03-PLAN.md — Tracer: humidity scenario answer key from the Phase 2 oracle, RH checked on IRIS; author approves the inputs (D-24); key committed alone
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 06-04-PLAN.md — Tracer: IPM 0.10.7 from a pinned file, module basket-risk-board 1.0.0 via zpm load with hosts left disabled (D-27), check_ipm.sh, IPM inside bootstrap
+- [x] 06-04-PLAN.md — Tracer: IPM 0.10.7 from a pinned file, module basket-risk-board 1.0.0 via zpm load with hosts left disabled (D-27), check_ipm.sh, IPM inside bootstrap
 - [ ] 06-05-PLAN.md — Tracer: README evidence images after the polish; pinned optional Workbench step; author takes Workbench, Power BI (D-19) and phone screenshots
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -368,7 +368,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
 | 4. Lot API | 33/33 | Complete    | 2026-12-05 |
 | 5. Monday Briefing | 13/13 | Complete    | 2026-12-07 |
-| 6. Packaging and Demo | 3/16 | In Progress | - |
+| 6. Packaging and Demo | 4/16 | In Progress | - |
 
 ## Backlog
 
