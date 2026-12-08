@@ -158,13 +158,17 @@ Method TestOtherStatusStillHolds()
     do $$$AssertStatusOK(sc,"the test issues of state A are open")
     return:$$$ISERR(sc)
     set uid=..#PREFIX_"STORAGE",level=$tlevel,failure=""
-    set (empty,workflow,bySeverity,noLevel,closed)="not read"
+    set (empty,workflow,sentence,noWord,bySeverity,noLevel,closed)="not read"
     try {
         tstart
         do ..Change("UPDATE SC_Data.Issue SET status = NULL WHERE uid = ?",uid)
         set empty=..HoldOf("STORAGE")
         do ..Change("UPDATE SC_Data.Issue SET status = ? WHERE uid = ?","workflow",uid)
         set workflow=..HoldOf("STORAGE")
+        do ..Change("UPDATE SC_Data.Issue SET issueData = ? WHERE uid = ?","Critical humidity in STORAGE: 61.0% RH, since Nov 26 17:00 UTC (checked Nov 26 17:00).",uid)
+        set sentence=..HoldOf("STORAGE")
+        do ..Change("UPDATE SC_Data.Issue SET issueData = ? WHERE uid = ?","Humidity in STORAGE.",uid)
+        set noWord=..HoldOf("STORAGE")
         do ..Change("UPDATE SC_Data.Issue SET issueData = ? WHERE uid = ?","{}",uid)
         set bySeverity=..HoldOf("STORAGE")
         do ..Change("UPDATE SC_Data.Issue SET issueData = ?, severity = NULL WHERE uid = ?","not json",uid)
@@ -180,6 +184,8 @@ Method TestOtherStatusStillHolds()
     do $$$AssertEquals(failure,"","no exception")
     do $$$AssertEquals(empty,"held alert","an empty status holds")
     do $$$AssertEquals(workflow,"held alert","a workflow status holds")
+    do $$$AssertEquals(sentence,"held critical","the level the sentences name comes before the severity")
+    do $$$AssertEquals(noWord,"held alert","sentences without a level leave it to the severity")
     do $$$AssertEquals(bySeverity,"held alert","without a level in issueData the severity gives it")
     do $$$AssertEquals(noLevel,"held ","without any level the zone still holds")
     do $$$AssertEquals(closed,"free","a closed issue does not hold")

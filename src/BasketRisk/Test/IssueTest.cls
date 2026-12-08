@@ -1,7 +1,9 @@
 /// Issue lifecycle against the live SCO, on the real zones DOCK (exposed soft lots) and RECEIVING
 /// (none). Every uid starts with BasketRisk-test-, so no issue that belongs to SCO or to the real
 /// humidity run is touched. Severity and urgency are the author's (02-NOTES.md): alert is 2 / 2,
-/// critical is 3 / 3. Every expected impact value (lots, units, orders, basket and store rows, the
+/// critical is 3 / 3. The issueData is the readable sentences the author approved on 2026-12-08
+/// (06 deferred-items.md); the expected texts are written here, not built with the code under test.
+/// Every expected impact value (lots, units, orders, basket and store rows, the
 /// impacted lot and the order window) is read from data/zone-expected.json, which
 /// scripts/zone_oracle.py wrote before the code (03-04); run_tests.sh copies data/ into the
 /// container and scripts/setup_zones.sh must have run. RH values are the tests' own inputs.
@@ -21,6 +23,12 @@ Parameter KEYFILE = "/tmp/basketrisk-data/zone-expected.json";
 
 /// The reference date of every request and of the key run that is used.
 Parameter TODAY = "2026-12-11";
+
+/// The example the author approved on 2026-12-08, verbatim.
+Parameter APPROVED = "Critical humidity in DOCK: 62.4% RH, since Nov 25 19:00 UTC (checked Nov 26 06:00). Peak 72.3% on Nov 22 10:00; 3 critical episodes. Exposed: 15 lots, 11,563 units. Orders at risk: 29. Baskets (orders): PROD007 (13), PROD008 (12), PROD002 (10), PROD004 (8), PROD001 (7). Stores (orders, first due): CUST007 (3, Dec 10), CUST009 (7, Dec 10), CUST001 (2, Dec 11), CUST003 (4, Dec 13), CUST005 (3, Dec 13), CUST004 (3, Dec 14), CUST010 (4, Dec 14). Not listed: 2.";
+
+/// The short JSON an issue held before 2026-12-08, with the values of the approved example.
+Parameter OLDJSON = "{""zone"":""DOCK"",""level"":""critical"",""rh"":62.4,""since"":""2026-11-25T19:00Z"",""hour"":""2026-11-26T06:00Z"",""peakRh"":72.3,""peakHour"":""2026-11-22T10:00Z"",""criticalEpisodes"":3,""lots"":15,""units"":11563,""orders"":29,""baskets"":[[""PROD007"",13],[""PROD008"",12],[""PROD002"",10],[""PROD004"",8],[""PROD001"",7]],""stores"":[[""CUST007"",3,""2026-12-10""],[""CUST009"",7,""2026-12-10""],[""CUST001"",2,""2026-12-11""],[""CUST003"",4,""2026-12-13""],[""CUST005"",3,""2026-12-13""],[""CUST004"",3,""2026-12-14""],[""CUST010"",4,""2026-12-14""]],""more"":2}";
 
 Method OnBeforeAllTests() As %Status
 {
@@ -129,41 +137,40 @@ ClassMethod Rows(uid As %String, Output row) As %Integer
     quit n
 }
 
-/// The issueData of a SCO issue row against the key's entry of a zone: the header counts equal the
-/// key, the basket and store rows are a prefix of the key's rows in order, stores are shed before
-/// baskets, and more is the number of key rows left out (D-22).
+/// "Dec 10" of a yyyy-mm-dd date or of a yyyy-mm-ddThh:00 hour.
+ClassMethod Day(date As %String) As %String
+{
+    quit $piece("Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",",",+$extract(date,6,7))_" "_+$extract(date,9,10)
+}
+
+/// The impact sentences of a zone from the key, with every basket and store row listed.
+ClassMethod ImpactSentences(zone As %String) As %String
+{
+    set entry=..ZoneKey(zone)
+    set text="Exposed: "_..Counted(entry.lots,"lot")_", "_$fnumber(entry.units,",")_" unit"_$select(entry.units=1:"",1:"s")_". Orders at risk: "_entry.orders_"."
+    set rows="",iterator=entry.baskets.%GetIterator()
+    while iterator.%GetNext(,.row) {
+        set rows=rows_$select(rows="":"",1:", ")_row.id_" ("_row.orders_")"
+    }
+    if rows'="" set text=text_" Baskets (orders): "_rows_"."
+    set rows="",iterator=entry.stores.%GetIterator()
+    while iterator.%GetNext(,.row) {
+        set rows=rows_$select(rows="":"",1:", ")_row.id_" ("_row.orders_", "_..Day(row.earliest)_")"
+    }
+    if rows'="" set text=text_" Stores (orders, first due): "_rows_"."
+    quit text
+}
+
+/// The issueData of a SCO issue row against the key's entry of a zone: it fits 512 characters and ends
+/// with the impact sentences of the key, every row listed (the real chain of a zone fits whole).
 Method AssertImpact(text As %String, zone As %String, tag As %String)
 {
     do $$$AssertTrue($length(text)'>512,tag_": issueData has at most 512 characters, it has "_$length(text))
-    set data={}.%FromJSON(text)
-    set entry=..ZoneKey(zone)
-    for key="lots","units","orders","baskets","stores","more" {
-        do $$$AssertEquals(data.%IsDefined(key),1,tag_": issueData has key "_key)
-    }
-    return:'data.%IsDefined("baskets")||'data.%IsDefined("stores")
-    do $$$AssertEquals(data.lots,entry.lots,tag_": lots")
-    do $$$AssertEquals(data.units,entry.units,tag_": units")
-    do $$$AssertEquals(data.orders,entry.orders,tag_": affected orders")
-    set kept=data.baskets.%Size(),keptStores=data.stores.%Size()
-    do $$$AssertTrue(kept'>entry.baskets.%Size(),tag_": no basket beyond the key")
-    do $$$AssertTrue(keptStores'>entry.stores.%Size(),tag_": no store beyond the key")
-    set different=0
-    for i=0:1:kept-1 {
-        set row=data.baskets.%Get(i),expected=entry.baskets.%Get(i)
-        if (row.%Size()'=2)||(row.%Get(0)'=expected.id)||(row.%Get(1)'=expected.orders) set different=different+1
-    }
-    do $$$AssertEquals(different,0,tag_": basket rows are the first rows of the key as [id, orders]")
-    set different=0
-    for i=0:1:keptStores-1 {
-        set row=data.stores.%Get(i),expected=entry.stores.%Get(i)
-        if (row.%Size()'=3)||(row.%Get(0)'=expected.id)||(row.%Get(1)'=expected.orders)||(row.%Get(2)'=expected.earliest) set different=different+1
-    }
-    do $$$AssertEquals(different,0,tag_": store rows are the first rows of the key as [id, orders, earliest]")
-    do $$$AssertEquals(data.more,entry.baskets.%Size()-kept+(entry.stores.%Size()-keptStores),tag_": more counts the rows left out")
-    if kept<entry.baskets.%Size() do $$$AssertEquals(keptStores,0,tag_": a basket is left out only after every store")
+    set expected=..ImpactSentences(zone)
+    do $$$AssertEquals($extract(text,$length(text)-$length(expected)+1,*),expected,tag_": the details end with the impact of the key")
 }
 
-/// An open for DOCK writes the D-23 headline and the D-22 issueData of the zone's chain, and points
+/// An open for DOCK writes the D-23 headline and the sentences of the zone's chain, and points
 /// at the zone's earliest-expiring exposed lot (D-20).
 Method TestImpactDataFromKey()
 {
@@ -174,11 +181,7 @@ Method TestImpactDataFromKey()
     do $$$AssertEquals(r("description"),..Headline(..#ZONE,"55.2","alert"),"headline")
     do $$$AssertEquals(r("impactedObjectType"),"ProductInventory","impacted object type")
     do $$$AssertEquals(r("impactedObjectId"),..ZoneKey(..#ZONE)."first_lot","impacted lot")
-    set data={}.%FromJSON(r("issueData"))
-    for key="zone","level","rh","since","hour","criticalEpisodes" {
-        do $$$AssertEquals(data.%IsDefined(key),1,"issueData keeps "_key)
-    }
-    do ..AssertImpact(r("issueData"),..#ZONE,"open")
+    do $$$AssertEquals(r("issueData"),"Alert humidity in DOCK: 55.2% RH, since Nov 21 03:00 UTC (checked Nov 21 03:00). "_..ImpactSentences(..#ZONE),"the details are the sentences")
 }
 
 /// A zone without an exposed soft lot still gets its issue, on the zone's own row (D-20).
@@ -192,10 +195,7 @@ Method TestEmptyZoneUsesZoneObject()
     do $$$AssertEquals(r("impactedObjectType"),"BasketRiskZone","impacted object type")
     do $$$AssertEquals(r("impactedObjectId"),..#EMPTYZONE,"impacted object is the zone row")
     do $$$AssertEquals(r("description"),..#EMPTYZONE_" 55.2% alert: no exposed soft lots","description")
-    set data={}.%FromJSON(r("issueData"))
-    do $$$AssertEquals(data.%Get("lots"),0,"lots")
-    do $$$AssertEquals(data.%Get("orders"),0,"orders")
-    do ..AssertImpact(r("issueData"),..#EMPTYZONE,"empty zone")
+    do $$$AssertEquals(r("issueData"),"Alert humidity in RECEIVING: 55.2% RH, since Nov 21 03:00 UTC (checked Nov 21 03:00). Exposed: 0 lots, 0 units. Orders at risk: 0.","the details of a zone without exposed lots")
 }
 
 /// The order window must be 1 to 999 days for open, raise and lower; nothing is written otherwise.
@@ -228,14 +228,8 @@ Method TestOpenCreatesOneIssue()
     do $$$AssertEquals(r("impactedObjectId"),..ZoneKey(..#ZONE)."first_lot","impacted lot is the zone's earliest-expiring exposed lot")
     do $$$AssertEquals(r("description"),..Headline(..#ZONE,"55.2","alert"),"description is the headline")
     do $$$AssertTrue($length(r("description"))'>128,"description has at most 128 characters")
-    set data={}.%FromJSON(r("issueData"))
     do $$$AssertTrue($length(r("issueData"))'>512,"issueData has at most 512 characters")
-    for key="zone","level","rh","since","hour" {
-        do $$$AssertTrue(data.%IsDefined(key),"issueData has key "_key)
-    }
-    do $$$AssertEquals(data.%Get("zone"),..#ZONE,"issueData zone")
-    do $$$AssertEquals(data.%Get("level"),"alert","issueData level")
-    do $$$AssertEquals(data.%Get("rh"),55.2,"issueData rh is rounded to one decimal")
+    do $$$AssertEquals($find(r("issueData"),"Alert humidity in DOCK: 55.2% RH, since "),41,"level, zone and the RH rounded to one decimal lead the details")
 }
 
 /// A second open for the same zone updates the issue, it never creates another.
@@ -275,34 +269,166 @@ Method TestExposedLotRule()
     do $$$AssertStatusNotOK(sc,"no lot far in the future")
 }
 
-/// D-22: with more detail than 512 characters can hold, stores are left out first, from the end, then
-/// baskets, never a header key, and more counts the rows left out. A synthetic chain, no SCO call.
+/// With more detail than 512 characters can hold, stores are left out first, from the end, then
+/// baskets, never part of a row or of a header sentence, and "Not listed" counts the rows left out.
+/// A synthetic chain, no SCO call.
 Method TestFitStaysUnder512()
 {
     // 5 baskets and 30 stores: only stores have to go
-    set chain=..SyntheticChain(..#ZONE,99,5,30)
-    do ##class(BasketRisk.Issue.Operation).Texts(..PeakRequest(..#ZONE),chain,.description,.data)
-    do ..AssertShed(data,chain,"30 stores")
-    quit:data=""
-    set kept={}.%FromJSON(data)
-    do $$$AssertEquals(kept.baskets.%Size(),5,"every basket stays while stores can still be left out")
-    do $$$AssertTrue(kept.stores.%Size()>0,"some stores stay")
+    do ..AssertShed(..SyntheticChain(..#ZONE,99,5,30),"30 stores",.baskets,.stores)
+    do $$$AssertEquals(baskets,5,"every basket stays while stores can still be left out")
+    do $$$AssertTrue(stores>0,"some stores stay")
     // 40 baskets and 3 stores: every store goes, then baskets
-    set chain=..SyntheticChain(..#ZONE,99,40,3)
-    do ##class(BasketRisk.Issue.Operation).Texts(..PeakRequest(..#ZONE),chain,.description,.data)
-    do ..AssertShed(data,chain,"40 baskets")
-    quit:data=""
-    set kept={}.%FromJSON(data)
-    do $$$AssertEquals(kept.stores.%Size(),0,"no store is left")
-    do $$$AssertTrue((kept.baskets.%Size()>0)&&(kept.baskets.%Size()<40),"some baskets stay")
-    // header keys are never removed: when they alone are too long there is no text at all
-    set json={}
-    set json.zone=$translate($justify("",600)," ","x")
-    set json.stores=[["A",1,"2026-12-11"]]
-    set json.baskets=[["B",1]]
-    do $$$AssertEquals(##class(BasketRisk.Issue.Operation).Fit(json),"","a header that is too long gives nothing")
-    do $$$AssertEquals(json.%IsDefined("zone"),1,"the header key is still there")
-    do $$$AssertEquals(json.more,2,"both detail rows were counted")
+    do ..AssertShed(..SyntheticChain(..#ZONE,99,40,3),"40 baskets",.baskets,.stores)
+    do $$$AssertEquals(stores,0,"no store is left")
+    do $$$AssertTrue((baskets>0)&&(baskets<40),"some baskets stay")
+    // header sentences are never removed: when they alone are too long there is no text at all
+    do ##class(BasketRisk.Issue.Operation).Texts(..PeakRequest($translate($justify("",600)," ","X")),..SyntheticChain(..#ZONE,99,1,1),.description,.data)
+    do $$$AssertEquals(data,"","a header that is too long gives nothing")
+}
+
+/// The author's example from the same values: the old JSON of that issue had left two store rows out.
+Method TestApprovedExampleFromOldJson()
+{
+    set req=..CloseRequest(72.322,"2026-11-22T10:00",3)
+    do $$$AssertEquals(..Merged(..#OLDJSON,req),..#APPROVED,"the approved example, character for character")
+    do $$$AssertEquals($length(..#APPROVED),460,"its length")
+}
+
+/// The same values with the whole DOCK chain of the key. The sentences are shorter than the old JSON,
+/// so all nine stores fit and there is no "Not listed" sentence.
+Method TestApprovedWordingWholeChain()
+{
+    set entry=..ZoneKey(..#ZONE)
+    set chain={}
+    do chain.%Set("lots",entry.lots,"number"),chain.%Set("units",entry.units,"number")
+    do chain.%Set("orderCount",entry.orders,"number")
+    do chain.%Set("baskets",entry.baskets),chain.%Set("stores",entry.stores)
+    set req=..Req("raise","critical",62.42410027547665,"2026-11-26T06:00")
+    set req.Since="2026-11-25T19:00"
+    set req.PeakRh=72.32203630208527,req.PeakHour="2026-11-22T10:00",req.CriticalEpisodes=3
+    do ##class(BasketRisk.Issue.Operation).Texts(req,chain,.description,.data)
+    set expected=$replace(..#APPROVED,"CUST010 (4, Dec 14). Not listed: 2.","CUST010 (4, Dec 14), CUST006 (1, Dec 15), CUST008 (2, Dec 15).")
+    do $$$AssertEquals(data,expected,"the approved wording and order, every row listed")
+    do $$$AssertEquals($length(data),487,"it fits")
+}
+
+/// The cases the approved example does not cover: alert level that never reached critical, singular
+/// counts, no exposed soft lot, exposed lots without an order, nothing left out, a one-digit day.
+/// A synthetic chain, no SCO call.
+Method TestOtherWordings()
+{
+    set req=..Req("open","alert",55.21,"2026-12-03T04:00")
+    set req.Since="2026-12-02T23:00"
+    do ##class(BasketRisk.Issue.Operation).Texts(req,..SyntheticChain(..#ZONE,2,2,1),.description,.data)
+    do $$$AssertEquals(data,"Alert humidity in DOCK: 55.2% RH, since Dec 2 23:00 UTC (checked Dec 3 04:00). Exposed: 2 lots, 2 units. Orders at risk: 2. Baskets (orders): PROD1 (999), PROD2 (998). Stores (orders, first due): CUST1 (1, Dec 11).","alert, no peak, nothing left out")
+    set req=..PeakRequest(..#ZONE)
+    set req.CriticalEpisodes=1
+    do ##class(BasketRisk.Issue.Operation).Texts(req,..SyntheticChain(..#ZONE,1,1,1),.description,.data)
+    do $$$AssertEquals(data,"Critical humidity in DOCK: 84.5% RH, since Nov 22 08:00 UTC (checked Nov 22 08:00). Peak 84.5% on Nov 22 08:00; 1 critical episode. Exposed: 1 lot, 1 unit. Orders at risk: 1. Baskets (orders): PROD1 (999). Stores (orders, first due): CUST1 (1, Dec 11).","singular counts")
+    set req=..Req("open","alert",55.21,"2026-11-21T03:00",..#EMPTYZONE)
+    do ##class(BasketRisk.Issue.Operation).Texts(req,..SyntheticChain(..#EMPTYZONE,0,0,0),.description,.data)
+    do $$$AssertEquals(data,"Alert humidity in RECEIVING: 55.2% RH, since Nov 21 03:00 UTC (checked Nov 21 03:00). Exposed: 0 lots, 0 units. Orders at risk: 0.","no exposed soft lot")
+    set chain=..SyntheticChain(..#ZONE,2,1,0)
+    do chain.%Set("units",1500,"number"),chain.%Set("orderCount",0,"number")
+    do chain.baskets.%Get(0).%Set("orders",0,"number")
+    do ##class(BasketRisk.Issue.Operation).Texts(req,chain,.description,.data)
+    do $$$AssertEquals(data,"Alert humidity in DOCK: 55.2% RH, since Nov 21 03:00 UTC (checked Nov 21 03:00). Exposed: 2 lots, 1,500 units. Orders at risk: 0. Baskets (orders): PROD1 (0).","lots at risk and no order")
+}
+
+/// A close request with the given peak ("" for a zone that never reached critical).
+ClassMethod CloseRequest(peakRh As %String = "", peakHour As %String = "", episodes As %Integer = 0) As BasketRisk.Issue.Request
+{
+    set req=..Req("close","",45.35,"2026-11-26T09:00")
+    set req.PeakRh=peakRh,req.PeakHour=peakHour,req.CriticalEpisodes=episodes
+    quit req
+}
+
+/// What a close writes over an issue whose issueData is text.
+ClassMethod Merged(text As %String, req As BasketRisk.Issue.Request) As %String
+{
+    set issue={}
+    do issue.%Set("issueData",text,"string")
+    quit ##class(BasketRisk.Issue.Operation).MergedData(issue,req)
+}
+
+/// The close changes only the peak sentence of the details: it is replaced, inserted after the first
+/// sentence, or absent when the zone never reached critical. No SCO call.
+Method TestCloseChangesOnlyThePeak()
+{
+    set head="Alert humidity in DOCK: 57.2% RH, since Nov 25 19:00 UTC (checked Nov 25 19:00)."
+    set tail=" Exposed: 15 lots, 11,563 units. Orders at risk: 29. Baskets (orders): PROD007 (13). Stores (orders, first due): CUST007 (3, Dec 10). Not listed: 12."
+    set old=" Peak 61.0% on Nov 21 08:00; 1 critical episode."
+    set new=" Peak 72.3% on Nov 22 10:00; 3 critical episodes."
+    set req=..CloseRequest(72.322,"2026-11-22T10:00",3)
+    do $$$AssertEquals(..Merged(head_old_tail,req),head_new_tail,"the peak is replaced")
+    do $$$AssertEquals(..Merged(head_tail,req),head_new_tail,"the peak is inserted")
+    do $$$AssertEquals(..Merged(head_new_tail,req),head_new_tail,"merging twice changes nothing")
+    do $$$AssertEquals(..Merged(head_tail,..CloseRequest()),head_tail,"no peak, no change")
+    do $$$AssertEquals(..Merged(head_" Exposed: 0 lots, 0 units. Orders at risk: 0.",req),head_new_" Exposed: 0 lots, 0 units. Orders at risk: 0.","a zone without exposed lots")
+}
+
+/// An old JSON without a peak becomes sentences without one. No SCO call.
+Method TestOldJsonWithoutPeak()
+{
+    set old={}.%FromJSON(..#OLDJSON)
+    do old.%Remove("peakRh"),old.%Remove("peakHour")
+    do old.%Set("level","alert","string"),old.%Set("criticalEpisodes",0,"number"),old.%Set("more",0,"number")
+    set expected=$replace(..#APPROVED,"Critical humidity","Alert humidity")
+    set expected=$replace(expected," Peak 72.3% on Nov 22 10:00; 3 critical episodes.","")
+    set expected=$replace(expected," Not listed: 2.","")
+    do $$$AssertEquals(..Merged(old.%ToJSON(),..CloseRequest()),expected,"sentences, no peak, no Not listed")
+}
+
+/// Details that are neither the sentences nor the old JSON are replaced at the close by the zone and
+/// the peak, so the issue can still close. No SCO call.
+Method TestCloseOverUnreadableDetails()
+{
+    set req=..CloseRequest(72.322,"2026-11-22T10:00",3)
+    set expected="Humidity in DOCK. Peak 72.3% on Nov 22 10:00; 3 critical episodes."
+    for text="","{}","not json","[1]","{""zone"":""DOCK""}","Someone's note." {
+        do $$$AssertEquals(..Merged(text,req),expected,"over '"_text_"'")
+    }
+    do $$$AssertEquals(..Merged("{}",..CloseRequest()),"Humidity in DOCK.","no peak")
+    do $$$AssertEquals(..Merged(expected,req),expected,"merging twice changes nothing")
+}
+
+/// An issue that still holds the old JSON is closed with sentences, and a level change rewrites it.
+Method TestIssueWithOldJson()
+{
+    set uid=..#PREFIX_..#ZONE
+    do ..Do(..Req("open","alert",55.21,"2026-11-21T03:00"),.resp)
+    do $$$AssertEquals(resp.Ok,1,"open Ok: "_resp.Message)
+    set body={}
+    set body.issueData=..#OLDJSON
+    do ##class(BasketRisk.Issue.Api).Update(uid,body,.code)
+    do $$$AssertEquals(code,200,"the old JSON is stored")
+    do ..Do(..Req("lower","alert",57.4,"2026-11-22T17:00"),.resp)
+    do $$$AssertEquals(resp.Ok,1,"lower Ok: "_resp.Message)
+    do ..Rows(uid,.r)
+    do $$$AssertEquals(r("issueData"),"Alert humidity in DOCK: 57.4% RH, since Nov 22 17:00 UTC (checked Nov 22 17:00). "_..ImpactSentences(..#ZONE),"a level change writes sentences")
+    do ##class(BasketRisk.Issue.Api).Update(uid,body,.code)
+    set req=..CloseRequest(72.322,"2026-11-22T10:00",3)
+    do ..Do(req,.resp)
+    do $$$AssertEquals(resp.Ok,1,"close Ok: "_resp.Message)
+    do ..Rows(uid,.r)
+    do $$$AssertEquals(r("status"),"closed","closed")
+    do $$$AssertEquals(r("issueData"),..#APPROVED,"the close turned the old JSON into the sentences")
+}
+
+/// The report reads peak, counts and rows left out from the sentences, and from the old JSON of an
+/// issue written before them. The peak hour has no year in the sentences.
+Method TestReportReadsDetails()
+{
+    for text=..#APPROVED,..#OLDJSON {
+        do $$$AssertEquals(##class(BasketRisk.Setup.Production).IssuePeakTail(text)," peak=72.3 peakh=11-22T10:00Z ce=3","peak of "_$extract(text,1,20))
+        do $$$AssertEquals(##class(BasketRisk.Setup.Production).IssueImpactTail(text,"x")," lots=15 units=11563 orders=29 more=2 dlen=1 jlen="_$length(text),"impact of "_$extract(text,1,20))
+    }
+    set text="Alert humidity in RECEIVING: 55.2% RH, since Nov 21 03:00 UTC (checked Nov 21 03:00). Exposed: 0 lots, 0 units. Orders at risk: 0."
+    do $$$AssertEquals(##class(BasketRisk.Setup.Production).IssuePeakTail(text)," peak=- peakh=- ce=0","never critical")
+    do $$$AssertEquals(##class(BasketRisk.Setup.Production).IssueImpactTail(text,"x")," lots=0 units=0 orders=0 more=0 dlen=1 jlen="_$length(text),"nothing left out")
+    do $$$AssertEquals(##class(BasketRisk.Setup.Production).IssuePeakTail("not ours")," peak=- peakh=- ce=-","unreadable peak")
+    do $$$AssertEquals(##class(BasketRisk.Setup.Production).IssueImpactTail("not ours","x")," lots=- units=- orders=- more=- dlen=1 jlen=8","unreadable impact")
 }
 
 /// D-23: the longest zone id with three-digit counts stays within 128 characters; a count of 1 is
@@ -324,49 +450,46 @@ Method TestDescriptionLimit()
 }
 
 /// RESEARCH Pitfall 5: an issue whose issueData is already near 512 characters still closes; the
-/// final peak fields are merged in and detail rows make room.
+/// final peak sentence is inserted and store rows make room.
 Method TestCloseWithLongIssueData()
 {
     set uid=..#PREFIX_..#ZONE
     do ..Do(..Req("open","alert",55.21,"2026-11-21T03:00"),.resp)
     do $$$AssertEquals(resp.Ok,1,"open Ok: "_resp.Message)
     do $$$AssertEquals(..Rows(uid,.r),1,"one issue")
-    set data={}.%FromJSON(r("issueData"))
-    do $$$AssertEquals(data.%GetTypeOf("stores"),"array","the open wrote a stores array")
-    quit:data.%GetTypeOf("stores")'="array"
-    set stores=data.stores,n=0
-    while $length(data.%ToJSON())+30'>512 {
-        set n=n+1
-        set row=[]
-        do row.%Push("FILL"_n,"string"),row.%Push(1,"number"),row.%Push("2026-12-17","string")
-        do stores.%Push(row)
+    set text=r("issueData")
+    do $$$AssertTrue(text[" Stores (orders, first due): ","the open wrote the stores")
+    quit:'(text[" Stores (orders, first due): ")
+    // the stores are the last sentence: more rows are added to it
+    set long=$extract(text,1,*-1),added=0
+    while $length(long)+22<512 {
+        set added=added+1
+        set long=long_", FILL"_added_" (1, Dec 17)"
     }
-    set room=512-$length(data.%ToJSON())
-    set last=stores.%Get(stores.%Size()-1)
-    do last.%Set(0,last.%Get(0)_$translate($justify("",room)," ","X"),"string")
-    set long=data.%ToJSON()
-    do $$$AssertTrue(($length(long)'<500)&&($length(long)'>512),"the stored issueData is made "_$length(long)_" characters long")
+    set long=long_"."
+    do $$$AssertTrue(($length(long)'<490)&&($length(long)'>512),"the stored issueData is made "_$length(long)_" characters long")
     set body={}
     set body.issueData=long
     do ##class(BasketRisk.Issue.Api).Update(uid,body,.code)
     do $$$AssertEquals(code,200,"the long issueData is stored")
     do ..Rows(uid,.before)
-    do $$$AssertTrue($length(before("issueData"))'<500,"read back with "_$length(before("issueData"))_" characters")
-    // the close adds peakRh and peakHour, so the merged text is over the limit before it is fitted
+    do $$$AssertEquals(before("issueData"),long,"read back unchanged")
+    // the close adds the peak sentence, so the merged text is over the limit before it is fitted
     set req=..Req("close","",48.26,"2026-11-21T09:00")
     set req.PeakRh=61.07,req.PeakHour="2026-11-21T08:00",req.CriticalEpisodes=1
     do ..Do(req,.resp)
     do $$$AssertEquals(resp.Ok,1,"close Ok: "_resp.Message)
     do $$$AssertEquals(..Rows(uid,.after),1,"one row")
     do $$$AssertEquals(after("status"),"closed","the issue is closed")
-    do $$$AssertTrue($length(after("issueData"))'>512,"issueData has at most 512 characters, it has "_$length(after("issueData")))
-    set closed={}.%FromJSON(after("issueData"))
+    set closed=after("issueData")
+    do $$$AssertTrue($length(closed)'>512,"issueData has at most 512 characters, it has "_$length(closed))
+    do $$$AssertTrue(closed["(checked Nov 21 03:00). Peak 61.1% on Nov 21 08:00; 1 critical episode. Exposed: ","the final peak is written after the first sentence")
     set entry=..ZoneKey(..#ZONE)
-    do $$$AssertEquals(closed.%Get("lots"),entry.lots,"lots survive the close")
-    do $$$AssertEquals(closed.%Get("orders"),entry.orders,"orders survive the close")
-    do $$$AssertEquals(closed.%Get("zone"),..#ZONE,"zone survives the close")
-    do $$$AssertEquals(closed.%Get("peakHour"),"2026-11-21T08:00Z","the final peak is written")
-    do $$$AssertTrue(closed.%Get("more")>data.%Get("more"),"the rows shed at the close are counted")
+    do $$$AssertTrue(closed[(". Orders at risk: "_entry.orders_". Baskets (orders): "),"the counts and baskets survive the close")
+    set removed=+$piece(closed," Not listed: ",2)
+    do $$$AssertTrue(removed>0,"the rows shed at the close are counted")
+    do $$$AssertEquals($length(closed,", Dec "),$length(long,", Dec ")-removed,"and they are store rows")
+    do $$$AssertEquals($extract(closed,*-$length(" Not listed: "_removed_".")-1,*),"). Not listed: "_removed_".","no row is cut")
 }
 
 /// A critical request with a peak, for the tests that call Texts directly.
@@ -407,40 +530,46 @@ ClassMethod SyntheticChain(zone As %String, count As %Integer, baskets As %Integ
     quit chain
 }
 
-/// A shed issueData text against the synthetic chain it came from (D-22).
-Method AssertShed(text As %String, chain As %DynamicObject, tag As %String)
+/// The sentences of a synthetic chain (99 lots) with its first baskets and stores rows listed.
+ClassMethod Shed(chain As %DynamicObject, baskets As %Integer, stores As %Integer) As %String
 {
+    set text="Critical humidity in DOCK: 84.5% RH, since Nov 22 08:00 UTC (checked Nov 22 08:00). Peak 84.5% on Nov 22 08:00; 2 critical episodes. Exposed: 99 lots, 99 units. Orders at risk: 99."
+    set rows=""
+    for i=0:1:baskets-1 {
+        set row=chain.baskets.%Get(i)
+        set rows=rows_$select(rows="":"",1:", ")_row.id_" ("_row.orders_")"
+    }
+    if rows'="" set text=text_" Baskets (orders): "_rows_"."
+    set rows=""
+    for i=0:1:stores-1 {
+        set row=chain.stores.%Get(i)
+        set rows=rows_$select(rows="":"",1:", ")_row.id_" ("_row.orders_", "_..Day(row.earliest)_")"
+    }
+    if rows'="" set text=text_" Stores (orders, first due): "_rows_"."
+    set out=chain.baskets.%Size()-baskets+(chain.stores.%Size()-stores)
+    if out>0 set text=text_" Not listed: "_out_"."
+    quit text
+}
+
+/// The details of a chain that does not fit: exactly the first rows, stores shed before baskets, the
+/// count of the rows left out, and no row more would have fitted. baskets and stores are the rows kept.
+Method AssertShed(chain As %DynamicObject, tag As %String, Output baskets As %Integer, Output stores As %Integer)
+{
+    set (baskets,stores)=0
+    do ##class(BasketRisk.Issue.Operation).Texts(..PeakRequest(..#ZONE),chain,.description,.text)
     do $$$AssertTrue(text'="",tag_": there is an issueData text")
     quit:text=""
     do $$$AssertTrue($length(text)'>512,tag_": at most 512 characters, it has "_$length(text))
-    set data={}.%FromJSON(text)
-    for key="zone","level","rh","since","hour","peakRh","peakHour","criticalEpisodes","lots","units","orders","baskets","stores","more" {
-        do $$$AssertEquals(data.%IsDefined(key),1,tag_": header key "_key)
-    }
-    do $$$AssertEquals(data.lots_" "_data.units_" "_data.orders,chain.lots_" "_chain.units_" "_chain.orderCount,tag_": header counts are not shed")
-    set different=0
-    for i=0:1:data.baskets.%Size()-1 {
-        if data.baskets.%Get(i).%Get(0)'=chain.baskets.%Get(i).id set different=different+1
-    }
-    for i=0:1:data.stores.%Size()-1 {
-        if data.stores.%Get(i).%Get(0)'=chain.stores.%Get(i).id set different=different+1
-    }
-    do $$$AssertEquals(different,0,tag_": the rows kept are the first rows, in order")
-    set out=chain.baskets.%Size()-data.baskets.%Size()+(chain.stores.%Size()-data.stores.%Size())
-    do $$$AssertEquals(data.more,out,tag_": more counts the rows left out")
+    set out=+$piece(text," Not listed: ",2)
     do $$$AssertTrue(out>0,tag_": something was left out")
-    if data.baskets.%Size()<chain.baskets.%Size() do $$$AssertEquals(data.stores.%Size(),0,tag_": a basket is left out only after every store")
-    // no more than needed: with the last row that was left out put back, the text would be too long
-    if data.stores.%Size()<chain.stores.%Size() {
-        if data.baskets.%Size()=chain.baskets.%Size() {
-            set next=chain.stores.%Get(data.stores.%Size())
-            do data.stores.%Push([(next.id),(next.orders),(next.earliest)])
-        } else {
-            set next=chain.baskets.%Get(data.baskets.%Size())
-            do data.baskets.%Push([(next.id),(next.orders)])
-        }
-        set data.more=data.more-1
-        do $$$AssertTrue($length(data.%ToJSON())>512,tag_": one row more would not have fitted")
+    set allBaskets=chain.baskets.%Size(),allStores=chain.stores.%Size()
+    set stores=$select(out<allStores:allStores-out,1:0)
+    set baskets=$select(out>allStores:allBaskets-(out-allStores),1:allBaskets)
+    do $$$AssertEquals(text,..Shed(chain,baskets,stores),tag_": the first rows, whole and in order, stores shed first")
+    if stores<allStores,baskets=allBaskets {
+        do $$$AssertTrue($length(..Shed(chain,baskets,stores+1))>512,tag_": one store more would not have fitted")
+    } else {
+        do $$$AssertTrue($length(..Shed(chain,baskets+1,stores))>512,tag_": one basket more would not have fitted")
     }
 }
 
@@ -489,7 +618,7 @@ Method TestCloseReadsBack()
     do $$$AssertEquals(r("status"),"closed","status is closed")
     do $$$AssertEquals(r("resolutionType"),"manual","resolutionType is manual")
     do $$$AssertEquals(r("resolutionNote"),"Zone "_..#ZONE_" normalised at 2026-11-21T09:00Z, estimated RH 48.3%","resolutionNote is the comment")
-    do ..AssertImpact(r("issueData"),..#ZONE,"closed issue")
+    do $$$AssertEquals(r("issueData"),"Alert humidity in DOCK: 55.2% RH, since Nov 21 03:00 UTC (checked Nov 21 03:00). "_..ImpactSentences(..#ZONE),"a close without a peak keeps the details")
     do $$$AssertTrue($length(r("resolutionNote"))<200,"comment is under 200 characters")
     // closing again is not an error and changes nothing
     do ..Do(..Req("close","",47.9,"2026-11-21T10:00"),.resp)
@@ -516,7 +645,7 @@ Method TestReopenClearsResolution()
     do $$$AssertEquals(reopened("resolutionNote"),"","resolutionNote is cleared")
     do $$$AssertEquals(reopened("resolutionType"),"","resolutionType is cleared")
     do $$$AssertEquals(reopened("description"),..Headline(..#ZONE,"52.9","alert"),"the text follows the new event")
-    do ..AssertImpact(reopened("issueData"),..#ZONE,"reopen")
+    do $$$AssertEquals(reopened("issueData"),"Alert humidity in DOCK: 52.9% RH, since Nov 23 17:00 UTC (checked Nov 23 17:00). "_..ImpactSentences(..#ZONE),"the details follow the new event")
 }
 
 /// RESEARCH Pitfall 9: an open, raise or lower on a uid that no longer exists creates it again.

@@ -2,7 +2,8 @@
 """Host unittest for scripts/check_humidity.sh: the peak RH, peak hour and critical episode checks
 (G-02-2), the selection of a run by Today and replay-until hour (D-27) and the impact of every issue
 against the zone key (D-22, D-23). A still-open issue carries the peak and episode count of the zone's
-last level change (author decision PICO=A, 03-NOTES.md).
+last level change (author decision PICO=A, 03-NOTES.md). The sentences of an issue name the peak hour
+without the year, so an @@ISSUE line says peakh=MM-DDTHH:00Z.
 
 A report is built from the answer keys (data/humidity-expected.json, data/zone-expected.json) the way a
 correct production would print it, saved to a temporary file and checked with
@@ -30,6 +31,11 @@ TODAY = "2026-12-11"
 FULL = "2026-12-11T23:00"
 SHORT = "2026-11-26T23:00"
 RUNS = [(r["today"], r["until"]) for r in KEY["runs"]]
+
+
+def issue_hour(hour: str) -> str:
+    """The peakh token of an @@ISSUE line for a key hour: the sentences have no year."""
+    return hour[5:] + "Z"
 
 
 def dash(v) -> str:
@@ -95,7 +101,7 @@ def build_report(today: str, until: str, fields: bool = True) -> list:
         if f["status"] == "none":
             continue
         held = held_by_issue(today, until, f["zone"])
-        peakh = "-" if not held["peak_hour"] else held["peak_hour"] + "Z"
+        peakh = "-" if not held["peak_hour"] else issue_hour(held["peak_hour"])
         tail = " peak=%s peakh=%s ce=%d" % (peak1(held["peak_rh"]), peakh, held["critical_episodes"])
         z = zone_impact(today, f["zone"])
         impact = " lots=%d units=%d orders=%d more=0 dlen=47 jlen=480" % (z["lots"], z["units"], z["orders"])
@@ -233,7 +239,7 @@ class CheckHumidityPeak(CheckHumidity):
         for today, until in RUNS:
             with self.subTest(today=today, until=until):
                 lines = edit(build_report(today, until), "@@ISSUE BasketRisk-humidity-STORAGE ",
-                             lambda ln: ln.replace("peak=- peakh=-", "peak=50.6 peakh=2026-11-26T17:00Z"))
+                             lambda ln: ln.replace("peak=- peakh=-", "peak=50.6 peakh=11-26T17:00Z"))
                 self.assertTrue(any("peak=50.6" in ln for ln in lines))
                 self.assert_fails(today, lines, "STORAGE", option(today, until))
 
@@ -261,7 +267,7 @@ class CheckHumidityPeak(CheckHumidity):
                 with self.subTest(today=today, until=until, zone=f["zone"]):
                     report = build_report(today, until)
                     lines = edit(report, "@@ISSUE BasketRisk-humidity-%s " % f["zone"],
-                                 lambda ln: put(put(ln, "peak", peak1(f["peak_rh"])), "peakh", f["peak_hour"] + "Z"))
+                                 lambda ln: put(put(ln, "peak", peak1(f["peak_rh"])), "peakh", issue_hour(f["peak_hour"])))
                     self.assertNotEqual(lines, report)
                     self.assert_fails(today, lines, "issue %s: peak " % f["zone"], option(today, until))
         self.assertIn(("2026-11-26T17:00", "DOCK"), seen)

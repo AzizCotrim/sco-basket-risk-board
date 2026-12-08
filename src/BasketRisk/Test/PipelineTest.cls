@@ -113,9 +113,8 @@ ClassMethod Rows(uid As %String, Output row) As %Integer
     quit n
 }
 
-/// issueData of one uid as a parsed dynamic object (empty string when there is no row or no JSON),
-/// and the status of the row in status (G-02-2).
-ClassMethod IssueData(uid As %String, Output status As %String) As %DynamicObject
+/// issueData of one uid ("" when there is no row) and the status of the row in status (G-02-2).
+ClassMethod IssueData(uid As %String, Output status As %String) As %String
 {
     set status=""
     set statement=##class(%SQL.Statement).%New()
@@ -123,31 +122,22 @@ ClassMethod IssueData(uid As %String, Output status As %String) As %DynamicObjec
     set rs=statement.%Execute(uid)
     if 'rs.%Next() quit ""
     set status=rs.%Get("status")
-    set text=rs.%Get("issueData")
-    if text="" quit ""
-    set object=""
-    try {
-        set object={}.%FromJSON(text)
-    } catch ex {
-        set object=""
-    }
-    quit object
+    quit rs.%Get("issueData")
 }
 
-/// Asserts the peak keys and the episode count in the issueData of one uid. peakRh "" means no
-/// peak: the keys peakRh and peakHour must be absent. RH is compared through $justify(value,0,1).
+/// Asserts the peak sentence in the issueData of one uid. peakRh "" means no peak: no peak sentence.
+/// peakHour is yyyy-mm-ddThh:00Z; the sentence shows it as month, day and hour.
 Method AssertIssuePeak(uid As %String, peakRh As %String, peakHour As %String, episodes As %Integer, tag As %String)
 {
-    set data=..IssueData(uid,.status)
-    do $$$AssertTrue($isobject(data),tag_": issueData parses")
-    quit:'$isobject(data)
-    do $$$AssertEquals(data.%Get("criticalEpisodes"),episodes,tag_": criticalEpisodes")
+    set text=..IssueData(uid,.status)
+    do $$$AssertTrue(text["humidity in ",tag_": there are details")
     if peakRh="" {
-        do $$$AssertEquals(data.%IsDefined("peakRh"),0,tag_": no peakRh key")
-        do $$$AssertEquals(data.%IsDefined("peakHour"),0,tag_": no peakHour key")
+        do $$$AssertEquals(episodes,0,tag_": a zone without a peak has no episode")
+        do $$$AssertTrue('(text["Peak "),tag_": no peak sentence: "_text)
     } else {
-        do $$$AssertEquals($justify(data.%Get("peakRh"),0,1),peakRh,tag_": peakRh")
-        do $$$AssertEquals(data.%Get("peakHour"),peakHour,tag_": peakHour")
+        set day=$piece("Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",",",+$extract(peakHour,6,7))_" "_+$extract(peakHour,9,10)
+        set sentence=" Peak "_peakRh_"% on "_day_" "_$extract(peakHour,12,16)_"; "_episodes_" critical episode"_$select(episodes=1:"",1:"s")_"."
+        do $$$AssertTrue(text[sentence,tag_": '"_sentence_"' in "_text)
     }
 }
 
@@ -155,14 +145,12 @@ Method AssertIssuePeak(uid As %String, peakRh As %String, peakHour As %String, e
 /// the zone key.
 Method AssertIssueImpact(uid As %String, tag As %String)
 {
-    set data=..IssueData(uid,.status)
-    do $$$AssertTrue($isobject(data),tag_": issueData parses")
-    quit:'$isobject(data)
+    set text=..IssueData(uid,.status)
     set zones=..ZoneRun().zones.%GetIterator()
     while zones.%GetNext(.i,.entry) {
         if entry.zone'=..#ISSUEZONE continue
-        do $$$AssertEquals(data.%Get("lots"),entry.lots,tag_": lots")
-        do $$$AssertEquals(data.%Get("orders"),entry.orders,tag_": affected orders")
+        do $$$AssertTrue(text[("Exposed: "_entry.lots_" lot"),tag_": lots in "_text)
+        do $$$AssertTrue(text[("Orders at risk: "_entry.orders_"."),tag_": affected orders in "_text)
         return
     }
     do $$$AssertTrue(0,tag_": the zone key has no entry for "_..#ISSUEZONE)
@@ -404,9 +392,10 @@ Method TestPeakAndEpisodesReachTheIssue()
             do ..AssertIssuePeak(uid,"61.0",peakHour,2,"after the second raise")
         } elseif i=9 {
             do ..AssertIssuePeak(uid,"61.0",peakHour,2,"after the close")
-            set data=..IssueData(uid,.status)
+            set text=..IssueData(uid,.status)
             do $$$AssertEquals(status,"closed","the issue is closed")
-            for key="zone","level","rh","since","hour","lots","orders" do $$$AssertEquals(data.%IsDefined(key),1,"the closed issue keeps issueData."_key)
+            do $$$AssertEquals($find(text,"Alert humidity in "_..#ISSUEZONE_": "),$length("Alert humidity in "_..#ISSUEZONE_": ")+1,"the closed issue keeps the level and zone of its last change")
+            for part=" RH, since "," UTC (checked ","Exposed: ","Orders at risk: " do $$$AssertTrue(text[part,"the closed issue keeps '"_part_"'")
             do ..AssertIssueImpact(uid,"after the close")
             set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
             do $$$AssertEquals(state.AppliedLevel,"","the applied level is empty after the close")
