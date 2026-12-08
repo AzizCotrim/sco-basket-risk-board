@@ -130,6 +130,8 @@ All rules are CSS except R9 (one class name added in the script).
 
 **Changed 2026-12-08 (author, visual check AC-22):** the author did not like that the cards beside "Supplier on-time delivery" were not all the same size, and chose equal height only ("só a altura"), not equal width. R1 and AC-4 below replace the approved ones (R1: `align-items: start`, cards at their own content height; AC-4: the Open issues card shorter than the Expiring card). Widths (R2, AC-3), wording, figures and script are unchanged. The `align-items: start` line of the 06-02 plan and the AC-4 figures of its summary describe the page before this change.
 
+**Changed 2026-12-08 (author, after the equal height):** the author chose "Abaixo do texto" (below the text): the cards keep the equal height, but each card's button sits directly below the card text, as before the stretch, not pinned to the bottom of the card. `.card-body` loses `flex: 1 1 auto`; the free space of a shorter card is now under its button. AC-23 added.
+
 ### All widths
 
 | ID | Change | Exact rule |
@@ -181,6 +183,7 @@ Check with `python3 -I scripts/preview_briefing.py --state ok` in a Chromium bro
 | AC-4 | (changed 2026-12-08) The cards of one row have the same height (within 0.5px), in every preview state, with no card selected and with each card selected, at 1920, 1440, 1200, 1024 (4 in a row), 1023, 640 (2 in a row), 639 and 375 (1 in a row) | stretched | all 543px at 1440 |
 | AC-5 | The card 3 table has no horizontal scroll (`scrollWidth` equals `clientWidth`) at 320, 375, 640, 800, 1024, 1200, 1440 and 1920 | pass | keep |
 | AC-6 | Block order in the DOM is unchanged: header, banner, This week, cards, detail, board, Who to chase | pass | keep |
+| AC-23 | (added 2026-12-08) Each card button starts 8px (within 0.5px) below the last element of its card body, in every preview state, with no card selected and with each card selected, at the widths of AC-4 | up to 427px with the stretch | 8px |
 
 AC-2 includes the 32px added by R8. The first basket row starts near y=1215 and is still below the first screen: accepted by the author (OQ-2 A).
 

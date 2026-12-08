@@ -254,6 +254,48 @@
         return [wrong.length === 0, views + " views, rows " + first + ": " + summary(wrong)];
       } },
 
+    /* Each card button sits directly below the card text, also in a card stretched by its row: it starts
+       one card gap (8px) after the last element of the card body. The body box itself is not measured,
+       because a body that grows hides the empty space inside it. */
+    { ac: "AC-23", sizes: [[1920, 900], [1440, 900], [1200, 900], [1024, 900], [1023, 900], [640, 900], [639, 812], [375, 812]],
+      run: function (page) {
+        var cards = some(page, "#cards > .card");
+        var wrong = [];
+        var views = 0;
+        var gaps = [];
+        function measure(when) {
+          cards.forEach(function (card) {
+            var button = card.querySelector("button.card-button");
+            var body = card.querySelector(".card-body");
+            var drawn = Array.prototype.filter.call(body.children, function (node) {
+              return node.getClientRects().length > 0;
+            });
+            if (drawn.length === 0) {
+              wrong.push(when + ": " + card.id + " has no card text");
+              return;
+            }
+            var end = Math.max.apply(null, drawn.map(function (node) { return box(node).bottom; }));
+            var gap = box(button).top - end;
+            gaps.push(gap);
+            if (Math.abs(gap - 8) > SUBPIXEL) {
+              wrong.push(when + ": " + card.id + " button " + round(gap) + "px below its text");
+            }
+          });
+          views += 1;
+        }
+        if (cards.length !== 4) {
+          wrong.push(cards.length + " cards");
+        }
+        measure("loaded");
+        CARD_BUTTONS.forEach(function (id) {
+          if (press(page, id)) {
+            measure(id);
+            press(page, id);
+          }
+        });
+        return [wrong.length === 0, views + " views, text to button " + range(gaps) + ": " + summary(wrong)];
+      } },
+
     { ac: "AC-5", sizes: [[320, 812], [375, 812], [640, 900], [800, 900], [1024, 900], [1200, 900], [1440, 900], [1920, 900]],
       run: function (page) {
         one(page, "#body-expiring table.card-table");

@@ -200,6 +200,12 @@ class Unchanged(Loaded):
         self.assertEqual(find(self.rules, None, "tbody tr:last-child > td"), [])
         self.assertNotIn("0.7", [rule[3].get("opacity") for rule in self.rules])
 
+    def test_card_body_does_not_grow(self):
+        # author, 2026-12-08: in a stretched card the button stays directly below the card text
+        found = [self.rules[i][3] for i in find(self.rules, None, ".card-body")]
+        self.assertTrue(found, "no .card-body rule")
+        self.assertEqual([d for d in found if "flex" in d or "flex-grow" in d], [])
+
     def test_page_stays_printable_ascii(self):
         odd = sorted({b for b in PAGE.read_bytes() if not (b in (9, 10) or 32 <= b <= 126)})
         self.assertEqual(odd, [])
