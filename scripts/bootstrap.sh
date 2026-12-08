@@ -14,7 +14,10 @@
 #   passwords   unexpire the default passwords the image ships with
 #   production  SC.Core.BP.SCDefaultProduction is running (started when it is not)
 #   dataset-fetch  pinned CrunchCo CSVs downloaded, checked and remapped (scripts/fetch_dataset.sh)
-#   classes     compile the dataset loader
+#   ipm         pinned IPM installed into SC (scripts/install_ipm.sh). It points one routine mapping of
+#               the image from IRISSYS to SC and turns IPM analytics off, and says so
+#   app         the app loaded from module.xml through IPM, production hosts switched off
+#               (scripts/install_app.sh)
 #   dataset     load the 17 SC_Data tables; a complete table is skipped, a partial one stops the run
 #
 # Output: "BOOTSTRAP target container=<name> web=<url>", one "BOOTSTRAP-STEP <name> ok <seconds>s" per
@@ -94,14 +97,21 @@ step_dataset_fetch() {
   grep '^FETCH-DATASET-OK ' <<<"$OUT"
 }
 
-step_classes() {
-  local rc=0
-  OUT=$(bash scripts/compile.sh BasketRisk/Setup/Dataset.cls 2>&1) || rc=$?
-  if [ "$rc" -ne 0 ]; then
+# Runs a script of this directory that ends in <marker>-OK or <marker>-FAIL. Shows its own notes and
+# its result line; the whole transcript only on failure.
+child() {
+  local script=$1 marker=$2 rc=0
+  OUT=$(bash "scripts/$script" 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || ! grep -q "^$marker-OK " <<<"$OUT"; then
     printf '%s\n' "$OUT" >&2
-    fail "compile.sh exit $rc"
+    fail "$(grep -m 1 "^$marker-FAIL " <<<"$OUT" || echo "$script exit $rc without a result line")"
   fi
+  grep -E "^(${script//./\\.}: |$marker-OK )" <<<"$OUT"
 }
+
+step_ipm() { child install_ipm.sh INSTALL-IPM; }
+
+step_app() { child install_app.sh INSTALL-APP; }
 
 step_dataset() {
   # a fresh copy every run: nothing left over from an earlier staging is read
@@ -145,7 +155,8 @@ run_step ready
 run_step passwords
 run_step production
 run_step dataset-fetch
-run_step classes
+run_step ipm
+run_step app
 run_step dataset
 
 echo "BOOTSTRAP-OK steps=$DONE elapsed=${SECONDS}s"
