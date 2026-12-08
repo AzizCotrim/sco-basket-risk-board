@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Completed 06-08-PLAN.md
-last_updated: "2026-12-08T19:41:16.285Z"
+stopped_at: Completed 06-10-PLAN.md
+last_updated: "2026-12-08T19:55:20.882Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: 70e6ffcc1fe6f381a7293e86b9e78df468168702
+state_head: cf72050c1886f54ccba8e07a0c373f1f1a0aa917
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 86
-  completed_plans: 79
+  completed_plans: 80
   percent: 83
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 10 of 16
+Plan: 11 of 16
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 06 execution started
 
@@ -139,6 +139,7 @@ Progress: [████████░░] 83%
 | Phase 06 P09 | 17min | 3 tasks | 1 files |
 | Phase 06 P07 | 30min | 3 tasks | 9 files |
 | Phase 06 P08 | 20min | 3 tasks | 3 files |
+| Phase 06 P10 | 9min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -291,6 +292,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-08: check_demo.sh is the one outside-in demo check (42 checks, --external, --ca-file with an empty --capath because --cacert alone still trusted the default directory)
 - [Phase 06]: 06-08: measured 50 requests, 10 at a time, 0 errors, max_units=1 of=8 (includes the reading session; no web user was reported, reason unknown); restart rebuild 338 s; meaning for the server is the author's call at 06-12
 - [Phase 06]: 06-08 executor choices, not author rules: --load is its own mode; a refused method must answer 4xx; wrong-password probes are sent only after Caddy itself answered
+- [Phase 06]: 06-10 executor choices, not author rules: deploy preflight asks 2560 MiB memory and 15360 MiB free on /opt (5120 MiB over a running demo); refused while tracked files are uncommitted
+- [Phase 06]: 06-10: deploy_demo.sh is built and tested against a fake server only; four Let's Encrypt staging roots trusted for the staging check; a deploy over a running demo does not restart sco, so running humidity hosts may keep old code until it is restarted
 
 ### Pending Todos
 
@@ -318,6 +321,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T19:41:15.613Z
-Stopped at: Completed 06-08-PLAN.md
+Last session: 2026-12-08T19:55:20.185Z
+Stopped at: Completed 06-10-PLAN.md
 Resume file: None
