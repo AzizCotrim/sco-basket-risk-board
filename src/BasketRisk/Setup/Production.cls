@@ -466,17 +466,22 @@ ClassMethod DoReport() As %Status
         do ..Out("@@DUP "_..Dash(rs.%Get("issueRegion"))_" "_rs.%Get("n"))
     }
 
-    // the requests the Operation received since the last reset
+    // the requests the Operation received since its last reset. The message header names the target, so
+    // requests to another host of the same type (the temporary items of scripts/run_eval.sh) are not
+    // counted and do not move the reset.
+    set operation="BasketRisk.Issue.Operation"
+    set sent=" AND EXISTS (SELECT 1 FROM Ens.MessageHeader h WHERE h.MessageBodyId = r.ID AND h.MessageBodyClassName = ? AND h.TargetConfigName = ?)"
     set lastReset=0
     set stmt=##class(%SQL.Statement).%New()
-    set sc=stmt.%Prepare("SELECT MAX(ID) FROM BasketRisk_Issue.Request WHERE ""Action"" = ?")
+    set sc=stmt.%Prepare("SELECT MAX(r.ID) FROM BasketRisk_Issue.Request r WHERE r.""Action"" = ?"_sent)
     if $$$ISERR(sc) quit sc
-    set rs=stmt.%Execute("reset")
+    set rs=stmt.%Execute("reset","BasketRisk.Issue.Request",operation)
     if rs.%Next() set lastReset=+rs.%GetData(1)
+    if rs.%SQLCODE<0 quit $$$ERROR($$$GeneralError,"request SQLCODE "_rs.%SQLCODE_" "_rs.%Message)
     set stmt=##class(%SQL.Statement).%New()
-    set sc=stmt.%Prepare("SELECT ID, ZoneId, ""Action"", ""Level"", ""Hour"", PeakRh, PeakHour, CriticalEpisodes FROM BasketRisk_Issue.Request WHERE ID > ? AND ""Action"" <> ? ORDER BY ID")
+    set sc=stmt.%Prepare("SELECT r.ID, r.ZoneId, r.""Action"", r.""Level"", r.""Hour"", r.PeakRh, r.PeakHour, r.CriticalEpisodes FROM BasketRisk_Issue.Request r WHERE r.ID > ? AND r.""Action"" <> ?"_sent_" ORDER BY r.ID")
     if $$$ISERR(sc) quit sc
-    set rs=stmt.%Execute(lastReset,"reset")
+    set rs=stmt.%Execute(lastReset,"reset","BasketRisk.Issue.Request",operation)
     while rs.%Next() {
         do ..Out("@@REQ "_rs.%Get("ID")_" "_..Dash(rs.%Get("ZoneId"))_" "_..Dash(rs.%Get("Action"))_" "_..Dash(rs.%Get("Level"))_" "_..Dash(rs.%Get("Hour"))_..PeakTail(rs.%Get("PeakRh"),rs.%Get("PeakHour"),rs.%Get("CriticalEpisodes")))
     }
