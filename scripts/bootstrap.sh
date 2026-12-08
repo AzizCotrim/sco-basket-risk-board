@@ -129,6 +129,7 @@ if [ -z "$CONTAINER" ]; then
   [ -n "$CONTAINER" ] || fail "no running sco container in this compose project; run docker compose up -d --wait first"
 fi
 [[ "$CONTAINER" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || fail "not a container name: $CONTAINER"
+docker container inspect "$CONTAINER" >/dev/null 2>&1 || fail "no such container: $CONTAINER"
 export SCO_CONTAINER="$CONTAINER"
 
 # Its own lock: /tmp/basketrisk-iris.lock belongs to the child scripts.
