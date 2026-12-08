@@ -24,7 +24,8 @@ SIDES = {"padding-left": "var(--sm)", "padding-right": "var(--sm)"}
 
 # rule id -> (media query or None, selector, declarations)
 RULES = {
-    "R1": [(None, ".cards", {"align-items": "start"})],
+    # R1 as the author changed it on 2026-12-08: the cards of one row have the same height
+    "R1": [(None, ".cards", {"align-items": "stretch"})],
     "R2": [(WIDE, ".cards", {"grid-template-columns": "minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)"})],
     "R3": [(None, ".card-table th, .card-table td", {"padding": "var(--xs) var(--sm)"}),
            (None, ".card-table th .code", {"display": "inline", "margin-left": "var(--xs)"}),

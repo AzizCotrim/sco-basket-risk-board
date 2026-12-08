@@ -53,8 +53,8 @@ LOAD_PAUSE_S = 1
 # criterion -> the states it is measured in; None means every state
 ALL_STATES = None
 CRITERIA = {"AC-%d" % n: ("ok",) for n in range(1, 21)}
-CRITERIA.update({"AC-8": ("nodata",), "AC-9": ("unavailable",), "AC-10": ALL_STATES, "AC-13": ALL_STATES,
-                 "AC-20": ALL_STATES})
+CRITERIA.update({"AC-4": ALL_STATES, "AC-8": ("nodata",), "AC-9": ("unavailable",), "AC-10": ALL_STATES,
+                 "AC-13": ALL_STATES, "AC-20": ALL_STATES})
 COMPARE = "AC-20"       # measured only with --compare-text
 
 HARNESS_HTML = """<!DOCTYPE html>

@@ -208,11 +208,51 @@
       return [pass, "expiring " + round(wide) + "px, others " + others.map(round).join("/") + "px"];
     } },
 
-    { ac: "AC-4", sizes: DESKTOP, run: function (page) {
-      var issues = box(one(page, "#card-issues")).height;
-      var expiring = box(one(page, "#card-expiring")).height;
-      return [issues < expiring, "open issues card " + round(issues) + "px, expiring card " + round(expiring) + "px"];
-    } },
+    /* The cards of one row have the same height: 4 in a row from 1024px, 2 from 640px, 1 below it, with no
+       card selected and with each card selected. */
+    { ac: "AC-4", sizes: [[1920, 900], [1440, 900], [1200, 900], [1024, 900], [1023, 900], [640, 900], [639, 812], [375, 812]],
+      run: function (page) {
+        var columns = page.width >= 1024 ? 4 : page.width >= 640 ? 2 : 1;
+        var cards = some(page, "#cards > .card");
+        var wrong = [];
+        var views = 0;
+        var first = "";
+        function rows(when) {
+          var found = [];
+          cards.forEach(function (card) {
+            var own = box(card);
+            var row = found.filter(function (r) { return Math.abs(r.top - own.top) <= SUBPIXEL; })[0];
+            if (!row) {
+              row = { top: own.top, heights: [] };
+              found.push(row);
+            }
+            row.heights.push(own.height);
+          });
+          found.forEach(function (row) {
+            if (row.heights.length !== columns) {
+              wrong.push(when + ": " + row.heights.length + " cards in a row, expected " + columns);
+            }
+            if (Math.max.apply(null, row.heights) - Math.min.apply(null, row.heights) > SUBPIXEL) {
+              wrong.push(when + ": row of " + row.heights.map(round).join("/") + "px");
+            }
+          });
+          if (views === 0) {
+            first = found.map(function (row) { return row.heights.map(round).join("/"); }).join(", ") + "px";
+          }
+          views += 1;
+        }
+        if (cards.length !== 4) {
+          wrong.push(cards.length + " cards");
+        }
+        rows("loaded");
+        CARD_BUTTONS.forEach(function (id) {
+          if (press(page, id)) {
+            rows(id);
+            press(page, id);
+          }
+        });
+        return [wrong.length === 0, views + " views, rows " + first + ": " + summary(wrong)];
+      } },
 
     { ac: "AC-5", sizes: [[320, 812], [375, 812], [640, 900], [800, 900], [1024, 900], [1200, 900], [1440, 900], [1920, 900]],
       run: function (page) {

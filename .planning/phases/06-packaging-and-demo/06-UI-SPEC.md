@@ -128,11 +128,13 @@ Same order as Phase 5: "This week" (focal point), KPI values, "Packable today", 
 
 All rules are CSS except R9 (one class name added in the script).
 
+**Changed 2026-12-08 (author, visual check AC-22):** the author did not like that the cards beside "Supplier on-time delivery" were not all the same size, and chose equal height only ("só a altura"), not equal width. R1 and AC-4 below replace the approved ones (R1: `align-items: start`, cards at their own content height; AC-4: the Open issues card shorter than the Expiring card). Widths (R2, AC-3), wording, figures and script are unchanged. The `align-items: start` line of the 06-02 plan and the AC-4 figures of its summary describe the page before this change.
+
 ### All widths
 
 | ID | Change | Exact rule |
 |----|--------|------------|
-| R1 | Cards take their own content height | `.cards { align-items: start; }` |
+| R1 | Cards of one row have the same height (changed 2026-12-08) | `.cards { align-items: stretch; }` Each grid row takes the height of its tallest card: one row of 4 from 1024px, two rows of 2 from 640px (each row its own height), content height in 1 column |
 | R2 | Wider Expiring card from 1200px | `@media (min-width: 1200px) { .cards { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr); } }` Below 1200px the P5 grid stays (4 equal from 1024px, 2 x 2 from 640px, 1 column below) |
 | R3 | Compact card 3 mini table | `.card-table th, .card-table td { padding: var(--xs) var(--sm); }` and `.card-table th .code { display: inline; margin-left: var(--xs); }`. The existing zero-padding rules between the item row and its figures row stay and must still win. Same three items, headings and values (P5 D-46 a) |
 | R4 | Nested table headers weigh 600 | Replace `tbody th { font-weight: 400; }` with `tbody > tr > th { font-weight: 400; }` |
@@ -176,7 +178,7 @@ Check with `python3 -I scripts/preview_briefing.py --state ok` in a Chromium bro
 | AC-1 | `#cards` height is 560px or less | 701px | 543px |
 | AC-2 | Top of `#h-board` in the document is 1060px or less | 1167px | 1041px |
 | AC-3 | Card 3 is 1.5 times as wide as each other card (within 2px) at 1200, 1440 and 1920 | equal | 384 / 256px |
-| AC-4 | Cards are not stretched: the Open issues card is shorter than the Expiring card | stretched | 298 / 543px |
+| AC-4 | (changed 2026-12-08) The cards of one row have the same height (within 0.5px), in every preview state, with no card selected and with each card selected, at 1920, 1440, 1200, 1024 (4 in a row), 1023, 640 (2 in a row), 639 and 375 (1 in a row) | stretched | all 543px at 1440 |
 | AC-5 | The card 3 table has no horizontal scroll (`scrollWidth` equals `clientWidth`) at 320, 375, 640, 800, 1024, 1200, 1440 and 1920 | pass | keep |
 | AC-6 | Block order in the DOM is unchanged: header, banner, This week, cards, detail, board, Who to chase | pass | keep |
 
