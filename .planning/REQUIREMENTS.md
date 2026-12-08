@@ -53,7 +53,7 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 ### Evaluation
 
-- [ ] **EVAL-01**: About 10 humidity scenarios have the expected result recorded before running and are checked by independent SQL
+- [x] **EVAL-01**: About 10 humidity scenarios have the expected result recorded before running and are checked by independent SQL
 - [x] **EVAL-02**: About 10 lot queries have the expected result recorded before running and are checked by independent SQL
 - [ ] **EVAL-03**: Evaluation results are published in the README
 
@@ -134,7 +134,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BRF-04 | Phase 5 | Complete |
 | BRF-05 | Phase 5 | Complete |
 | BRF-06 | Phase 5 | Complete |
-| EVAL-01 | Phase 6 | Pending |
+| EVAL-01 | Phase 6 | Complete |
 | EVAL-03 | Phase 6 | Pending |
 | PKG-01 | Phase 6 | Pending |
 | PKG-02 | Phase 6 | Pending |

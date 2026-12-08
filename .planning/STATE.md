@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Completed 06-10-PLAN.md
-last_updated: "2026-12-08T19:55:20.882Z"
+stopped_at: Completed 06-11-PLAN.md
+last_updated: "2026-12-08T20:57:52.151Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: cf72050c1886f54ccba8e07a0c373f1f1a0aa917
+state_head: 6f75d813880de9b9414e6bbca933ea48c27b6234
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 86
-  completed_plans: 80
+  completed_plans: 81
   percent: 83
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 11 of 16
+Plan: 12 of 16
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 06 execution started
 
@@ -140,6 +140,7 @@ Progress: [████████░░] 83%
 | Phase 06 P07 | 30min | 3 tasks | 9 files |
 | Phase 06 P08 | 20min | 3 tasks | 3 files |
 | Phase 06 P10 | 9min | 3 tasks | 4 files |
+| Phase 06 P11 | 60min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -294,6 +295,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-08 executor choices, not author rules: --load is its own mode; a refused method must answer 4xx; wrong-password probes are sent only after Caddy itself answered
 - [Phase 06]: 06-10 executor choices, not author rules: deploy preflight asks 2560 MiB memory and 15360 MiB free on /opt (5120 MiB over a running demo); refused while tracked files are uncommitted
 - [Phase 06]: 06-10: deploy_demo.sh is built and tested against a fake server only; four Let's Encrypt staging roots trusted for the staging check; a deploy over a running demo does not restart sco, so running humidity hosts may keep old code until it is restarted
+- [Phase 06]: 06-11: the ten humidity scenarios (37 hours) match the committed key through temporary production items, on basket-risk-dev and on a fresh install; results in docs/evaluation.md
+- [Phase 06]: 06-11 executor choices, not author rules: evaluation state under EVAL-DOCK with issues for DOCK under BasketRisk-test-eval-; Production.Report counts only requests to BasketRisk.Issue.Operation; the published run used a new disposable instance basket-risk-eval (stopped, volumes remain)
 
 ### Pending Todos
 
@@ -321,6 +324,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T19:55:20.185Z
-Stopped at: Completed 06-10-PLAN.md
+Last session: 2026-12-08T20:57:51.477Z
+Stopped at: Completed 06-11-PLAN.md
 Resume file: None
