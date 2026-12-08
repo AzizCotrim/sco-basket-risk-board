@@ -13,6 +13,7 @@
 #   ready       container healthy, iris session answers, superserver listens on 1972
 #   passwords   unexpire the default passwords the image ships with
 #   production  SC.Core.BP.SCDefaultProduction is running (started when it is not)
+#   dataset-fetch  pinned CrunchCo CSVs downloaded, checked and remapped (scripts/fetch_dataset.sh)
 #
 # Output: "BOOTSTRAP target container=<name> web=<url>", one "BOOTSTRAP-STEP <name> ok <seconds>s" per
 # step and last "BOOTSTRAP-OK steps=<list> elapsed=<seconds>s" (exit 0); "BOOTSTRAP-FAIL <step> <reason>"
@@ -78,6 +79,16 @@ step_production() {
     || fail "$PRODUCTION is not running. $(grep -m 1 '^@@PRODUCTION-ERROR ' <<<"$OUT" || true)"
 }
 
+step_dataset_fetch() {
+  local rc=0
+  OUT=$(bash scripts/fetch_dataset.sh 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || ! grep -q '^FETCH-DATASET-OK ' <<<"$OUT"; then
+    printf '%s\n' "$OUT" >&2
+    fail "$(grep -m 1 '^FETCH-DATASET-FAIL ' <<<"$OUT" || echo "fetch_dataset.sh exit $rc without a result line")"
+  fi
+  grep '^FETCH-DATASET-OK ' <<<"$OUT"
+}
+
 run_step() {
   STEP=$1
   local start=$SECONDS
@@ -107,5 +118,6 @@ echo "BOOTSTRAP target container=$SCO_CONTAINER web=http://localhost:$WEB_PORT"
 run_step ready
 run_step passwords
 run_step production
+run_step dataset-fetch
 
 echo "BOOTSTRAP-OK steps=$DONE elapsed=${SECONDS}s"
