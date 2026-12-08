@@ -7,7 +7,11 @@
 #
 # Target: SCO_CONTAINER when set, else the running sco container of the current compose project, so the
 # COMPOSE_PROJECT_NAME and port variables of "docker compose up" are the ones to repeat here. The
-# target is printed first and exported to the child scripts. Safe to rerun.
+# target is printed first and exported to the child scripts.
+#
+# Rerunning is the way to recover from a failed or interrupted run: complete tables are skipped, filled
+# zone tables and a replay that is on are kept, and a partly loaded table stops the run with its name and
+# the reset command. No row is deleted or loaded twice. One run per container at a time.
 #
 # Steps, in order:
 #   ready       container healthy, iris session answers, superserver listens on 1972
@@ -32,7 +36,10 @@
 #
 # Output: "BOOTSTRAP target container=<name> web=<url>", one "BOOTSTRAP-STEP <name> ok <seconds>s" per
 # step and last "BOOTSTRAP-OK steps=<list> elapsed=<seconds>s" (exit 0); "BOOTSTRAP-FAIL <step> <reason>"
-# (exit 1); "BOOTSTRAP-LOCKED ..." when another run holds the container (exit 2).
+# and one "BOOTSTRAP-HINT ..." line (exit 1); "BOOTSTRAP-LOCKED ..." when another run holds the container
+# (exit 2); "BOOTSTRAP-FAIL interrupted <step>" on SIGINT or SIGTERM (exit 130). Ctrl-C stops at once; a
+# signal sent to this process alone is handled when the command it is waiting for ends. Work already
+# handed to IRIS goes on inside the container after an interruption.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -52,7 +59,19 @@ WEATHER_MODE=replay
 STEP=target
 DONE=""
 
-fail() { echo "BOOTSTRAP-FAIL $STEP $*"; exit 1; }
+fail() {
+  echo "BOOTSTRAP-FAIL $STEP $*"
+  [ "$STEP" = target ] \
+    || echo "BOOTSTRAP-HINT rerun bash scripts/bootstrap.sh; if a table is partly loaded, reset with docker compose down -v"
+  exit 1
+}
+
+# The lock goes away with the shell, so there is nothing to release here.
+interrupted() {
+  echo "BOOTSTRAP-FAIL interrupted $STEP"
+  exit 130
+}
+trap interrupted INT TERM
 
 # One ObjectScript session through scripts/iris.sh. The transcript stays in OUT and is shown only when
 # the session fails.
@@ -131,6 +150,10 @@ step_ipm() { child install_ipm.sh INSTALL-IPM; }
 step_app() { child install_app.sh INSTALL-APP; }
 
 step_dataset() {
+  # the load of an interrupted run still reads these files: wait for its lock before replacing them
+  iris 'lock +^BasketRisk.DatasetLoad:600 write !,$select($test:"@@DATASET-FREE",1:"@@DATASET-BUSY"),!' \
+    || fail "the IRIS session failed"
+  grep -q '^@@DATASET-FREE' <<<"$OUT" || fail "an earlier load is still running after 600 s"
   # a fresh copy every run: nothing left over from an earlier staging is read
   docker exec -u root "$SCO_CONTAINER" rm -rf "$DATASET_DIR" || fail "could not remove $DATASET_DIR"
   docker exec -u root "$SCO_CONTAINER" mkdir -p "$DATASET_DIR" || fail "could not create $DATASET_DIR"

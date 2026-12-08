@@ -2,7 +2,7 @@
 /// (PKG-01). scripts/bootstrap.sh copies the remapped CSV files of build/sco-data into DATADIR and
 /// calls Load. An empty table is loaded, a table that already holds its expected count is skipped and a
 /// partly filled table stops the load: this class never removes or changes a row, so nothing is
-/// appended twice. Names that go into a statement (table, column, file, directory) are checked first,
+/// appended twice. One Load runs at a time. Names that go into a statement (table, column, file, directory) are checked first,
 /// columns against INFORMATION_SCHEMA with bound parameters.
 /// It uses no other BasketRisk class, because it runs on a new instance before they are compiled.
 Class BasketRisk.Setup.Dataset Extends %RegisteredObject
@@ -36,8 +36,15 @@ ClassMethod Tables() As %List
 
 /// Loads every table of Tables() from the files in dir and stops at the first error. Prints one line:
 /// "@@DATASET-OK tables=<n> loaded=<n> skipped=<n> rows=<n>" or "@@DATASET-ERROR <table> <text>".
+/// The load of an interrupted bootstrap run goes on in its own process after the client is gone, so a
+/// lock makes the next call wait for it instead of loading beside it.
 ClassMethod Load(dir As %String = {..#DATADIR}) As %Status
 {
+    lock +^BasketRisk.DatasetLoad:600
+    if '$test {
+        write !,"@@DATASET-ERROR lock another load is still running after 600 s",!
+        quit ..Fail("another load is still running")
+    }
     set tables=..Tables(),loaded=0,skipped=0,rows=0,sc=$$$OK
     for i=1:1:$listlength(tables) {
         set entry=$list(tables,i),table=$list(entry,1)
@@ -50,6 +57,7 @@ ClassMethod Load(dir As %String = {..#DATADIR}) As %Status
         }
         set rows=rows+$list(entry,3)
     }
+    lock -^BasketRisk.DatasetLoad
     if $$$ISERR(sc) {
         write !,"@@DATASET-ERROR ",table," ",$translate($system.Status.GetErrorText(sc),$char(13,10),"  "),!
         quit sc

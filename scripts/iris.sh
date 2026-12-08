@@ -35,6 +35,9 @@ printf '%s\n' "$OUT"
 
 if [ "$DOCKER_RC" -ne 0 ]; then
   echo "iris.sh: docker exec failed with exit code $DOCKER_RC" >&2
+  if printf '%s\n' "$OUT" | grep -q 'No such container'; then
+    echo "hint: export SCO_CONTAINER=<your sco container>, for example basket-risk-board-sco-1" >&2
+  fi
   exit 2
 fi
 
