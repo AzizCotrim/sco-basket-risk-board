@@ -1,0 +1,81 @@
+# Basket Risk Board: SCO, its web gateway and the weather source, from a clean clone.
+#
+# Install, in three commands (Linux or WSL2, Docker with Compose v2):
+#   git clone <repository url> basket-risk-board && cd basket-risk-board
+#   docker compose up -d --wait
+#   bash scripts/bootstrap.sh
+#
+# Host ports (both variables are optional):
+#   BASKETRISK_WEB_PORT          web server of SCO, default 52773
+#   BASKETRISK_SUPERSERVER_PORT  IRIS superserver, default 1972
+#
+# A second, independent instance next to this one uses its own project name and ports, for example
+#   COMPOSE_PROJECT_NAME=basket-risk-dev BASKETRISK_WEB_PORT=52774 BASKETRISK_SUPERSERVER_PORT=1973 \
+#     docker compose up -d --wait
+# (run bootstrap.sh with the same variables). No service pins a container name, so Compose derives
+# <project>-<service>-1 and two projects never collide. Reset an instance with docker compose down -v.
+#
+# The setup.sh of the contest template is not used: no host bind mount and no sudo are needed, the
+# IRIS durable data lives in a named volume whose owner is set by the one-shot service durable-init.
+#
+# The web gateway configuration in deploy/webgateway/ (CSP.conf, CSP.ini) is copied from
+# github.com/intersystems-community/sco-community-setup-example, commit
+# 6e0119435e209739f59cb325ce68c5f5433b1f76, MIT licence (deploy/webgateway/LICENSE).
+name: basket-risk-board
+
+services:
+  # One-shot: a new named volume belongs to root, IRIS runs as 51773.
+  durable-init:
+    image: containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+    user: "0:0"
+    entrypoint: ["chown", "51773:51773", "/durable"]
+    volumes:
+      - durable:/durable
+    restart: "no"
+
+  sco:
+    image: containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+    hostname: sco
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${BASKETRISK_SUPERSERVER_PORT:-1972}:1972"
+    volumes:
+      - durable:/durable
+    environment:
+      - ISC_DATA_DIRECTORY=/durable/iris
+      # empty (default) = replay from weather-mock; https://api.open-meteo.com = live, no API key
+      - BASKETRISK_WEATHER_URL=${BASKETRISK_WEATHER_URL:-}
+    depends_on:
+      durable-init:
+        condition: service_completed_successfully
+      weather-mock:
+        condition: service_started
+
+  webgateway:
+    image: containers.intersystems.com/intersystems/webgateway:2026.1
+    init: true
+    hostname: webgateway
+    ports:
+      - "${BASKETRISK_WEB_PORT:-52773}:80"
+    environment:
+      - ISC_DATA_DIRECTORY=/webgateway-durable
+      - ISC_CSP_CONF_FILE=/webgateway-config/CSP.conf
+      - ISC_CSP_INI_FILE=/webgateway-config/CSP.ini
+    volumes:
+      - ./deploy/webgateway:/webgateway-config:ro
+      - webgateway-durable:/webgateway-durable
+    depends_on:
+      - sco
+
+  # Recorded weather in the Open-Meteo format. No published port: reachable only inside the network.
+  weather-mock:
+    image: python:3.12-alpine
+    volumes:
+      - ./data:/data:ro
+      - ./scripts/weather_mock.py:/app/weather_mock.py:ro
+    command: ["python", "/app/weather_mock.py"]
+
+volumes:
+  durable:
+  webgateway-durable:
