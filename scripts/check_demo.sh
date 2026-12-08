@@ -1,50 +1,101 @@
 #!/usr/bin/env bash
-# Check the public demo from outside (D-08, D-11): what the published login may read, what is refused and
-# what is closed. It only sends requests to the given origin and changes nothing.
+# Check the public demo from outside (D-08, D-10, D-11): what the published login may read, what is refused
+# and what is closed. It only sends requests to the given origin and changes nothing.
 #
-#   bash scripts/check_demo.sh --base URL [--wait S]
+#   bash scripts/check_demo.sh --base URL [--external] [--ca-file FILE] [--wait S]
 #
-#   --base URL   the origin of the demo, scheme://host[:port]
-#   --wait S     before any check, retry every 10 s for up to S seconds until the briefing page answers 200
-#                and the briefing data shows the rebuilt board (complete, with the lastHour of
-#                data/briefing-expected.json), so that no figure is judged on a half-built board
+#   --base URL      the origin of the demo, scheme://host[:port]
+#   --external      also check, for a server (https only): TCP 1972 and 52773 of the host do not accept a
+#                   connection within 5 s, and http://<host>/ redirects to https
+#   --ca-file FILE  trust only the root certificates in FILE (PEM), for example those of the Let's Encrypt
+#                   staging environment; chain, dates and host name are still checked
+#   --wait S        before any check, retry every 10 s for up to S seconds until the briefing page answers 200
+#                   and the briefing data shows the rebuilt board (complete, with the lastHour of
+#                   data/briefing-expected.json), so that no figure is judged on a half-built board
 #
 #   BASKETRISK_DEMO_USER, BASKETRISK_DEMO_PASSWORD   the published login; else read from deploy/demo.env.
-#                The password is never printed and is in no process list.
+#                   The password is never printed and is in no process list.
 #
-# An https origin is always verified: chain, dates and host name.
+# An https origin is always verified: chain, dates and host name, against the system trust store or, with
+# --ca-file, against the roots of FILE only.
 #
-# Output: one line "CHECK-DEMO <name> pass|fail <HTTP status, 000 when there was no answer>" per check,
-# then "CHECK-DEMO-OK base=<url> checks=<n> ca=<none|system>" (exit 0) or "CHECK-DEMO-FAIL <first failed
-# check>" (exit 1). A wait that times out prints "CHECK-DEMO-FAIL wait board=<complete|not|unreadable>
-# lastHour=<value>" (exit 1). A usage or settings error exits 2 before any request.
+# Checks, with the published login unless said otherwise:
+#   root-redirect          / redirects to /basketrisk/index.html (no login)
+#   page, data, lots       the briefing page, the briefing data and a Lot API request answer 200
+#   *-anonymous, *-wrong-password, data-unknown-user
+#                          401 with a Basic challenge
+#   blocked-*              the admin and SCO paths of the instance answer 404
+#   traversal-*            traversal, encoding, double slash and semicolon paths, sent as written, answer 404
+#   method-*               POST, PUT, DELETE, PATCH and OPTIONS on the page and the Lot API answer 4xx
+#   query-login-*          a request with a login parameter name in the query string answers 404
+#   body-login-ignored     a GET whose form body names an unknown user still gets the page
+#   data-meta, data-board, data-cards
+#                          these sections of the briefing data equal data/briefing-expected.json
+#   external-*             only with --external
+#
+# The one password other than the published one is the invented one of the *-wrong-password probes. They are
+# sent only after the origin answered the anonymous request as Caddy, which checks the password itself and
+# never forwards it to IRIS.
+#
+# Output: one line "CHECK-DEMO <name> pass|fail <HTTP status, 000 when there was no answer; open, closed or
+# unresolved for a port>" per check, then "CHECK-DEMO-OK base=<url> checks=<n> ca=<none|system|file>"
+# (exit 0) or "CHECK-DEMO-FAIL <first failed check>" (exit 1). A wait that times out prints
+# "CHECK-DEMO-FAIL wait board=<complete|not|unreadable> lastHour=<value>" (exit 1). A usage or settings
+# error exits 2 before any request.
 set -uo pipefail
+CALLER_DIR=$PWD
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
 BRIEFING_KEY=data/briefing-expected.json
+LOT_KEY=data/lot-expected.json
+NOBODY=basketrisk-no-such-user
 
 usage() {
   [ "$#" -eq 0 ] || echo "check_demo: $*" >&2
-  echo "usage: $0 --base URL [--wait S]" >&2
+  echo "usage: $0 --base URL [--external] [--ca-file FILE] [--wait S]" >&2
   exit 2
 }
 
 BASE=""
 WAIT=""
+EXTERNAL=""
+CA_FILE=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --base) [ "$#" -ge 2 ] || usage; BASE=${2%/}; shift 2 ;;
+    --external) EXTERNAL=1; shift ;;
+    --ca-file) [ "$#" -ge 2 ] && [ -n "$2" ] || usage "--ca-file needs a file"; CA_FILE=$2; shift 2 ;;
     --wait) [ "$#" -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]{0,4}$ ]] || usage "--wait needs a number of seconds"
             WAIT=$2; shift 2 ;;
     *) usage ;;
   esac
 done
-[[ "$BASE" =~ ^(http|https)://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || usage "--base needs scheme://host[:port]"
+[[ "$BASE" =~ ^(http|https)://([A-Za-z0-9.-]+)(:[0-9]+)?$ ]] || usage "--base needs scheme://host[:port]"
 SCHEME=${BASH_REMATCH[1]}
+HOST=${BASH_REMATCH[2]}
+[ -z "$EXTERNAL" ] || [ "$SCHEME" = https ] || usage "--external needs an https --base"
 CA=none
 [ "$SCHEME" = http ] || CA=system
+if [ -n "$CA_FILE" ]; then
+  # a relative path is relative to where the caller stands, not to the repository
+  [[ "$CA_FILE" = /* ]] || CA_FILE="$CALLER_DIR/$CA_FILE"
+  [ -f "$CA_FILE" ] && grep -q -- '-----BEGIN CERTIFICATE-----' "$CA_FILE" \
+    && openssl x509 -noout -in "$CA_FILE" >/dev/null 2>&1 \
+    || usage "--ca-file is not a file that holds a PEM certificate"
+  [ "$SCHEME" = http ] || CA=file
+fi
 
 [ -f "$BRIEFING_KEY" ] || usage "$BRIEFING_KEY not found"
+LOT_ITEM=$(python3 -I -c '
+import json, re, sys
+for case in json.load(open(sys.argv[1], encoding="utf-8"))["cases"]:
+    if case["endpoint"] == "next" and case["state"] == "A" and case["status"] == 200:
+        if re.fullmatch(r"[A-Za-z0-9_-]+", case["arg"]):
+            print(case["arg"])
+            break
+else:
+    sys.exit(1)
+' "$LOT_KEY" 2>/dev/null) || usage "$LOT_KEY has no lots/next case to ask for"
 
 # The value of one NAME=value line of deploy/demo.env, without surrounding quotes. The file is not run.
 from_file() {
@@ -62,14 +113,23 @@ DEMO_PASSWORD=${BASKETRISK_DEMO_PASSWORD:-$(from_file BASKETRISK_DEMO_PASSWORD)}
 TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP"' EXIT
 chmod 700 "$TMP"
-# the login goes to curl through a file, so it is in no process list
-printf 'Authorization: Basic %s\n' "$(printf '%s:%s' "$DEMO_USER_NAME" "$DEMO_PASSWORD" | base64 -w 0)" \
-  >"$TMP/login"
+# every login goes to curl through a file, so it is in no process list
+login_file() {
+  printf 'Authorization: Basic %s\n' "$(printf '%s:%s' "$2" "$3" | base64 -w 0)" >"$TMP/$1"
+}
+login_file login "$DEMO_USER_NAME" "$DEMO_PASSWORD"
+login_file unknown "$NOBODY" "$DEMO_PASSWORD"
+login_file wrong "$DEMO_USER_NAME" "invented-$RANDOM$RANDOM"
 LOGIN=(-H "@$TMP/login")
 
 # -q: no curlrc; no proxy and no inherited trust settings, no redirect is followed
 unset CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
 CURL=(curl -q -sS --noproxy '*' --max-time 20)
+if [ -n "$CA_FILE" ]; then
+  # --cacert alone still trusts the default certificate directory, so an empty one replaces it
+  mkdir "$TMP/no-roots"
+  CURL+=(--cacert "$CA_FILE" --capath "$TMP/no-roots")
+fi
 
 # One request. CODE is the HTTP status or 000; the answer is in $TMP/headers and $TMP/body.
 request() {
@@ -142,11 +202,143 @@ except Exception:
   exit 1
 }
 
+# the Location header of the last answer
+location() { sed -n 's/^[Ll]ocation:[ \t]*//p' "$TMP/headers" | tr -d '\r' | head -n 1; }
+
+check_root() {
+  request "$BASE/"
+  local target
+  target=$(location)
+  [[ "$CODE" =~ ^30[12378]$ ]] && { [ "$target" = /basketrisk/index.html ] || [ "$target" = "$BASE/basketrisk/index.html" ]; }
+  verdict root-redirect $? "$CODE"
+}
+
+check_logins() {
+  local lots="/api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM"
+  expect page 200 /basketrisk/index.html "${LOGIN[@]}"
+  cp "$TMP/body" "$TMP/page"
+  expect data 200 /basketrisk/data "${LOGIN[@]}"
+  expect lots 200 "$lots" "${LOGIN[@]}"
+
+  challenged page-anonymous /basketrisk/index.html
+  local caddy=""
+  grep -qiE $'^server:[ \t]*caddy[ \t\r]*$' "$TMP/headers" && caddy=1
+  challenged data-anonymous /basketrisk/data
+  challenged lots-anonymous "$lots"
+  challenged data-unknown-user /basketrisk/data -H "@$TMP/unknown"
+  local pair
+  for pair in "page /basketrisk/index.html" "data /basketrisk/data" "lots $lots"; do
+    if [ -n "$caddy" ]; then
+      challenged "${pair%% *}-wrong-password" "${pair#* }" -H "@$TMP/wrong"
+    else
+      echo "check_demo: wrong password not sent, the origin did not answer as Caddy" >&2
+      verdict "${pair%% *}-wrong-password" 1 000
+    fi
+  done
+}
+
+check_blocked() {
+  local entry
+  for entry in portal:/csp/sys/UtilHome.csp atelier:/api/atelier/ mgmnt:/api/mgmnt/ \
+    monitor:/api/monitor/metrics scdata:/api/SC/scdata/v1/ scbi:/api/SC/scbi/v1/ \
+    scmodel:/api/SC/scmodel/v1/ gateway-management:/csp/bin/Systems/Module.cxw; do
+    expect "blocked-${entry%%:*}" 404 "${entry#*:}" "${LOGIN[@]}"
+  done
+  for entry in 'dot-dot:/basketrisk/../csp/sys/UtilHome.csp' \
+    'encoded-dots:/basketrisk/%2e%2e/csp/sys/UtilHome.csp' \
+    'encoded-slash:/basketrisk%2F..%2Fcsp/sys/UtilHome.csp' \
+    'double-slash://csp/sys/UtilHome.csp' \
+    'semicolon:/basketrisk/;/../csp/sys/UtilHome.csp'; do
+    expect "traversal-${entry%%:*}" 404 "${entry#*:}" "${LOGIN[@]}" --path-as-is
+  done
+}
+
+check_methods() {
+  local method pair
+  for method in POST PUT DELETE PATCH OPTIONS; do
+    for pair in "page /basketrisk/index.html" "lots /api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM"; do
+      request "$BASE${pair#* }" "${LOGIN[@]}" -X "$method"
+      [[ "$CODE" =~ ^4[0-9][0-9]$ ]]
+      verdict "method-${method,,}-${pair%% *}" $? "$CODE"
+    done
+  done
+}
+
+# IRIS also takes a login from the query string or a form body, ahead of the one the proxy sets
+check_other_logins() {
+  expect query-login-iris 404 "/basketrisk/index.html?IRISUsername=$NOBODY" "${LOGIN[@]}"
+  expect query-login-cache 404 "/basketrisk/index.html?CacheUsername=$NOBODY" "${LOGIN[@]}"
+  expect query-login-encoded 404 "/basketrisk/index.html?%49RISUsername=$NOBODY" "${LOGIN[@]}"
+  expect query-login-lots 404 "/api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM&IRISUsername=$NOBODY" "${LOGIN[@]}"
+  printf '%s' "$DEMO_PASSWORD" | python3 -I -c '
+import sys, urllib.parse
+print(urllib.parse.urlencode({"IRISUsername": sys.argv[1], "IRISPassword": sys.stdin.read()}), end="")
+' "$NOBODY" >"$TMP/form"
+  request "$BASE/basketrisk/index.html" "${LOGIN[@]}" -X GET --data-binary "@$TMP/form" \
+    -H 'Content-Type: application/x-www-form-urlencoded'
+  [ "$CODE" = 200 ] && cmp -s "$TMP/body" "$TMP/page"
+  verdict body-login-ignored $? "$CODE"
+}
+
+# meta, board and cards of the live briefing data equal the committed key, types included (D-10)
+check_figures() {
+  request "$BASE/basketrisk/data" "${LOGIN[@]}"
+  local section
+  for section in meta board cards; do
+    [ "$CODE" = 200 ] && python3 -I -c '
+import json, sys
+
+def same(a, b):
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(map(same, a, b))
+    return a == b
+
+key = json.load(open(sys.argv[1], encoding="utf-8"))["data"]
+live = json.load(open(sys.argv[2], encoding="utf-8"))
+section = sys.argv[3]
+sys.exit(0 if section in key and section in live and same(key[section], live[section]) else 1)
+' "$BRIEFING_KEY" "$TMP/body" "$section" 2>/dev/null
+    verdict "data-$section" $? "$CODE"
+  done
+}
+
+# port_closed NAME PORT: a TCP connection is not accepted within 5 s; a host that does not resolve fails
+port_closed() {
+  local state=closed
+  if ! getent ahosts "$HOST" >/dev/null 2>&1; then
+    state=unresolved
+  elif timeout 5 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$HOST" "$2" 2>/dev/null; then
+    state=open
+  fi
+  [ "$state" = closed ]
+  verdict "$1" $? "$state"
+}
+
+check_external() {
+  port_closed external-superserver-closed 1972
+  port_closed external-webport-closed 52773
+  request "http://$HOST/"
+  [[ "$CODE" =~ ^30[1278]$ ]] && [[ "$(location)" =~ ^https://"$HOST"(:443)?(/|$) ]]
+  verdict external-http-redirect $? "$CODE"
+  # curl ends with an answer only when chain, dates and host name were accepted
+  request "$BASE/"
+  [ "$CODE" != 000 ]
+  verdict external-certificate $? "$CODE"
+}
+
 [ -z "$WAIT" ] || wait_for_board
 
-expect page 200 /basketrisk/index.html "${LOGIN[@]}"
-challenged page-anonymous /basketrisk/index.html
-expect blocked-portal 404 /csp/sys/UtilHome.csp "${LOGIN[@]}"
+check_root
+check_logins
+check_blocked
+check_methods
+check_other_logins
+check_figures
+[ -z "$EXTERNAL" ] || check_external
 
 if [ -n "$FAILED" ]; then
   echo "CHECK-DEMO-FAIL $FAILED"

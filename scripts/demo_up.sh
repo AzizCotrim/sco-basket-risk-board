@@ -342,8 +342,10 @@ if [ "$MODE" = local ]; then
   # what the proxy forwards; the KPI definition and the counts behind it are checked inside the instance.
   check check_lots.sh CHECK-LOTS --base "$ORIGIN/api/SC/basketrisk/v1"
   check check_briefing.sh CHECK-BRIEFING --base "$ORIGIN/basketrisk" --only oracle,service,rest,sql,auth,page,openapi,bi
+  # the demo as a visitor sees it: what is served, refused and blocked (D-08, D-11)
+  check check_demo.sh CHECK-DEMO --base "$ORIGIN"
 else
-  # inside the instance only: the HTTPS address is checked from outside by the deploy
+  # inside the instance only: the HTTPS address is checked from outside by the deploy (check_demo.sh)
   check check_briefing.sh CHECK-BRIEFING --only oracle,service,sql,bi
 fi
 
