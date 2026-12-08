@@ -128,3 +128,35 @@ checked.
   run on the author's clone.
 - On the author's machine the default mode would recreate the running Workbench without
   `build/workbench.override.yml` (the Phase 1 sample data mount).
+
+## From 06-05: author's answers of 2026-12-08
+
+**AC-22 (author's look at the polished briefing).** The author wrote: "a unica coisa do 1 que nao gostei é que
+os quadros ao lado do quadro Supplier on-time delivery nao estao todos do mesmo tamanho", then "só a altura".
+Recorded as: approved apart from the card height. The fix is applied (equal height in 65e8666, button directly
+below the card text in f2bf620). **Open:** the author has not yet looked at the final version.
+
+**Power BI screenshots (D-19): used as they are.** This is an exception to D-19, which asks for English reading
+view:
+- the filter buttons read "Filtrar (0)" (Portuguese), because the author could not get Power BI to change its
+  language;
+- the second image (`supplier-selected.png`) shows selection handles around the supplier table. Resize handles
+  belong to an editing view; which view the two images were taken in was not confirmed.
+
+**For 06-13:** the README caption of the two Power BI images must not say that the interface is fully English
+or that they show reading view.
+
+**Not committed:** `powerbi/basket-risk-board.pbit` is modified in the working tree (saved 2026-12-08 12:55,
+after the two screenshots). `Report/Layout`, `DataModelSchema` and `[Content_Types].xml` differ from the
+committed template and a `SecurityBindings` entry is new. The differences were not reviewed. The author decides
+whether to keep or discard it.
+
+## From 06-05: humidity issue Details as readable sentences (decided, not built)
+
+**Decided by the author on 2026-12-08:** the Details of the humidity issue become readable sentences instead of
+JSON. This changes Phase 3 D-22 (`issueData` stays a short JSON of at most 512 characters, from Phase 2 D-07).
+
+- **Pending:** the author's approval of the exact wording. No code is written before it.
+- **Deadline:** before the feature freeze, 2026-12-14.
+- **Afterwards:** retake `docs/images/workbench-dock-issue.png`, which shows the JSON Details.
+
