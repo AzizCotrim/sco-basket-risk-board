@@ -293,3 +293,52 @@ This closes the "pending the author's approval" and "Not done" parts of the sect
 paragraph under "Details", wrapped by the page into five lines, every sentence visible, nothing cut. The
 RECEIVING and STORAGE issues were not opened in the Workbench. The retaken image passes
 `check_images.py --require all`.
+
+## Issue Details: markers and labels (2026-12-08)
+
+**Author's decision.** The sentences above were still hard to read ("parece que tudo esta na mesma linha"). The
+Workbench shows the field in a plain paragraph, and no break character forced a new line in headless Chrome. The
+author chose option (a), markers and labels. This replaces the sentence form of the three sections above; the
+512 limit, the stores-then-baskets shedding, all 9 DOCK stores and the approved cases stay.
+
+**Built** (`BasketRisk.Issue.Details`; commits 78e6c8d, fbe5a37). The demo DOCK issue, 484 characters:
+
+`▸ STATUS: critical, 62.4% RH since Nov 25 19:00 UTC (checked Nov 26 06:00) ▸ PEAK: 72.3% on Nov 22 10:00, 3 critical episodes ▸ EXPOSED: 15 lots, 11,563 units ▸ ORDERS AT RISK: 29 ▸ BASKETS (orders): PROD007 (13), PROD008 (12), PROD002 (10), PROD004 (8), PROD001 (7) ▸ STORES (orders, first due): CUST007 (3, Dec 10), CUST009 (7, Dec 10), CUST001 (2, Dec 11), CUST003 (4, Dec 13), CUST005 (3, Dec 13), CUST004 (3, Dec 14), CUST010 (4, Dec 14), CUST006 (1, Dec 15), CUST008 (2, Dec 15)`
+
+**Executor choices, pending the author's approval:** the labels `BASKETS (orders)` and
+`STORES (orders, first due)`; no full stops and one space between parts; the label of the zone-only fallback,
+`▸ ZONE: DOCK ▸ PEAK: ...`, written when the details cannot be read at a close.
+
+**Older forms.** The sentences and the old JSON are still read (Lot API level, humidity report, close). An issue
+holding either is turned into the new form at its next level change or close.
+
+**The marker in SCO** (checked on `basket-risk-dev`): `issueData` is a `%String` of 512 characters; U+25B8 counts
+as one. 512 characters with 51 markers (614 bytes in UTF-8) were stored and read back unchanged through the SCO
+issue classes, SQL and `GET /api/SC/scdata/v1/issues`; 513 were refused with code 400.
+
+**Checked on `basket-risk-dev`:** whole `src/` compiled with 0 errors; 25 test classes, 294 methods, passed; 325
+Python tests passed; three sentence-form issues rewritten with only `issueData` changed; then a replay restarted
+with the new code passed the humidity (19 transitions), lot (13 cases) and briefing checks with no error in the
+BasketRisk event log. The full replay to 2026-12-11T23:00 was not repeated.
+
+**Not done, needs a new approval: the author's instance and the screenshot.** `sco-ce-setup-sco-1` still holds the
+sentences and `docs/images/workbench-dock-issue.png` still shows them. How the Workbench shows the marked text
+was not looked at. From the repository root, with the default container (rehearsed on `basket-risk-dev`):
+
+```bash
+bash scripts/compile.sh BasketRisk/Issue/Details.cls BasketRisk/Issue/Operation.cls \
+  BasketRisk/Setup/Production.cls
+
+bash scripts/iris.sh <<'IRIS'
+do ##class(Ens.Director).EnableConfigItem("BasketRisk.Issue.Operation",0,1)
+do ##class(Ens.Director).EnableConfigItem("BasketRisk.Issue.Operation",1,1)
+for z="DOCK","RECEIVING","STORAGE","PICKING" { set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 ID FROM BasketRisk_Issue.Request WHERE ZoneId = ? AND ""Action"" <> ? ORDER BY ID DESC",z,"reset") if rs.%Next() { set r=##class(BasketRisk.Issue.Request).%OpenId(rs.%GetData(1)) if r.Action'="close" { do ##class(BasketRisk.Issue.Operation).Apply(r,.p,"BasketRisk-humidity-","BasketRisk-humidity",7) write !,"@@REWRITE ",z," ",r.Action," ",r.Hour," ok=",p.Ok," ",p.Message,! } } }
+IRIS
+
+bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00
+```
+
+The rewrite skips a zone whose last request was a close. An issue closed by hand in the Workbench, with a later
+request that is not a close, is reopened by it. Afterwards retake the image and run
+`python3 -I scripts/check_images.py --strip docs/images/workbench-dock-issue.png` and
+`python3 -I scripts/check_images.py --require all`.

@@ -277,6 +277,8 @@ Recent decisions affecting current work:
 - [Phase 06]: author, 2026-12-08: humidity issue Details are the approved English sentences instead of the short JSON (replaces the JSON form of Phase 3 D-22 and Phase 2 D-07); built in d4ff84f, the 512 limit and the stores-then-baskets shedding stay
 - [Phase 06]: Details executor choices, pending the author's approval: wordings for the cases the example does not show (deferred-items.md); the report and check_humidity compare an issue's peak hour without the year
 - [Phase 06]: Issue Details sentences: the author approved all 9 stores on the demo DOCK issue (no new limit) and the wording variations (2026-12-08); applied to the author's instance and the Workbench image retaken
+- [Phase 06]: author, 2026-12-08: the issue Details become marked and labelled parts (replaces the sentences, still hard to read in the Workbench paragraph); built in fbe5a37; not applied to the author's instance and the Workbench image not retaken, both need a new approval
+- [Phase 06]: Details marker form executor choices, pending the author's approval: the two list labels, no full stops, and ZONE as the label of the zone-only fallback (deferred-items.md)
 
 ### Pending Todos
 

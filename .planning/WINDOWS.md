@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 4
+open_count: 5
 waived_count: 0
 fixed_count: 9
-total_count: 13
-last_updated: 2026-12-08T17:39:48.267Z
+total_count: 14
+last_updated: 2026-12-08T18:10:00.303Z
 ---
 
 # Broken Windows Ledger
@@ -28,6 +28,7 @@ last_updated: 2026-12-08T17:39:48.267Z
 | 11 | 06 | unrun-verify | .planning/phases/06-packaging-and-demo/06-02-PLAN.md |  | 06-02 AC-22 author's look at the polished briefing (desktop first screen and phone width with one row open) is pending for the end-of-phase check | fixed |  | 2026-12-08T11:55:38.937Z | 2026-12-08T16:47:27.094Z |
 | 12 | 06 | unrun-verify | scripts/workbench_up.sh |  | 06-05 default mode of workbench_up.sh (build and start) only run with a fake docker, never on a real one | open |  | 2026-12-08T16:08:47.525Z |  |
 | 13 | 06 | unrun-verify | docs/images/workbench-dock-issue.png |  | Issue Details sentences not yet looked at in the Workbench; the image still shows the JSON (needs the author's instance) | fixed |  | 2026-12-08T17:36:13.300Z | 2026-12-08T17:39:48.267Z |
+| 14 | 06 | unrun-verify | docs/images/workbench-dock-issue.png |  | Marked and labelled issue Details not applied to the author's instance nor looked at in the Workbench; the image still shows the sentences (needs a new approval) | open |  | 2026-12-08T18:10:00.303Z |  |
 
 ````json
 [
@@ -198,6 +199,19 @@ last_updated: 2026-12-08T17:39:48.267Z
     "reason": "",
     "recorded_at": "2026-12-08T17:36:13.300Z",
     "resolved_at": "2026-12-08T17:39:48.267Z",
+    "milestone": null
+  },
+  {
+    "id": 14,
+    "kind": "unrun-verify",
+    "phase": "06",
+    "file": "docs/images/workbench-dock-issue.png",
+    "line": null,
+    "description": "Marked and labelled issue Details not applied to the author's instance nor looked at in the Workbench; the image still shows the sentences (needs a new approval)",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-08T18:10:00.303Z",
+    "resolved_at": null,
     "milestone": null
   }
 ]
