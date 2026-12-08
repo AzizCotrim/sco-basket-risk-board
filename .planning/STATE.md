@@ -4,10 +4,10 @@ current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
 stopped_at: Completed 06-03-PLAN.md
-last_updated: "2026-12-08T12:18:40.395Z"
+last_updated: "2026-12-08T12:25:59.687Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: 01a9b0e6da460ebfa675c8328abcf3e1494e1f4f
+state_head: 2ad50a72f418e3e8b5a00723e83f658f1555ce71
 progress:
   total_phases: 6
   completed_phases: 5
@@ -278,6 +278,7 @@ Recent decisions affecting current work:
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 - [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
 - [Phase 5]: Two limits have no author decision recorded (05 deferred-items.md): the Power BI views do not refuse untrusted supply rows (05-12), and "Who to chase" omits a shipment whose supplier has no row (05-11)
+- 06-04: the image's leftover %IPM routine mapping blocks the pinned IPM installer; author to choose an option before 06-04 resumes (06 deferred-items.md)
 
 ## Deferred Items
 

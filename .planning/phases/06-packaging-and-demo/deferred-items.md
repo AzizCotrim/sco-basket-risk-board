@@ -40,6 +40,42 @@ else. `BasketRisk.Setup.SSL` is unchanged. Accepted trade-off: Docker no longer 
 `scripts/weather_up.sh` uses) does not read `compose.yaml` and keeps the image health check, so that
 script can still time out there during an alert window.
 
+## From 06-04 (2026-12-08): the image's leftover IPM mapping blocks the IPM installer (author decides)
+
+06-04 stopped at Task 1, as its flagged assumption A3 requires. Nothing from the image was removed.
+
+**Observed**
+- The mandatory image maps the routines `%IPM.*` of namespaces `SC`, `USER` and `%SYS` to `IRISSYS`.
+  `IRISSYS` holds no `%IPM` routine and no `%IPM` class (counted on an instance without IPM). `SC` also
+  keeps the IPM module records of `isc-supply-chain` 1.7.3 and `isc-supply-chain-ai-assistant`.
+- The pinned installer (size and sha256 as planned) compiles its classes and then fails with
+  `ERROR #5770: Object open failed because 'Name' key value of 'zpm' was not found`. It adds the class
+  mapping of `%IPM` to `SC` and leaves the routine mapping pointing at `IRISSYS`.
+- Spike on a fresh disposable instance: after
+  `Config.MapRoutines.Modify("SC","%IPM.*",Database="SC")` in `%SYS`, the same installer succeeds.
+  `zpm "list"` shows `zpm` 0.10.7 and the two SCO modules, the SCO production runs, and the Atelier,
+  scdata and scmodel APIs answer 200. `scripts/install_ipm.sh` is written but not committed.
+- Not checked: `zpm load` of our module, the transaction mode and the FileCopy variable.
+- The installer also installs bundled Python wheels into `mgr/python` and leaves IPM analytics on
+  (`analytics: 1`, tracking id `UA-126752118-1`).
+
+**Options**
+1. `install_ipm.sh` retargets that one routine mapping of `SC` to the `SC` database before loading the
+   installer, only when it is the exact leftover (points at `IRISSYS`, no IPM installed), and says so.
+2. Ship `module.xml` without installing IPM in the bootstrap, which keeps compiling with scripts; the
+   README says IPM must already work on the target. On this image it does not, so PKG-06 is not verifiable.
+3. Drop PKG-06 (IPM bonus, 2 points).
+
+Suggested: option 1.
+
+**Disposable instances left behind**
+- `basket-risk-dev` runs again, but holds the failed install: partial `%IPM` classes, an extra class
+  mapping and one probe record `zzprobe` in the IPM module store of `SC`. Rebuild it before using it for
+  06-04 evidence.
+- `basket-risk-spike` is stopped (its volumes remain).
+- Both need `docker compose down -v` with their `COMPOSE_PROJECT_NAME`, which the executor's safety check
+  does not allow without the author.
+
 ## From 06-01: Workbench sample data folder
 
 `scripts/fetch_dataset.sh` writes the 17 remapped CSVs directly into `build/sco-data/`, as 06-01 asks.
