@@ -70,7 +70,7 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 Mandatory: apps without an online demo are not approved by the experts. Built and tested locally first (not public yet), then moved to a VPS or to InterSystems Developer Cloud.
 
-- [ ] **DEMO-01**: The app runs locally in demo mode (read-only user, replay mode, "today" fixed) and is packaged so it can be moved to a server unchanged
+- [x] **DEMO-01**: The app runs locally in demo mode (read-only user, replay mode, "today" fixed) and is packaged so it can be moved to a server unchanged
 - [ ] **DEMO-02**: The demo is deployed to a VPS with its own domain or to InterSystems Developer Cloud, with a read-only user and URL and credentials in the README, sized from `docker stats` measured locally
 
 ### Official Bonuses (outside the phases)
@@ -142,7 +142,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PKG-04 | Phase 6 | Pending |
 | PKG-05 | Phase 6 | Pending |
 | PKG-06 | Phase 6 | Complete |
-| DEMO-01 | Phase 6 | Pending |
+| DEMO-01 | Phase 6 | Complete |
 | DEMO-02 | Phase 6 | Pending |
 | BON-01 | Outside phases | Pending |
 | BON-02 | Outside phases | Pending |
