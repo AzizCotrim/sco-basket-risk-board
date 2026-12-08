@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Completed 06-11-PLAN.md
-last_updated: "2026-12-08T20:57:52.151Z"
+stopped_at: Completed 06-13-PLAN.md
+last_updated: "2026-12-08T21:19:26.670Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: 6f75d813880de9b9414e6bbca933ea48c27b6234
+state_head: 40bb4205c5daedc14762f6bd73fd6190a62f86a2
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 86
-  completed_plans: 81
+  completed_plans: 82
   percent: 83
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 12 of 16
+Plan: 13 of 16
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 06 execution started
 
@@ -141,6 +141,7 @@ Progress: [████████░░] 83%
 | Phase 06 P08 | 20min | 3 tasks | 3 files |
 | Phase 06 P10 | 9min | 3 tasks | 4 files |
 | Phase 06 P11 | 60min | 3 tasks | 6 files |
+| Phase 06 P13 | 18 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -297,6 +298,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-10: deploy_demo.sh is built and tested against a fake server only; four Let's Encrypt staging roots trusted for the staging check; a deploy over a running demo does not restart sco, so running humidity hosts may keep old code until it is restarted
 - [Phase 06]: 06-11: the ten humidity scenarios (37 hours) match the committed key through temporary production items, on basket-risk-dev and on a fresh install; results in docs/evaluation.md
 - [Phase 06]: 06-11 executor choices, not author rules: evaluation state under EVAL-DOCK with issues for DOCK under BasketRisk-test-eval-; Production.Report counts only requests to BasketRisk.Issue.Operation; the published run used a new disposable instance basket-risk-eval (stopped, volumes remain)
+- [Phase 06]: 06-13: tagline 1, TL;DR and demo script approved; claimed bonuses are Dataset, Embedded Python, BI, Docker and IPM (unpublished); Online Demo, Community Idea and Find a Bug not claimed until there is a link; LICENSE copyright line undecided
 
 ### Pending Todos
 
@@ -324,6 +326,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T20:57:51.477Z
-Stopped at: Completed 06-11-PLAN.md
+Last session: 2026-12-08T21:19:25.983Z
+Stopped at: Completed 06-13-PLAN.md
 Resume file: None

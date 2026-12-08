@@ -296,7 +296,7 @@ Plans:
   4. The app is published on Open Exchange and submitted by 2026-12-18, with the demo video by 2026-12-19
   5. The online demo is reachable on a VPS with its own domain or on InterSystems Developer Cloud, with a read-only user and URL and credentials in the README, sized from `docker stats` measured locally, and its deployment does not block the clean-clone, README or submission work
   6. The app or its SCO components install through IPM (`module.xml`), and the install is verified
-**Plans**: 11/16 plans executed in 11 waves
+**Plans**: 12/16 plans executed in 11 waves
 
 Plans:
 **Wave 1**
@@ -326,7 +326,7 @@ Plans:
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 06-12-PLAN.md — Tracer: first online deploy to sco.azizcotrim.tech after the author's approval (D-12), checked from outside, always ends with a recorded outcome; latest by 12-13 (D-33)
-- [ ] 06-13-PLAN.md — Tracer: judge README in the D-15 order with approved tagline, TL;DR and demo script (D-16), complete IPM path, evidence and Bonus Tables, data notes, details moved to docs/; not dependent on the deploy; latest by 12-16
+- [x] 06-13-PLAN.md — Tracer: judge README in the D-15 order with approved tagline, TL;DR and demo script (D-16), complete IPM path, evidence and Bonus Tables, data notes, details moved to docs/; not dependent on the deploy; latest by 12-16
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 06-14-PLAN.md — Tracer: pre-publication scan of tree and history (D-28), dated submission checklist, author decides findings
@@ -368,7 +368,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
 | 4. Lot API | 33/33 | Complete    | 2026-12-05 |
 | 5. Monday Briefing | 13/13 | Complete    | 2026-12-07 |
-| 6. Packaging and Demo | 11/16 | In Progress | - |
+| 6. Packaging and Demo | 12/16 | In Progress | - |
 
 ## Backlog
 

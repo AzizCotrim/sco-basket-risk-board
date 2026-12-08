@@ -55,14 +55,14 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 - [x] **EVAL-01**: About 10 humidity scenarios have the expected result recorded before running and are checked by independent SQL
 - [x] **EVAL-02**: About 10 lot queries have the expected result recorded before running and are checked by independent SQL
-- [ ] **EVAL-03**: Evaluation results are published in the README
+- [x] **EVAL-03**: Evaluation results are published in the README
 
 ### Packaging and Delivery
 
 - [ ] **PKG-01**: A clean clone on a new container runs end to end with `docker compose up` in at most 3 commands, with no API key. The setup script downloads the CrunchCo dataset from the `sc-developer-contest-setup` GitHub repository at a pinned commit or release (no CSVs in the repo), fixes folder ownership and password expiry, remaps the CSV headers and loads them, generates the own dataset (not versioned) and brings up `weather-mock`; sudo steps and platform requirements are highlighted in the README
-- [ ] **PKG-02**: README opens with tagline, TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes" and a demo script
-- [ ] **PKG-03**: README has the criteria → evidence table and the mandatory Bonus Table
-- [ ] **PKG-04**: README declares all new data as synthetic and cites that Open-Meteo free use is non-commercial
+- [x] **PKG-02**: README opens with tagline, TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes" and a demo script
+- [x] **PKG-03**: README has the criteria → evidence table and the mandatory Bonus Table
+- [x] **PKG-04**: README declares all new data as synthetic and cites that Open-Meteo free use is non-commercial
 - [ ] **PKG-05**: The app is published on Open Exchange and submitted by 2026-12-18 (internal delivery), with a demo video by 2026-12-19 (up to 5 minutes, app working on a Monday morning: Sam's question → what Sam checks → decision)
 - [x] **PKG-06**: The app or its SCO components are packaged with IPM (`module.xml`), with a verifiable install
 
@@ -135,11 +135,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BRF-05 | Phase 5 | Complete |
 | BRF-06 | Phase 5 | Complete |
 | EVAL-01 | Phase 6 | Complete |
-| EVAL-03 | Phase 6 | Pending |
+| EVAL-03 | Phase 6 | Complete |
 | PKG-01 | Phase 6 | Pending |
-| PKG-02 | Phase 6 | Pending |
-| PKG-03 | Phase 6 | Pending |
-| PKG-04 | Phase 6 | Pending |
+| PKG-02 | Phase 6 | Complete |
+| PKG-03 | Phase 6 | Complete |
+| PKG-04 | Phase 6 | Complete |
 | PKG-05 | Phase 6 | Pending |
 | PKG-06 | Phase 6 | Complete |
 | DEMO-01 | Phase 6 | Complete |

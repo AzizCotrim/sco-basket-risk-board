@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 4
+open_count: 5
 waived_count: 0
 fixed_count: 11
-total_count: 15
-last_updated: 2026-12-08T19:21:58.371Z
+total_count: 16
+last_updated: 2026-12-08T21:19:27.047Z
 ---
 
 # Broken Windows Ledger
@@ -30,6 +30,7 @@ last_updated: 2026-12-08T19:21:58.371Z
 | 13 | 06 | unrun-verify | docs/images/workbench-dock-issue.png |  | Issue Details sentences not yet looked at in the Workbench; the image still shows the JSON (needs the author's instance) | fixed |  | 2026-12-08T17:36:13.300Z | 2026-12-08T17:39:48.267Z |
 | 14 | 06 | unrun-verify | docs/images/workbench-dock-issue.png |  | Marked and labelled issue Details not applied to the author's instance nor looked at in the Workbench; the image still shows the sentences (needs a new approval) | fixed |  | 2026-12-08T18:10:00.303Z | 2026-12-08T18:19:42.334Z |
 | 15 | 06 | unrun-verify | .planning/phases/06-packaging-and-demo/06-07-PLAN.md |  | 06-07 Task 1 verification 1, third command (read of the author's instance proving the demo account was not created there) not run | fixed |  | 2026-12-08T19:21:16.691Z | 2026-12-08T19:21:58.371Z |
+| 16 | 06 | unrun-verify | README.md |  | 06-13 documented commands not run as written: by-hand IPM step c, ReplayUntil clear and restore (docs/guide.md), second instance (docs/development.md), demo removal command | open |  | 2026-12-08T21:19:27.047Z |  |
 
 ````json
 [
@@ -226,6 +227,19 @@ last_updated: 2026-12-08T19:21:58.371Z
     "reason": "",
     "recorded_at": "2026-12-08T19:21:16.691Z",
     "resolved_at": "2026-12-08T19:21:58.371Z",
+    "milestone": null
+  },
+  {
+    "id": 16,
+    "kind": "unrun-verify",
+    "phase": "06",
+    "file": "README.md",
+    "line": null,
+    "description": "06-13 documented commands not run as written: by-hand IPM step c, ReplayUntil clear and restore (docs/guide.md), second instance (docs/development.md), demo removal command",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-08T21:19:27.047Z",
+    "resolved_at": null,
     "milestone": null
   }
 ]
