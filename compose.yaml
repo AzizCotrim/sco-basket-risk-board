@@ -51,6 +51,21 @@ services:
         condition: service_completed_successfully
       weather-mock:
         condition: service_started
+    # The image check (/irisHealth.sh) accepts the instance states ok and warn. This one also accepts
+    # alert: the TLS config of the live weather source brings an expired root certificate of the image
+    # into the certificate check, which can raise an alert on a working instance. Anything else still
+    # fails, an instance that is down included. Trade-off: Docker does not report other alert causes
+    # either; see the messages log of the instance. Interval, timeout and retries stay the image's.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - |
+          /irisHealth.sh && exit 0
+          line=$$(iris qlist "$${ISC_PACKAGE_INSTANCENAME:-IRIS}")
+          [ "$$(echo $$line | cut -d '^' -f4 | cut -d ',' -f1)" = running ] &&
+            [ "$$(echo $$line | cut -d '^' -f9)" = alert ]
 
   webgateway:
     image: containers.intersystems.com/intersystems/webgateway:2026.1

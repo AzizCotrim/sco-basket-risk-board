@@ -32,6 +32,14 @@ window. `scripts/weather_up.sh` waits for `healthy` too.
 
 Suggested: option 1, decided before the plan that installs the app (06-04).
 
+**Decided and done (2026-12-08): option 1.** The author was asked with the three options and the
+recommendation above and answered "vou seguir a sua recomendacao". Fixed in 06-04: the `sco` service of
+`compose.yaml` accepts the states `ok`, `warn` and `alert` of a running instance and fails for anything
+else. `BasketRisk.Setup.SSL` is unchanged. Accepted trade-off: Docker no longer reports other causes of
+`alert`. The author's development stack (`sco-ce-setup/` plus `docker-compose.basketrisk.yml`, which
+`scripts/weather_up.sh` uses) does not read `compose.yaml` and keeps the image health check, so that
+script can still time out there during an alert window.
+
 ## From 06-01: Workbench sample data folder
 
 `scripts/fetch_dataset.sh` writes the 17 remapped CSVs directly into `build/sco-data/`, as 06-01 asks.
