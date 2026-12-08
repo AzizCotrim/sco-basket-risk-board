@@ -160,3 +160,29 @@ JSON. This changes Phase 3 D-22 (`issueData` stays a short JSON of at most 512 c
 - **Deadline:** before the feature freeze, 2026-12-14.
 - **Afterwards:** retake `docs/images/workbench-dock-issue.png`, which shows the JSON Details.
 
+
+## Author's answers of 2026-12-08, given during 06-06 (record only, no code in 06-06)
+
+**Humidity issue Details: wording approved** ("Aprovar (Recommended)"). This closes the pending approval of the
+06-05 section above. A separate task implements it after 06-06; the 2026-12-14 deadline and the retake of
+`docs/images/workbench-dock-issue.png` stand. The approved example, verbatim:
+
+"Critical humidity in DOCK: 62.4% RH, since Nov 25 19:00 UTC (checked Nov 26 06:00). Peak 72.3% on Nov 22 10:00; 3 critical episodes. Exposed: 15 lots, 11,563 units. Orders at risk: 29. Baskets (orders): PROD007 (13), PROD008 (12), PROD002 (10), PROD004 (8), PROD001 (7). Stores (orders, first due): CUST007 (3, Dec 10), CUST009 (7, Dec 10), CUST001 (2, Dec 11), CUST003 (4, Dec 13), CUST005 (3, Dec 13), CUST004 (3, Dec 14), CUST010 (4, Dec 14). Not listed: 2."
+
+If the text is over 512 characters, drop store rows first and then basket rows, as today, and the "Not listed"
+count grows.
+
+**AC-22 (final briefing look): approved** ("Aprovado (Recommended)"). This closes the open point of the 06-05
+section above; WINDOWS.md entry 11 is marked fixed.
+
+**Power BI template:** the modified, uncommitted `powerbi/basket-risk-board.pbit` was discarded by the
+orchestrator with the author's approval.
+
+## From 06-06 (2026-12-08): text that still points to the removed dataset/
+
+`dataset/` is no longer tracked, so a clean clone does not have it. Not changed in 06-06:
+
+- `README.md` line 6 still links to `dataset/` (README rewrite: 06-13).
+- `CLAUDE.md`, "Gotchas already solved", still says that the contest CSVs are in `dataset/` and gives
+  `scripts/remap_dataset.py dataset <out-dir>`. On a clean clone the files are in `build/download/dataset/`
+  after `bash scripts/fetch_dataset.sh`. The author decides whether to edit it.

@@ -132,6 +132,8 @@ Card layout from the author's look, outside the plan's tasks:
 
 **AC-22.** The author wrote: "a unica coisa do 1 que nao gostei é que os quadros ao lado do quadro Supplier on-time delivery nao estao todos do mesmo tamanho", then "só a altura". Approved apart from the card height; the fix is applied. **Open: the author has not yet looked at the final version.**
 
+**Closed 2026-12-08 (recorded during 06-06):** the author approved the final briefing look ("Aprovado (Recommended)").
+
 **Card buttons: "Abaixo do texto (Recommended)".** Equal height kept, button directly below the text. The criterion was written first and failed on the unfixed page (up to 427px between text and button). The new desktop image was compared with the one of `2085adc`: the three buttons that were on the first screen (on-time, late POs, open issues) are there again at the same place. The Expiring button was below the first screen then and still is.
 
 **Power BI: "Usar como estão (Recommended)".** Exception to D-19 and to this plan's "no non-English Power BI interface" prohibition:
