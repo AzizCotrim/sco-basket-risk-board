@@ -201,3 +201,71 @@ the merge.
   remain. `basket-risk-t2` has one Carrier row removed (partial-table test).
 - `basket-risk-dev` (running) and `basket-risk-clean` (stopped) are from earlier plans and were not touched.
 - To remove one: `COMPOSE_PROJECT_NAME=<name> docker compose down -v`.
+
+## Issue Details sentences built (2026-12-08)
+
+The decided change of the two sections above is implemented: `issueData` is the approved sentences
+(`BasketRisk.Issue.Details`, used by `Issue.Operation`; commits d643ecf, 5ba2d73, d4ff84f, 80c4ca7). It
+replaces the JSON form of Phase 3 D-22 (Phase 2 D-07). The headline (D-23) is unchanged. No answer key in
+`data/` asserted the JSON form, so none changed. An issue that still holds the old JSON is turned into sentences
+at its next level change or close.
+
+**Checked on disposable instances:** a fresh install (`basket-risk-details`) ended in `BOOTSTRAP-OK` with the
+humidity, lot and briefing checks passing; all 25 test classes (291 methods) passed there; the full replay to
+2026-12-11T23:00 passed `check_humidity.sh` (24 transitions) with no error in the BasketRisk event log; the 325
+Python tests pass.
+
+**For the author: the demo DOCK issue differs from the approved example in one point.** The example lists 7
+stores and ends with `Not listed: 2.`, which is what the old JSON of that issue held. The sentences are shorter
+than the JSON, so with the 512 limit and the shedding rule all 9 stores fit (487 characters): the list ends
+`..., CUST010 (4, Dec 14), CUST006 (1, Dec 15), CUST008 (2, Dec 15).` and there is no `Not listed` sentence.
+From the old JSON (7 stores, `more` 2) the code reproduces the approved example character for character.
+
+**Wordings the example does not show, pending the author's approval** (executor choices, not author rules):
+
+1. Alert level: `Alert humidity in STORAGE: 50.6% RH, since Nov 26 17:00 UTC (checked Nov 26 17:00). Exposed: ...`
+2. Zone that never reached critical: no peak sentence at all (as in 1).
+3. No exposed soft lot: `Critical humidity in RECEIVING: 61.6% RH, since Nov 25 20:00 UTC (checked Nov 26 15:00). Peak 61.6% on Nov 26 15:00; 1 critical episode. Exposed: 0 lots, 0 units. Orders at risk: 0.`
+4. Exposed lots and no order: `Exposed: 2 lots, 1,500 units. Orders at risk: 0. Baskets (orders): PROD1 (0).` (no stores sentence).
+5. Nothing left out: no `Not listed` sentence.
+6. Singular: `1 lot, 1 unit`, `1 critical episode`.
+7. One-digit day without a leading zero: `since Dec 2 23:00 UTC (checked Dec 3 04:00)`.
+8. Thousands separator on the units only.
+9. Closed issue: the text of the last level change stays (level, RH, `checked` hour); only the peak sentence is
+   updated, and nothing says "closed": `Alert humidity in DOCK: 56.3% RH, since Nov 25 19:00 UTC (checked Nov 26 22:00). Peak 81.7% on Nov 26 17:00; 3 critical episodes. Exposed: 15 lots, ...`. The close comment is unchanged.
+10. Reopened issue: rewritten like a new one, `since` being the start of the new event; peak and episodes carry on.
+11. Details that cannot be read at a close (empty or edited by someone else): `Humidity in DOCK. Peak 72.3% on Nov 22 10:00; 3 critical episodes.`
+
+**Changed with the format:** the sentences name no year, so `Production.Report()` prints an issue's peak hour as
+`peakh=MM-DDTHH:00Z` and `check_humidity.sh` compares it that way. The Lot API reads an issue's level from the
+first words, and from the severity when they name none, as before.
+
+**For 06-13:** the planned wording of 04 IN-23 ("issueData holds the number of affected orders per basket")
+should describe the sentences, not JSON keys. The three README paragraphs that described the keys are updated.
+
+**Not done, needs the author's approval: the author's instance and the screenshot.** The commands were
+rehearsed on `basket-risk-dev` with old JSON issues (replay not restarted; the three checks passed afterwards).
+From the repository root, with the default container `sco-ce-setup-sco-1`:
+
+```bash
+bash scripts/compile.sh BasketRisk/Issue/Details.cls BasketRisk/Issue/Operation.cls \
+  BasketRisk/Lot/Stock.cls BasketRisk/Setup/Production.cls
+
+bash scripts/iris.sh <<'IRIS'
+do ##class(Ens.Director).EnableConfigItem("BasketRisk.Issue.Operation",0,1)
+do ##class(Ens.Director).EnableConfigItem("BasketRisk.Issue.Operation",1,1)
+for z="DOCK","RECEIVING","STORAGE","PICKING" { set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT TOP 1 ID FROM BasketRisk_Issue.Request WHERE ZoneId = ? AND ""Action"" <> ? ORDER BY ID DESC",z,"reset") if rs.%Next() { set r=##class(BasketRisk.Issue.Request).%OpenId(rs.%GetData(1)) if r.Action'="close" { do ##class(BasketRisk.Issue.Operation).Apply(r,.p,"BasketRisk-humidity-","BasketRisk-humidity",7) write !,"@@REWRITE ",z," ",r.Action," ",r.Hour," ok=",p.Ok," ",p.Message,! } } }
+IRIS
+
+bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00
+```
+
+The block restarts only the Operation host (it would keep the old code otherwise) and writes each zone's last
+request again, with the 7-day order window; an issue that is already closed is left as it is. Then retake
+`docs/images/workbench-dock-issue.png` (06-05 Task step 1: DOCK issue in the Workbench, 1440 px wide or more)
+and run `python3 -I scripts/check_images.py --strip docs/images/workbench-dock-issue.png` and
+`python3 -I scripts/check_images.py --require all`. How the Workbench shows the sentences was not looked at.
+
+**Disposable instances left behind:** `basket-risk-details` (web 52776, superserver 1975; full replay done) and
+`basket-risk-dev` (now stopped; new code, the three issues rewritten as sentences). To remove one:
+`COMPOSE_PROJECT_NAME=<name> docker compose down -v`.

@@ -4,10 +4,10 @@ current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
 stopped_at: Completed 06-06-PLAN.md
-last_updated: "2026-12-08T17:05:24.692Z"
+last_updated: "2026-12-08T17:18:24.195Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 06 execution started
-state_head: aa31ed660b607306088c571b3957ff23dc43a192
+state_head: 80c4ca7b1344ddf7d21be928a4ede98c6d765715
 progress:
   total_phases: 6
   completed_phases: 5
@@ -274,10 +274,12 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-06: author, 2026-12-08: the briefing oracle orders the two line dumps by content and the key was regenerated with only inputs.dump_sha256 changed (approved exception to the 05-05 never-regenerate note)
 - [Phase 06]: 06-06: author, 2026-12-08: AC-22 approved and the issue Details wording approved (verbatim in deferred-items.md), to be built by a separate task before 12-14
 - [Phase 06]: 06-06 executor choices, not author rules: live weather stops bootstrap at the board step; reruns keep filled zone tables and an enabled replay; one dataset load at a time (lock added)
+- [Phase 06]: author, 2026-12-08: humidity issue Details are the approved English sentences instead of the short JSON (replaces the JSON form of Phase 3 D-22 and Phase 2 D-07); built in d4ff84f, the 512 limit and the stores-then-baskets shedding stay
+- [Phase 06]: Details executor choices, pending the author's approval: wordings for the cases the example does not show (deferred-items.md); the report and check_humidity compare an issue's peak hour without the year
 
 ### Pending Todos
 
-- [Phase 6]: Build the approved humidity issue Details sentences before 12-14 and retake the Workbench image (06 deferred-items.md)
+- [Phase 6]: Issue Details sentences are built; the author approves the extra wordings, then the author's instance is updated and `docs/images/workbench-dock-issue.png` retaken, before 12-14 (06 deferred-items.md)
 - [Phase 6]: Before merging into main: git deletes the local `dataset/` folder, which main still tracks (06 deferred-items.md)
 - [Phase 6]: UI review findings (05-UI-REVIEW.md), including the cramped board below 640px
 - [Phase 6]: A public demo needs a read-only user, no default password, no exposed 1972 and HTTPS (05-SECURITY.md)
