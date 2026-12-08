@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Phase 6 UI-SPEC approved
-last_updated: "2026-12-08T11:02:44.220Z"
-last_activity: 2026-12-07
-last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: 705925d4f2eb1d98563564b60a9160ad2e2d0a22
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-12-08T11:44:20.097Z"
+last_activity: 2026-12-08
+last_activity_desc: Phase 06 execution started
+state_head: 5175837384ca59fb835d1403b991a241d79e5552
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 86
-  completed_plans: 70
-  percent: 81
+  completed_plans: 71
+  percent: 83
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-07)
 
 **Core value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why (humidity, expiring lots, late supply).
-**Current focus:** Phase 6 — Packaging and Demo
+**Current focus:** Phase 06 — Packaging and Demo
 
 ## Current Position
 
-Phase: 06 (Packaging and Demo) — READY TO EXECUTE
-Plan: Not started
+Phase: 06 (Packaging and Demo) — EXECUTING
+Plan: 2 of 16
 Status: Ready to execute
-Last activity: 2026-12-07 — Phase 05 complete, transitioned to Phase 6
+Last activity: 2026-12-08 — Phase 06 execution started
 
-Progress: [████████░░] 81%
+Progress: [████████░░] 83%
 
 ## Performance Metrics
 
@@ -130,6 +130,7 @@ Progress: [████████░░] 81%
 | Phase 05 P11 | 4min | 2 tasks | 7 files |
 | Phase 05 P12 | 7min | 2 tasks | 5 files |
 | Phase 05 P13 | 5min | 3 tasks | 8 files |
+| Phase 06 P01 | 33min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -252,6 +253,8 @@ Recent decisions affecting current work:
 - [Phase 05]: sign-in fix (author chose plan B, 2026-12-07, supersedes 05-02 option-3): the dispatch class BasketRiskFront.Briefing lives in a package mapped from SC to IRISLOCALDATA; role stays %DB_SC:R, no grant to UnknownUser; setup_briefing.sh, not compile.sh, compiles it
 - [Phase 05]: Author, 2026-12-07: Power BI Affected baskets has the supplier as its last column (WR-04 fixed)
 - [Phase 05]: Author, 2026-12-07: the Power BI template was completed by script outside Power BI (not Microsoft-supported); the final .pbit still has to be opened once
+- [Phase 06]: 06-01: durable volume owner set by the one-shot durable-init service; docker compose up -d --wait accepts its exit
+- [Phase 06]: 06-01: dataset pinned at 90f15b9 loads 30938 rows by script; table contents equal the author's Workbench load
 
 ### Pending Todos
 
@@ -268,6 +271,7 @@ Recent decisions affecting current work:
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
 - [Phase 4]: 17 code review findings are still open (04-REVIEW-DISPOSITION.md); IN-22 and IN-23 (README wording) are deferred to Phase 6
 - [Phase 5]: Two limits have no author decision recorded (05 deferred-items.md): the Power BI views do not refuse untrusted supply rows (05-12), and "Who to chase" omits a shipment whose supplier has no row (05-11)
+- 06-01: our TLS config BasketRisk.OpenMeteo raises an expired root certificate alert that can make the SCO container unhealthy; author to decide before 06-04 (06 deferred-items.md)
 
 ## Deferred Items
 
@@ -279,6 +283,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T22:01:23.391Z
-Stopped at: Phase 6 UI-SPEC approved
-Resume file: .planning/phases/06-packaging-and-demo/06-UI-SPEC.md
+Last session: 2026-12-08T11:44:19.545Z
+Stopped at: Completed 06-01-PLAN.md
+Resume file: None

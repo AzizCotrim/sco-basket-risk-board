@@ -296,11 +296,11 @@ Plans:
   4. The app is published on Open Exchange and submitted by 2026-12-18, with the demo video by 2026-12-19
   5. The online demo is reachable on a VPS with its own domain or on InterSystems Developer Cloud, with a read-only user and URL and credentials in the README, sized from `docker stats` measured locally, and its deployment does not block the clean-clone, README or submission work
   6. The app or its SCO components install through IPM (`module.xml`), and the install is verified
-**Plans**: 16 plans in 11 waves
+**Plans**: 1/16 plans executed in 11 waves
 
 Plans:
 **Wave 1**
-- [ ] 06-01-PLAN.md — Tracer: fresh SCO instance from the root compose project (dev instance on 52774/1973, D-25), pinned and checksummed CrunchCo download, LOAD DATA loader with count check, bootstrap first steps
+- [x] 06-01-PLAN.md — Tracer: fresh SCO instance from the root compose project (dev instance on 52774/1973, D-25), pinned and checksummed CrunchCo download, LOAD DATA loader with count check, bootstrap first steps
 - [ ] 06-02-PLAN.md — Tracer: D-18 briefing polish R1 to R17 with a headless Chrome layout check of AC-1 to AC-20 on the preview fixtures, before any screenshot and the 12-14 freeze; live check carried by 06-06 (author's instance untouched)
 - [ ] 06-03-PLAN.md — Tracer: humidity scenario answer key from the Phase 2 oracle, RH checked on IRIS; author approves the inputs (D-24); key committed alone
 
@@ -368,7 +368,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
 | 4. Lot API | 33/33 | Complete    | 2026-12-05 |
 | 5. Monday Briefing | 13/13 | Complete    | 2026-12-07 |
-| 6. Packaging and Demo | 0/16 | Planned | - |
+| 6. Packaging and Demo | 1/16 | In Progress | - |
 
 ## Backlog
 
