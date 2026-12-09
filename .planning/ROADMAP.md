@@ -391,9 +391,20 @@ Open points for discuss: how routes are added (UrlMap is not assumed to be inher
 **Plans:** 6 plans
 
 Plans:
+**Wave 1**
 - [ ] 07-01-PLAN.md — wave 1: author's legitimacy check of swagger-ui-dist 5.36.0 and idea DPI-I-767 text and status, then vendor its files with checksums and licence (D-06); PHASE7-BASE and the deploy ref rule for 06-12
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 07-02-PLAN.md — wave 2: spike on the dev instance (2026-12-09, two hours): /docs from an inherited hook, sign-in front class, assets and spec, author's go/no-go (D-13)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 07-03-PLAN.md — wave 3: setup_lots.sh and the exact-state DispatchClass upgrade (D-15) applied to the author's instance, with tests and Lot/briefing regression
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 07-04-PLAN.md — wave 4: schema pruning, DocsTest, check_docs.sh and the headless render check
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 07-05-PLAN.md — wave 5: IPM module, generic probe class, bootstrap check, fresh install and demo upgrade with check_demo.sh coverage (D-10, D-12); PHASE7-GREEN
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 07-06-PLAN.md — wave 6: guide with prerequisites, author's README decision with status re-check, browser and D-13 date check (claim, keep or remove)
