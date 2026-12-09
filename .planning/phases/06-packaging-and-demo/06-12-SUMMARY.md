@@ -18,18 +18,17 @@ actuals:
 
 ## Outcome
 
-`Outcome: not live staging DEPLOY-FAIL upload ssh exit 1` (see 06-NOTES.md "Deploy 1 outcome").
+`Outcome: live CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=46 ca=system` (see 06-NOTES.md "Deploy 1 outcome").
 
 ## What happened
 
 - Task 1: ref `08e5abc` rehearsed locally (`CHECK-DEMO-OK checks=42`, dry run 433 files), commit 754729a.
-- Task 2: the author chose option "all" on 2026-12-09 and confirmed the DNS A record resolves (checked from this machine).
-- Task 3: preflight passed; the staging deploy failed at the upload step because the SSH user cannot create `/opt/basket-risk-board-releases` (permission denied). Per the plan the run ended with no retry and no production deploy.
+- Task 2: the author chose option "all" on 2026-12-09 and confirmed the DNS A record resolves.
+- Task 3: two runs failed before the demo went up, both on the server and fixed by the author: `/opt` not writable (twice, directory then link), then an earlier demo with data but no secrets file. The author approved removing that earlier demo. Staging then passed (`ca=file`, 46 checks) and production passed (`ca=system`, 46 checks, `DEPLOY-MOUNTS ok`).
 
-## Connections made (each in the approved list)
+## Connections made
 
-1. Preflight, one read-only SSH session.
-2. Staging deploy: its preflight session and the upload session. Sessions for `demo_up.sh --server`, mounts/stats and the external check did not run.
+Preflight; four failed or passed staging runs (preflight, upload, demo_up, mounts and stats, external check as far as each got); one extra SSH session to remove the earlier demo, approved by the author; the production run. Nothing outside these.
 
 ## Deviations
 
@@ -37,4 +36,4 @@ The plan's executor did not run Task 3: it declined to act on an approval relaye
 
 ## Next
 
-Server fix needed before any deploy (author's decision, not approved here): make `/opt` writable for the SSH user for the release directory and link, or change the deploy path. docs/deploy.md has no confirmed server facts added yet beyond what is in 06-NOTES.md. 06-15 deploys the final commit.
+The author opens https://sco.azizcotrim.tech on a phone and checks the four KPI cards against the README figures (human check of the plan). 06-15 deploys the final commit.

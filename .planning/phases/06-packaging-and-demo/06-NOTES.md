@@ -271,4 +271,11 @@ Retry (2026-12-09, at the author's request after a permission change on the serv
 
 Retry 2 (2026-12-09, after /opt was made writable): upload and unpack passed. `demo_up.sh --server` stopped with `DEMO-UP-FAIL secrets the demo data exists but /opt/basket-risk-board-secrets/admin-password does not`. A demo of an earlier run (Compose project basket-risk-demo, 4 containers) already has data on the server, but its secrets file is missing. Needs the author: restore the file, or remove that demo (`docker compose -p basket-risk-demo down -v`, destroys its data). Not done here.
 
-Outcome: not live staging DEPLOY-FAIL demo-up ssh exit 1: DEMO-UP-FAIL secrets the demo data exists but admin-password file missing
+Retry 3 (2026-12-09): the author approved removing the earlier demo of the server (`docker compose -p basket-risk-demo down -v`, one extra SSH session approved by the author; it removed 4 containers, 4 volumes and the network). Then:
+
+- Staging: `PREFLIGHT-OK ... port80=free port443=free`; `DEMO-UP caddy ca=https://acme-staging-v02.api.letsencrypt.org/directory host=sco.azizcotrim.tech`; `DEPLOY-MOUNTS ok release=08e5abc91ba14769355c2bdf976acadaf5f7f67f containers=4`; `CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=46 ca=file`; `DEPLOY-OK ... ca=file`.
+- Production: `PREFLIGHT-OK os="Ubuntu 24.04.5 LTS" compose=5.8.1 port80=demo port443=demo`; `DEMO-UP caddy ca=https://acme-v02.api.letsencrypt.org/directory host=sco.azizcotrim.tech`; `DEPLOY-MOUNTS ok release=08e5abc91ba14769355c2bdf976acadaf5f7f67f containers=4`; `DEPLOY-OK ... ca=system`.
+- Server: Ubuntu 24.04.5 LTS, Docker 29.10.1, Compose 5.8.1, RAM 7940 MiB, disk about 89 GB free.
+- DEPLOY-STATS after the production deploy: caddy 14.11MiB, webgateway 32.28MiB, sco 1.044GiB, weather-mock 12.03MiB (of 7.755GiB).
+
+Outcome: live CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=46 ca=system

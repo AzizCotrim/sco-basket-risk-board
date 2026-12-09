@@ -189,3 +189,10 @@ answer after a restart of a healthy `sco`, restart it once more with a long stop
 
 The demo never blocks the install instructions or the submission: if the server cannot be made to work in
 time, the local demo (`bash scripts/demo_up.sh --local`) shows the same pages.
+
+## Confirmed server facts (first deploy, 2026-12-09)
+
+- Ubuntu 24.04.5 LTS, Docker 29.10.1, Compose 5.8.1, 7940 MiB RAM, about 89 GB free disk.
+- The deploy user needs write access to `/opt` (it creates `/opt/basket-risk-board-releases` and the `/opt/basket-risk-board` link) and to `/opt/basket-risk-board-secrets`.
+- Memory after the production deploy: sco 1.04 GiB, webgateway 32 MiB, caddy 14 MiB, weather-mock 12 MiB.
+- If an earlier demo left data volumes but no `/opt/basket-risk-board-secrets/admin-password`, `demo_up.sh --server` stops with `DEMO-UP-FAIL secrets`; restore the file or run `docker compose -p basket-risk-demo down -v` and deploy again.
