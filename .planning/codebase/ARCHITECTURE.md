@@ -155,7 +155,7 @@ Planned (not yet present): an ObjectScript package `BasketRisk` in `src/` runnin
 ## Entry Points
 
 **`setup.sh` (existing):**
-- Location: `/home/aziz/projects/sco-basket-risk-board/setup.sh`
+- Location: `<repo>/setup.sh`
 - Triggers: developer run `./setup.sh` or `./setup.sh --dev`.
 - Responsibilities: bootstrap SCO CE and Workbench.
 

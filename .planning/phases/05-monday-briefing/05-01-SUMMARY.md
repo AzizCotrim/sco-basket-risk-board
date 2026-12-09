@@ -122,9 +122,9 @@ The metadata commit for this SUMMARY, STATE.md and ROADMAP.md follows separately
 
 ## Files Created
 
-- `/home/aziz/projects/sco-basket-risk-board/scripts/briefing_oracle.py` - oracle (dump, key --out, key --check)
-- `/home/aziz/projects/sco-basket-risk-board/scripts/test_briefing_oracle.py` - host tests
-- `/home/aziz/projects/sco-basket-risk-board/data/briefing-expected.json` - answer key part 1
+- `<repo>/scripts/briefing_oracle.py` - oracle (dump, key --out, key --check)
+- `<repo>/scripts/test_briefing_oracle.py` - host tests
+- `<repo>/data/briefing-expected.json` - answer key part 1
 
 ## Decisions Made
 

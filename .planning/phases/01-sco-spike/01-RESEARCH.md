@@ -326,7 +326,7 @@ Two ways, neither edits `sco-workbench/`:
        environment:
          SAMPLE_DATA_DIR: /sample-data
        volumes:
-         - /home/aziz/projects/sco-basket-risk-board/build/sco-data:/sample-data:ro
+         - <repo>/build/sco-data:/sample-data:ro
    ```
    Run: `docker compose -f sco-workbench/docker-compose.yml -f build/workbench.override.yml up -d --no-build`. `docker compose config` with this override rendered correctly this session: project name stays `sco-workbench` (so the `workbench-data` volume is reused), `SAMPLE_DATA_DIR: /sample-data` is in the environment and the bind mount appears. [VERIFIED: `docker compose ... config` output; the override was not applied]. Use an absolute host path (relative paths resolve against the first `-f` file's directory, i.e. inside `sco-workbench/`). Recreating the Workbench container resets its in-memory API token (see below); the SQLite volume survives.
 2. **Quick spike path:** `docker cp build/sco-data/basketrisk sco-workbench-workbench-1:/app/SampleData/`. Lands in the container's writable layer; lost if the container is recreated. Fine for the spike, not for the bootstrap. This `docker cp` was not executed in research; the "no restart needed" claim rests on the code reading above.

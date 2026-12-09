@@ -608,7 +608,7 @@ EOF
 ### Primary (HIGH confidence)
 - Live probes in `sco-ce-setup-sco-1` on 2026-12-01 (Embedded Python class compile, env inheritance, HTTPS/SSL configs, issue API shapes and limits, `Ens.*` signatures and properties, production status, `SC_Data.Location` columns, soft-lot counts, `%UnitTest` runner); all probe classes, uids and temp files were removed afterwards (`SC_Data.Issue` = 0 rows)
 - `docker compose config` render of the merged override and `docker run` mock reachability test (this session)
-- `/home/aziz/projects/sco-basket-risk-board/sco-workbench/backend/src/issues/issue-list.ts:73-80` (read in full this session)
+- `<repo>/sco-workbench/backend/src/issues/issue-list.ts:73-80` (read in full this session)
 - `.planning/phases/01-sco-spike/` SPK notes (SPK-handoff, issue-lifecycle, issue-fields, issue-payload, spike-notes, lots-bom)
 - `sco-workbench/backend/.claude/skills/manage-production/SKILL.md`
 - Open-Meteo: https://open-meteo.com/en/docs/historical-weather-api (endpoint, parameters, GMT default, hourly variables); https://open-meteo.com/en/pricing (free limits, non-commercial, no key)

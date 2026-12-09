@@ -142,7 +142,7 @@ The REST fallback was not used.
 First `bash scripts/setup_zones.sh` (creates the objects):
 
 ```text
-SENSOR-READINGS rows=2112 zones=4 warmest=23 out=/home/aziz/projects/sco-basket-risk-board/data/sensor-readings.csv
+SENSOR-READINGS rows=2112 zones=4 warmest=23 out=<repo>/data/sensor-readings.csv
 
 Node: sco, Instance: IRIS
 
@@ -165,7 +165,7 @@ SETUP-ZONES-OK zones=4 readings=0 lotzones=0
 Second run (nothing created or added):
 
 ```text
-SENSOR-READINGS rows=2112 zones=4 warmest=23 out=/home/aziz/projects/sco-basket-risk-board/data/sensor-readings.csv
+SENSOR-READINGS rows=2112 zones=4 warmest=23 out=<repo>/data/sensor-readings.csv
 
 Node: sco, Instance: IRIS
 
@@ -218,7 +218,7 @@ called):
 Setup with the sensor readings (plan 03-03, Task 2):
 
 ```text
-SENSOR-READINGS rows=2112 zones=4 warmest=23 out=/home/aziz/projects/sco-basket-risk-board/data/sensor-readings.csv
+SENSOR-READINGS rows=2112 zones=4 warmest=23 out=<repo>/data/sensor-readings.csv
 
 Node: sco, Instance: IRIS
 
