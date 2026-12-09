@@ -269,4 +269,6 @@ Approval: option "all", given by the author in the conversation. Runs made: (1) 
 
 Retry (2026-12-09, at the author's request after a permission change on the server): preflight OK again, then `ln: failed to create symbolic link '/opt/basket-risk-board': Permission denied`, `DEPLOY-FAIL upload ssh exit 1`. The release directory could now be created; the link path under /opt still cannot.
 
-Outcome: not live staging DEPLOY-FAIL upload ssh exit 1
+Retry 2 (2026-12-09, after /opt was made writable): upload and unpack passed. `demo_up.sh --server` stopped with `DEMO-UP-FAIL secrets the demo data exists but /opt/basket-risk-board-secrets/admin-password does not`. A demo of an earlier run (Compose project basket-risk-demo, 4 containers) already has data on the server, but its secrets file is missing. Needs the author: restore the file, or remove that demo (`docker compose -p basket-risk-demo down -v`, destroys its data). Not done here.
+
+Outcome: not live staging DEPLOY-FAIL demo-up ssh exit 1: DEMO-UP-FAIL secrets the demo data exists but admin-password file missing
