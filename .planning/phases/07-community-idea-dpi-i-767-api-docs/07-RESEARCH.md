@@ -419,16 +419,25 @@ Run on a disposable instance, not the author's: the stopped `basket-risk-dev` pr
 | A12 | Relative redirect and license-unit sharing | Pitfalls | Minor |
 | A13 | The vendored layout satisfies Apache 2.0 section 4 | Q3 | Licence gap |
 
-## Open Questions (for the author)
+## Open Questions (RESOLVED)
+
+Questions for the author. Q1-Q4 and Q6 were answered at planning (07-CONTEXT.md, D-15 to D-19). Q5 needs the
+author's reading of a page this machine cannot open; no answer is assumed here, the plans ask for it.
 
 1. **How does an existing web application get the new `DispatchClass`?**
    - Options: (a) the setup changes it only when the stored value is exactly `BasketRisk.API.Lots` and everything else matches, printing a line that says so; (b) a documented manual command, run on each instance (server included) before redeploying; (c) reset volumes.
    - Recommendation: (a). The redeploy script then needs no manual step on the server, and there is a precedent of an announced, exact-state-only change (06-04, `install_ipm.sh`). It is an exception to "never rewritten", so it needs your approval.
+   - RESOLVED: D-15, option (a). Implemented by plan 07-03 (`WebApp.Ensure`, `@@WEBAPP-UPGRADED`), proven over IPM on old demo volumes by 07-05.
 2. **More project code in `IRISLOCALDATA`** (the docs package, if G2 requires it). Recommendation: accept; same pattern and risk as the briefing fix, and the classes hold no data.
+   - RESOLVED: D-16, accepted if the spike shows it is needed. The spike (07-02 G2) records `DOCS-STORAGE`; 07-03 and 07-05 follow it.
 3. **Anonymous `OPTIONS` on the Lot API will answer 200** after the sign-in fix. Recommendation: accept, as for the briefing.
+   - RESOLVED: D-17, accepted. `check_docs.sh` (07-04) accepts 200 or 401 with an empty body; the guide states it (07-06).
 4. **If the idea is dropped (D-13), does the Lot API sign-in fix stay?** Recommendation: drop it with the rest unless you want the dialog on its own; it carries the `DispatchClass` change.
+   - RESOLVED: D-18, dropped with the rest. The removal procedure in 07-NOTES.md (written by 07-02) reverts every Phase 7 code commit, the sign-in fix included.
 5. **Idea page.** Please read https://ideas.intersystems.com/ideas/DPI-I-767 once and paste the text into the phase notes, to confirm A11 before the README wording (D-14).
+   - RESOLVED (routed to the author, no answer assumed): asked at the blocking checkpoint of plan 07-01 Task 1, before any Phase 7 file enters the repository. The author's text (or confirmation of the summary in section 5) and the portal status are recorded as `IDEA-TEXT:` and `IDEA-STATUS:` in 07-NOTES.md. A mismatch or a non-qualifying status stops 07-01 before anything is vendored. The status is asked again at 07-06 Task 2, before any README claim, because it can change.
 6. **Stated limits of the generic component** (`Forward` entries not expanded; without a hand-written spec there are no query parameters or schemas). Recommendation: accept and write them in the guide.
+   - RESOLVED: D-19, accepted. The guide section of 07-06 states both limits; the 07-05 generic probe exercises the second one over HTTP.
 
 ## Environment Availability
 
