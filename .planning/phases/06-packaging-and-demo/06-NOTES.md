@@ -257,3 +257,14 @@ line and, without it, exits 3 before connecting; the host is given on the comman
    held by the staging demo's own Caddy.
 
 No other ssh and no separate `check_demo.sh --external` run. Task 2 of 06-12 (approval) is open.
+
+### Deploy 1 outcome (2026-12-09)
+
+Approval: option "all", given by the author in the conversation. Runs made: (1) preflight, (2) staging deploy. Run (3) was not made.
+
+- Preflight: `PREFLIGHT-OK os="Ubuntu 24.04.5 LTS" compose=5.8.1 port80=demo port443=demo`. Server: Docker 29.10.1, RAM 7940 MiB total (6398-6410 available), disk 89077 MiB free. A demo of 4 containers (1045 MiB) was already running and holds 80 and 443.
+- Staging: preflight OK, then `mkdir: cannot create directory '/opt/basket-risk-board-releases': Permission denied`, `DEPLOY-FAIL upload ssh exit 1`. The SSH user cannot create directories in /opt. No `DEMO-UP`, `DEPLOY-MOUNTS` or `DEPLOY-STATS` lines exist.
+- Connections made: the preflight session (run 1), the preflight session and the upload session (run 2). Nothing else.
+- Fix needs a server change (create the release directory and its link path owned by the SSH user, or deploy under a path that user can write), which was not approved. 06-15 deploys the final commit.
+
+Outcome: not live staging DEPLOY-FAIL upload ssh exit 1
