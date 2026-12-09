@@ -63,7 +63,7 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 - [x] **PKG-02**: README opens with tagline, TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes" and a demo script
 - [x] **PKG-03**: README has the criteria → evidence table and the mandatory Bonus Table
 - [x] **PKG-04**: README declares all new data as synthetic and cites that Open-Meteo free use is non-commercial
-- [ ] **PKG-05**: The app is published on Open Exchange and submitted by 2026-12-18 (internal delivery), with a demo video by 2026-12-19 (up to 5 minutes, app working on a Monday morning: Sam's question → what Sam checks → decision)
+- [x] **PKG-05**: The app is published on Open Exchange and submitted by 2026-12-18 (internal delivery), with a demo video by 2026-12-19 (up to 5 minutes, app working on a Monday morning: Sam's question → what Sam checks → decision)
 - [x] **PKG-06**: The app or its SCO components are packaged with IPM (`module.xml`), with a verifiable install
 
 ### Online Demo
@@ -140,7 +140,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PKG-02 | Phase 6 | Complete |
 | PKG-03 | Phase 6 | Complete |
 | PKG-04 | Phase 6 | Complete |
-| PKG-05 | Phase 6 | Pending |
+| PKG-05 | Phase 6 | Complete |
 | PKG-06 | Phase 6 | Complete |
 | DEMO-01 | Phase 6 | Complete |
 | DEMO-02 | Phase 6 | Pending |

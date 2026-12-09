@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Phase 7 context gathered
-last_updated: "2026-12-09T22:33:32.315Z"
+stopped_at: Completed 06-14-PLAN.md
+last_updated: "2026-12-09T23:19:45.283Z"
 last_activity: 2026-12-09
-last_activity_desc: Phase 06 execution started
-state_head: 08e5abc91ba14769355c2bdf976acadaf5f7f67f
+last_activity_desc: Phase 06 execution resumed (wave continue)
+state_head: be1f34d979e488bf2eb419f8adb7300d05f0c42c
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 92
-  completed_plans: 82
+  completed_plans: 84
   percent: 71
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 12 of 16
-Status: Executing Phase 06
-Last activity: 2026-12-09 — Phase 06 execution started
+Plan: 13 of 16
+Status: Ready to execute
+Last activity: 2026-12-09 — Phase 06 execution resumed (wave continue)
 
 Progress: [███████░░░] 71%
 
@@ -142,6 +142,7 @@ Progress: [███████░░░] 71%
 | Phase 06 P10 | 9min | 3 tasks | 4 files |
 | Phase 06 P11 | 60min | 3 tasks | 6 files |
 | Phase 06 P13 | 18 min | 3 tasks | 5 files |
+| Phase 06 P14 | 25min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -303,6 +304,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-11: the ten humidity scenarios (37 hours) match the committed key through temporary production items, on basket-risk-dev and on a fresh install; results in docs/evaluation.md
 - [Phase 06]: 06-11 executor choices, not author rules: evaluation state under EVAL-DOCK with issues for DOCK under BasketRisk-test-eval-; Production.Report counts only requests to BasketRisk.Issue.Operation; the published run used a new disposable instance basket-risk-eval (stopped, volumes remain)
 - [Phase 06]: 06-13: tagline 1, TL;DR and demo script approved; claimed bonuses are Dataset, Embedded Python, BI, Docker and IPM (unpublished); Online Demo, Community Idea and Find a Bug not claimed until there is a link; LICENSE copyright line undecided
+- [Phase 06]: 06-14: author accepted scan findings 1-6 and 12-37, fixed home paths 7-11 in HEAD, rotated none; history not rewritten (D-28); the author still opens the 5 images personally
+- [Phase 06]: 06-14: docs/scan-accepted.txt matches by rule and file for tree and history; rerun scan_publish.sh before making the repo public
 
 ### Pending Todos
 
@@ -330,6 +333,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T21:59:00.193Z
-Stopped at: Phase 7 context gathered
-Resume file: .planning/phases/07-community-idea-dpi-i-767-api-docs/07-CONTEXT.md
+Last session: 2026-12-09T23:19:44.558Z
+Stopped at: Completed 06-14-PLAN.md
+Resume file: None
