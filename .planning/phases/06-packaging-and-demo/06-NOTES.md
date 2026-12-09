@@ -267,4 +267,6 @@ Approval: option "all", given by the author in the conversation. Runs made: (1) 
 - Connections made: the preflight session (run 1), the preflight session and the upload session (run 2). Nothing else.
 - Fix needs a server change (create the release directory and its link path owned by the SSH user, or deploy under a path that user can write), which was not approved. 06-15 deploys the final commit.
 
+Retry (2026-12-09, at the author's request after a permission change on the server): preflight OK again, then `ln: failed to create symbolic link '/opt/basket-risk-board': Permission denied`, `DEPLOY-FAIL upload ssh exit 1`. The release directory could now be created; the link path under /opt still cannot.
+
 Outcome: not live staging DEPLOY-FAIL upload ssh exit 1
