@@ -279,3 +279,73 @@ Retry 3 (2026-12-09): the author approved removing the earlier demo of the serve
 - DEPLOY-STATS after the production deploy: caddy 14.11MiB, webgateway 32.28MiB, sco 1.044GiB, weather-mock 12.03MiB (of 7.755GiB).
 
 Outcome: live CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=46 ca=system
+
+## Clean-clone run 2
+
+### Preparation (2026-12-09, before anything was stopped; 06-15 Task 1)
+
+- Commit under test: `fdd7d016a7d62027bd7a63e1d1ad11e2203fbf76` (HEAD after 06-14). It holds the final code, scripts,
+  README and docs of the phase; the only commits after it before the run are of `.planning/` (this section).
+  A commit cannot hold its own hash, so the clone and the deploy ref are the HEAD at the time of the run: the
+  checkpoint report and the run log give that hash, and `git diff --stat fdd7d01 <that HEAD>` lists
+  `.planning/` files only. Run 1 was on `afe55e1`; Deploy 1 on `08e5abc`.
+- Local checks on that commit, nothing stopped: `python3 -I -m unittest discover -s scripts -p 'test_*.py'` ran
+  390 tests, OK; `bash scripts/scan_publish.sh` ended `SCAN-PUBLISH-OK findings=0 accepted=32`.
+- Clone: `../basket-risk-board-cleanclone` existed from run 1 (origin is this repo path) and held `build/` from
+  that run's bootstrap, so it is removed and cloned again from HEAD by local path. Same project name
+  `basket-risk-board`, same volumes (`basket-risk-board_durable`, `basket-risk-board_webgateway-durable`); no
+  container, volume or network of that project exists now.
+- Default ports: web 52773, superserver 1972. The images of the three services are on the machine, so the run
+  includes no image pull (as in run 1).
+- Machine: 6 CPUs, 9.7 GiB of memory (7.1 GiB available), 917 GB of disk free.
+
+**Plan of the run (06-09 Task 3 steps verbatim)**
+
+1. Stop, without removing, the containers below.
+2. In the clone: `docker compose up -d --wait`, `bash scripts/bootstrap.sh` (output in
+   `build/cleanclone-run2.log`, not versioned), then `SCO_CONTAINER=basket-risk-board-sco-1 bash scripts/check_ipm.sh`,
+   sampling `docker stats` every 10 s.
+3. Record the figures, then `docker compose down -v` inside the clone (its own project and volumes only).
+4. `start` the author's containers again and check the board with `check_humidity.sh`.
+
+**Containers to stop** (stop only, never removed; all four are running now)
+
+| Container | Compose project | Host ports | Restart policy |
+|-----------|-----------------|------------|----------------|
+| `sco-ce-setup-sco-1` | `sco-ce-setup` | 1972 | unless-stopped |
+| `webgateway` | `sco-ce-setup` | 52773 | unless-stopped |
+| `sco-ce-setup-weather-mock-1` | `sco-ce-setup` | none | unless-stopped |
+| `sco-workbench-workbench-1` | `sco-workbench` | 3000 | unless-stopped |
+
+No test instance is running: `basket-risk-demo`, `basket-risk-dev`, `basket-risk-details`, `basket-risk-proof`,
+`basket-risk-t1` to `t3`, `basket-risk-clean` and `basket-risk-eval` are all already stopped. Expected
+unavailability of the author's environment: about 16 to 30 minutes (run 1: 16 minutes, most of it the 120 s
+grace period of the stop and the replay rebuild after the restart).
+
+**VPS connections to approve** (copied from the DEPLOY-PLAN connect lines of `bash scripts/deploy_demo.sh deploy
+--production --host demo@example.invalid --ref fdd7d016a7d62027bd7a63e1d1ad11e2203fbf76`, run without
+`DEPLOY_APPROVED`: it printed the plan and `DEPLOY-REFUSED not approved`, exit 3, nothing connected; the real
+host is given on the command line at the run only, and is not written in any file)
+
+Deploy 1 has an `Outcome: live ... ca=system` line, so no staging run is listed. One production deploy, four
+connections:
+
+1. SSH session: preflight, read-only (OS, Docker, Compose, memory, disk, listeners, tools). It accepts 80 and 443
+   held by the running demo's own Caddy (Compose project `basket-risk-demo`, service `caddy`) and fails on any
+   other holder.
+2. SSH session: upload and unpack the archive into `/opt/basket-risk-board-releases/<HEAD sha>`, point
+   `/opt/basket-risk-board` at it.
+3. SSH session: `demo_up.sh --server` from that release directory (ACME directory
+   `https://acme-v02.api.letsencrypt.org/directory`, address `sco.azizcotrim.tech`). It recreates the demo
+   containers that mount checkout files; when `sco` is recreated its replay restarts and the deploy's outside
+   check waits up to 900 s for the complete board.
+4. SSH session: mounted files (`DEPLOY-MOUNTS`) and `docker stats --no-stream`, read-only.
+5. From this machine, no ssh: `https://sco.azizcotrim.tech`, external check (HTTPS and HTTP requests, TCP probes
+   of 1972 and 52773), trusting the system trust store (`ca=system`).
+
+No other ssh and no separate `check_demo.sh --external` run. The demo on the server is replaced in place; its
+data volumes stay (no `down -v`).
+
+### Approval (D-05, D-11)
+
+Open: Task 2 of 06-15 asks the author for "both user@host", "clone-only", "deploy-only user@host" or "neither".
