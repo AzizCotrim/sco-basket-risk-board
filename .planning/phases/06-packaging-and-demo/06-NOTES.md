@@ -214,3 +214,46 @@ A second, separate run fetched the briefing data 50 times, 10 in parallel: 50 bo
 - A first install on an empty demo volume with the final scripts.
 - `--external` and `--ca-file` against a real server: they were exercised against a local stand-in in an
   isolated network namespace.
+
+## Deploy 1
+
+**Ref:** `08e5abc91ba14769355c2bdf976acadaf5f7f67f` (HEAD of branch `gsd/phase-06-packaging-and-demo` on 2026-12-09).
+The clean-clone run of 06-09 was on `afe55e1`. Files outside `.planning/` that changed between `afe55e1` and
+this ref: `CLAUDE.md`, `LICENSE`, `README.md`, `compose.demo-server.yaml`, `compose.demo.yaml`,
+`deploy/Caddyfile`, `deploy/demo.env`, `deploy/letsencrypt-staging-roots.pem`, `docs/deploy.md`,
+`docs/development.md`, `docs/evaluation.md`, `docs/guide.md`, `docs/openexchange.md`, `scripts/bootstrap.sh`,
+`scripts/check_demo.sh`, `scripts/demo_up.sh`, `scripts/deploy_demo.sh`, `scripts/run_eval.sh`,
+`scripts/test_deploy_demo.py`, `scripts/test_readme.py`, `src/BasketRisk/Setup/DemoUser.cls`,
+`src/BasketRisk/Setup/Production.cls`, `src/BasketRisk/Test/DemoUserTest.cls`,
+`src/BasketRisk/TestSupport/Eval*.cls` (06-06 to 06-13, the demo, deploy, evaluation and README work).
+
+**Local rehearsal (2026-12-09, nothing sent to a server)**
+
+- Development instance: none was running (D-31). The author's four containers stayed up.
+- Dry run, from a clean clone of the ref (the working tree has an uncommitted `.planning/STATE.md`, which
+  `deploy_demo.sh` refuses): `DEPLOY-DRYRUN-OK ref=08e5abc91ba14769355c2bdf976acadaf5f7f67f files=433`
+  (`commands.txt` holds `demo_up.sh --server` once).
+- Local demo from the tracked files of the ref (tree equal to the ref outside `.planning/`):
+  `COMPOSE_PROJECT_NAME=basket-risk-demo DEMO_HTTP_PORT=8080 bash scripts/demo_up.sh --local` ended in
+  `DEMO-UP-OK address=http://localhost:8080 user=sam`; its bootstrap took 334 s (`BOOTSTRAP-OK ... elapsed=334s`).
+- Check: `CHECK-DEMO-OK base=http://localhost:8080 checks=42 ca=none` (run again after the start).
+- The demo containers were stopped afterwards (`docker compose -p basket-risk-demo stop`, volumes kept).
+
+**Connections the author is asked to approve** (printed by the DEPLOY-PLAN connect lines of `deploy_demo.sh
+preflight`, `deploy --staging` and `deploy --production`; each run needs `DEPLOY_APPROVED=yes` on its command
+line and, without it, exits 3 before connecting; the host is given on the command line only)
+
+1. Preflight: one SSH session, read-only (OS, Docker, Compose, memory, disk, listeners, tools).
+2. Staging deploy (`--staging`, ACME `https://acme-staging-v02.api.letsencrypt.org/directory`):
+   - SSH session: preflight, read-only
+   - SSH session: upload and unpack the archive into `/opt/basket-risk-board-releases/<sha>`, point
+     `/opt/basket-risk-board` at it
+   - SSH session: `demo_up.sh --server`
+   - SSH session: mounted files and `docker stats --no-stream`, read-only
+   - From this machine: `https://sco.azizcotrim.tech`, external check (HTTPS and HTTP requests, TCP probes of
+     1972 and 52773), trusting only the roots of `deploy/letsencrypt-staging-roots.pem`
+3. Production deploy (`--production`, ACME `https://acme-v02.api.letsencrypt.org/directory`): the same four SSH
+   sessions and the same external check, trusting the system trust store. Its preflight accepts 80 and 443
+   held by the staging demo's own Caddy.
+
+No other ssh and no separate `check_demo.sh --external` run. Task 2 of 06-12 (approval) is open.
