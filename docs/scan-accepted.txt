@@ -1,3 +1,14 @@
 # Findings of scripts/scan_publish.sh that the author accepted as public (D-28, T-06-42).
 # One per line: rule<TAB>file<TAB>reason. The file is an exact path, a directory prefix ending in "/", or "*".
-# Lines that start with # are comments. Empty until the author decides each finding (06-14, Task 3).
+# Lines that start with # are comments. Decided by the author on 2026-12-09 (06-14, Task 3): the match is by rule and file, for tree and history alike.
+email	.planning/PROJECT.md	Public contact of the Open Exchange team, not a personal address
+email	.planning/ROADMAP.md	Public contact of the Open Exchange team, not a personal address
+email	docs/contest-brief.md	Public contact of the Open Exchange team, not a personal address
+home-path	.planning/codebase/ARCHITECTURE.md	Linux user name in a research path in history only (D-28, no rewrite); fixed in HEAD
+home-path	.planning/phases/01-sco-spike/01-RESEARCH.md	Linux user name in a research path in history only (D-28, no rewrite); fixed in HEAD
+home-path	.planning/phases/02-humidity-pipeline/02-RESEARCH.md	Linux user name in a research path in history only (D-28, no rewrite); fixed in HEAD
+home-path	.planning/phases/03-zones-and-impact/03-NOTES.md	Linux user name in a research path in history only (D-28, no rewrite); fixed in HEAD
+home-path	.planning/phases/05-monday-briefing/05-01-SUMMARY.md	Linux user name in a research path in history only (D-28, no rewrite); fixed in HEAD
+ignored-file	dataset/	Contest CrunchCo CSVs from one commit that is also on upstream/main, already public (D-28)
+password	src/BasketRisk/Setup/DemoUser.cls	False positive: prose in an error message, no password value
+private-key	.planning/phases/06-packaging-and-demo/06-14-PLAN.md	Fake key header with one placeholder line, the planted test of the scan itself
