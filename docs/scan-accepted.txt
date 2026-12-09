@@ -1,0 +1,3 @@
+# Findings of scripts/scan_publish.sh that the author accepted as public (D-28, T-06-42).
+# One per line: rule<TAB>file<TAB>reason. The file is an exact path, a directory prefix ending in "/", or "*".
+# Lines that start with # are comments. Empty until the author decides each finding (06-14, Task 3).
