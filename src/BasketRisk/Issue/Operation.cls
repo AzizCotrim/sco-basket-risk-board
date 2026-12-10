@@ -191,7 +191,7 @@ ClassMethod MergedData(issue As %DynamicObject, req As BasketRisk.Issue.Request)
     quit ##class(BasketRisk.Issue.Details).Fit(parts)
 }
 
-/// open, raise, lower: create the issue, or update the one that exists (reopening it when it is not open).
+/// open, raise, lower: create the issue, or update the one that exists. Only a closed issue is reopened (D-04); any other status (open, a workflow* value or empty, D-35) is kept, with its resolution fields.
 ClassMethod Upsert(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Response, uid As %String, source As %String, windowDays As %String)
 {
     if (req.Level'="alert")&&(req.Level'="critical") {
@@ -225,7 +225,8 @@ ClassMethod Upsert(req As BasketRisk.Issue.Request, resp As BasketRisk.Issue.Res
         do ..Fail(resp,"read of "_uid_" answered "_code)
         quit
     }
-    set reopen=(issue.%Get("status")'="open")
+    // D-04: only a closed issue is reopened; open, workflow* or empty stays as it is (D-35, WR-02)
+    set reopen=(issue.%Get("status")="closed")
     set body={}
     if reopen {
         // D-04: a reopened issue must not look resolved, so the close data is cleared
