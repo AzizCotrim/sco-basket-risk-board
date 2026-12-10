@@ -383,3 +383,21 @@ Outcome: clone BOOTSTRAP-OK steps=ready,passwords,production,dataset-fetch,ipm,a
   row "Online Demo" stays "Not claimed" (the author decides the claim).
 
 Outcome: deploy live CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=46 ca=system
+
+## Phase 7 interleave: deploy ref rule (07-01)
+
+PHASE7-BASE: 6c98d6270e0ece04a0aa30528cf417367d4dfa2a
+
+- From PHASE7-BASE on, Phase 7 commits land on this branch. Until plan 07-05 is green, a tree that contains some of
+  them installs a Lot API web application pointing at a dispatch class that IPM and bootstrap do not yet install.
+- A ref used to deploy, rehearse or install (06-12, `demo_up.sh`, `install_app.sh`, `bootstrap.sh`) is either at or
+  before PHASE7-BASE (`git merge-base --is-ancestor <ref> <PHASE7-BASE>` exits 0; the 06-09 clean-clone commit
+  qualifies), or at or after the `PHASE7-GREEN:` line that 07-05 appends here (`git merge-base --is-ancestor
+  <PHASE7-GREEN> <ref>` exits 0), or at or after a `PHASE7-REMOVED:` line. Never a ref in between, and never one
+  between the first revert of a removal and PHASE7-REMOVED.
+- 06-12 never waits for Phase 7: PHASE7-BASE is always available (D-12).
+- Once PHASE7-GREEN exists, the local `basket-risk-demo` volumes hold the upgraded application; a rehearsal of a ref at
+  or before PHASE7-BASE then starts from `docker compose -p basket-risk-demo down -v` (disposable, per the header of
+  `scripts/demo_up.sh`).
+- Between the first 07-02 code commit and `SETUP-LOTS-OK` of 07-03, nobody runs `scripts/compile.sh` against the
+  author's instance (its Lot API would stop answering until the setup runs).
