@@ -105,6 +105,15 @@ APPLICATION-PATH: /api/SC/basketrisk/v1
 
 SPIKE-END: 2026-12-09 22:00
 
+Post-box regression on the dev instance (never counted against the box): `bash scripts/run_tests.sh LotApiTest
+LotServiceTest` printed `All PASSED` (including `TestUrlMapGetOnly` on `BasketRiskFront.Lots` with the ParseUrlMap
+checks, and the `BasketRiskFront.Lots` dispatch class assertion). `scripts/check_lots.sh` first reported
+`CHECK-LOTS-PRECONDITION` (replay not at state A); after `scripts/check_humidity.sh --today 2026-12-11 --until
+2026-11-26T17:00 --wait 900` printed `CHECK-HUMIDITY-OK transitions=19 issues=3 impact=3`, `check_lots.sh --base
+http://localhost:52774/api/SC/basketrisk/v1` printed `CHECK-LOTS-OK cases=13`. The author's instance
+`sco-ce-setup-sco-1` was not touched: its signed `GET docs` still answers 404 and `BasketRisk.Docs.REST` does not
+exist there.
+
 ## Commits (D-13, D-18)
 
 PHASE7-BASE: 6c98d6270e0ece04a0aa30528cf417367d4dfa2a
