@@ -349,6 +349,31 @@ Method TestPendingFlag()
     do $$$AssertEquals(..Answer(silent,"2030-01-01T01:00"),1,"an unanswered call is pending")
 }
 
+/// A Portal edit the rule cannot work with fails the sample with an error and sends nothing, so the
+/// Service keeps the hour; the decided values pass (review WR-01).
+Method TestInvalidSettingsFailTheSample()
+{
+    set process=##class(BasketRisk.Humidity.Process).%New("BasketRisk.Humidity.Process")
+    do $$$AssertEquals(process.AlertThreshold_"/"_process.CriticalThreshold_"/"_process.ConsecutiveHours_"/"_process.HoursToClose,"50/60/2/2","the decided values are the defaults")
+    do $$$AssertStatusOK(process.CheckSettings(50,60,2,2),"the decided values pass")
+    do $$$AssertStatusOK(process.CheckSettings(50,50,1,1),"an equal critical threshold passes")
+    do $$$AssertStatusNotOK(process.CheckSettings(50,60,0,2),"ConsecutiveHours 0 is refused")
+    do $$$AssertStatusNotOK(process.CheckSettings(50,60,"",2),"an empty ConsecutiveHours is refused")
+    do $$$AssertStatusNotOK(process.CheckSettings(50,60,-1,2),"a negative ConsecutiveHours is refused")
+    do $$$AssertStatusNotOK(process.CheckSettings(50,60,2,0),"HoursToClose 0 is refused")
+    do $$$AssertStatusNotOK(process.CheckSettings(50,60,2.5,2),"a fractional ConsecutiveHours is refused")
+    do $$$AssertStatusNotOK(process.CheckSettings(60,50,2,2),"a critical threshold below the alert one is refused")
+    do $$$AssertStatusNotOK(process.CheckSettings("",60,2,2),"an empty AlertThreshold is refused")
+    do $$$AssertStatusNotOK(process.CheckSettings(50,"abc",2,2),"a non-numeric CriticalThreshold is refused")
+
+    set probe=##class(BasketRisk.TestSupport.RetryProcessProbe).%New("BasketRisk.TestSupport.RetryProbe")
+    set probe.ConsecutiveHours=0
+    do $$$AssertTrue($extract(..Answer(probe,"2030-01-01T00:00"),1,6)="error:","a sample with ConsecutiveHours 0 is an error")
+    do $$$AssertEquals(probe.Sent.Count(),0,"nothing reaches the Operation")
+    set state=##class(BasketRisk.Humidity.ZoneState).ForZone(..#ZONE)
+    do $$$AssertEquals(state.LastHour,"","the zone state is untouched")
+}
+
 /// Without MarkApplied the next hour sends the same action again.
 Method TestFailedApplyIsRetried()
 {

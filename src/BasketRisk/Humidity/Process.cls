@@ -62,6 +62,11 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Bas
 {
     set pResponse=##class(BasketRisk.Humidity.SampleResponse).%New()
     set pResponse.HoursNeeded=..ConsecutiveHours
+    set sc=..CheckSettings(..AlertThreshold,..CriticalThreshold,..ConsecutiveHours,..HoursToClose)
+    if $$$ISERR(sc) {
+        $$$LOGERROR("Invalid Process settings for "_pRequest.Hour_": "_$system.Status.GetErrorText(sc))
+        quit sc
+    }
     set sc=..ZoneInputs(pRequest.Hour,pRequest.Mode,.inputs)
     if $$$ISERR(sc) {
         $$$LOGERROR("Zone inputs for "_pRequest.Hour_": "_$system.Status.GetErrorText(sc))
@@ -104,6 +109,21 @@ Method OnRequest(pRequest As BasketRisk.Humidity.Sample, Output pResponse As Bas
         set why=$select($$$ISERR(sc):$system.Status.GetErrorText(sc),$isobject(resp):resp.Message,1:"no answer")
         $$$LOGERROR("Zone "_zone_" action "_req.Action_" failed, the next hour retries: "_why)
         set pResponse.Pending=1
+    }
+    quit $$$OK
+}
+
+/// Refuses a Portal-edited setting the rule cannot work with, so a bad edit fails the sample loudly
+/// (the Service keeps the hour) instead of opening false issues: the thresholds must be numbers with
+/// the critical one not below the alert one, and both durations whole numbers of 1 or more. It checks
+/// the values only and never replaces one with another (D-23).
+ClassMethod CheckSettings(alert, crit, hours, toClose) As %Status
+{
+    if ('$isvalidnum(alert))||('$isvalidnum(crit))||(crit<alert) {
+        quit $$$ERROR($$$GeneralError,"CriticalThreshold must be a number not below AlertThreshold (got alert="_alert_", critical="_crit_")")
+    }
+    if (hours'?1.N)||(hours<1)||(toClose'?1.N)||(toClose<1) {
+        quit $$$ERROR($$$GeneralError,"ConsecutiveHours and HoursToClose must be whole numbers of 1 or more (got "_hours_" and "_toClose_")")
     }
     quit $$$OK
 }
