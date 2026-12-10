@@ -21,7 +21,7 @@ findings:
     title: "The install publishes the superserver and web port on all host interfaces while `superuser` / `SYS` is the login"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Tests change live tables inside transactions that other processes can read, while the production may be running"
   - id: IN-01
     severity: info
@@ -151,7 +151,7 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 21
+open: 20
 total: 37
 recorded: 2026-12-10T21:32:39.449Z
 ---
@@ -164,7 +164,7 @@ recorded: 2026-12-10T21:32:39.449Z
 | WR-02 | warning | fixed | Fixed on 2026-12-10 by quick task 261210-q52 as the review proposes (D-04, D-35): `Upsert` reopens only a `closed` issue; an issue in any other status (open, a `workflow*` value or empty) keeps its status, `resolutionNote` and `resolutionType`, and its severity, urgency, description and issueData are updated in place; `IssueTest.TestWorkflowStatusKept` covers a workflow status and `TestReopenClearsResolution` still covers the closed reopen. |
 | WR-03 | warning | open | - |
 | WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
+| WR-05 | warning | fixed | Mitigated on 2026-12-10 by quick task 261210-qjg with a refuse-to-run guard, not a private copy (author's option (c): the Lot code names the live tables in fixed SQL, so a copy would need production changes). `LotServiceTest.OnBeforeAllTests` fails the class before any live row is changed while `BasketRisk.Humidity.Service` is enabled in the running SCO production and its humidity board is not complete, the review's fallback. The message names the cause and the two ways forward (wait for the board to be complete or disable the Service). The guard only reads the production and the board and never stops or reconfigures them. `TestReplayGuard` covers both outcomes and the fail-closed inputs. No production code, README or docs changed. |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
