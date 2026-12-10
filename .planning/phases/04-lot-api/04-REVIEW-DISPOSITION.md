@@ -9,7 +9,7 @@ findings:
     title: "README Bonus Table says the Online Demo is \"Not claimed / Not deployed\" while the same README links the live demo"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A level change resets any non-\"open\" status of the issue to \"open\" and clears its resolution fields, not only \"closed\""
   - id: WR-03
     severity: warning
@@ -151,7 +151,7 @@ findings:
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 22
+open: 21
 total: 37
 recorded: 2026-12-10T21:32:39.449Z
 ---
@@ -161,7 +161,7 @@ recorded: 2026-12-10T21:32:39.449Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
+| WR-02 | warning | fixed | Fixed on 2026-12-10 by quick task 261210-q52 as the review proposes (D-04, D-35): `Upsert` reopens only a `closed` issue; an issue in any other status (open, a `workflow*` value or empty) keeps its status, `resolutionNote` and `resolutionType`, and its severity, urgency, description and issueData are updated in place; `IssueTest.TestWorkflowStatusKept` covers a workflow status and `TestReopenClearsResolution` still covers the closed reopen. |
 | WR-03 | warning | open | - |
 | WR-04 | warning | open | - |
 | WR-05 | warning | open | - |
