@@ -58,6 +58,12 @@ ClassMethod DocsServe(name As %String) As %Status
     try {
         if (name="index")||(name="index/") {
             do ..DocsPageSend(name)
+        } elseif name="init.js" {
+            do ..DocsInitSend()
+        } elseif name="openapi.json" {
+            do ..DocsSpecSend()
+        } elseif ..DocsAsset(name,.file,.type) {
+            do ..DocsAssetSend(file,type)
         } else {
             do ..DocsEmpty("404 Not Found")
         }
@@ -66,6 +72,94 @@ ClassMethod DocsServe(name As %String) As %Status
         do ..DocsFail()
     }
     quit $$$OK
+}
+
+/// The directory of the vendored Swagger UI files, below the durable data directory of the instance.
+/// A constant: no request value is part of it.
+ClassMethod AssetDirectory() As %String
+{
+    quit ##class(%File).NormalizeDirectory($system.Util.DataDirectory()_"basketrisk-docs/swagger-ui/")
+}
+
+/// The fixed table of served files: 1 with the file and the content type for the two Swagger UI assets,
+/// 0 for any other name. The file is AssetDirectory() plus a constant of this table.
+ClassMethod DocsAsset(name As %String, Output file As %String, Output type As %String) As %Boolean
+{
+    set (file,type)=""
+    if name="swagger-ui-bundle.js" {
+        set type="application/javascript"
+    } elseif name="swagger-ui.css" {
+        set type="text/css"
+    } else {
+        quit 0
+    }
+    set file=..AssetDirectory()_name
+    quit 1
+}
+
+/// The hand-written OpenAPI document of the API, or "" when there is none. A subclass that has one returns
+/// the full file name; the generated specification then takes its details from it.
+ClassMethod DocsSpecFile() As %String
+{
+    quit ""
+}
+
+/// The application path of this request without its trailing slash, in the letter case the client used.
+/// %request.Application is lower-cased by the web server, while a browser keeps the case of the URL it
+/// was given and stores a Basic login per path, so the first characters of %request.URL (the same
+/// length as the application path, which the URL matched) are used. The value goes into the JSON
+/// document only, where %ToJSON escapes it.
+ClassMethod ApplicationPath() As %String [ Private ]
+{
+    set app=%request.Application
+    set path=$extract(%request.URL,1,$length(app))
+    if $zconvert(path,"L")'=$zconvert(app,"L") set path=app
+    if $extract(path,*)="/" set path=$extract(path,1,*-1)
+    quit path
+}
+
+/// One asset, streamed byte for byte (no character set conversion, so the sha256 stays the file's).
+ClassMethod DocsAssetSend(file As %String, type As %String) [ Private ]
+{
+    if '##class(%File).Exists(file) $$$ThrowStatus($$$ERROR($$$GeneralError,"documentation asset is missing: "_file))
+    set stream=##class(%Stream.FileBinary).%New()
+    $$$ThrowOnError(stream.LinkToFile(file))
+    set %response.ContentType=type
+    set %response.CharSet="utf-8"
+    set %response.NoCharSetConvert=1
+    do ..DocsHeaders("private, max-age=3600")
+    $$$ThrowOnError(stream.OutputToDevice())
+}
+
+/// The page script, from the XData DocsInit. It reads the specification URL from the page.
+ClassMethod DocsInitSend() [ Private ]
+{
+    set xdata=##class(%Dictionary.CompiledXData).%OpenId("BasketRisk.Docs.REST||DocsInit")
+    if '$isobject(xdata) $$$ThrowStatus($$$ERROR($$$GeneralError,"documentation script is missing"))
+    set script=xdata.Data.Read($$$MaxStringLength)
+    set %response.ContentType="application/javascript"
+    set %response.CharSet="utf-8"
+    do ..DocsHeaders("no-store")
+    write script
+}
+
+/// The OpenAPI document: the routes of this class from BasketRisk.Docs.Builder, with the details of the
+/// hand-written file laid over them. The server URL is the application path of this request without its
+/// trailing slash, a path only, so it holds on any port and behind a proxy that keeps paths.
+ClassMethod DocsSpecSend() [ Private ]
+{
+    set hand=""
+    set file=..DocsSpecFile()
+    if file'="" {
+        if '##class(%File).Exists(file) $$$ThrowStatus($$$ERROR($$$GeneralError,"hand-written specification is missing: "_file))
+        set hand=##class(%DynamicAbstractObject).%FromJSONFile(file)
+    }
+    set app=..ApplicationPath()
+    $$$ThrowOnError(##class(BasketRisk.Docs.Builder).Build($classname(),app,hand,.spec))
+    set %response.ContentType="application/json"
+    set %response.CharSet="utf-8"
+    do ..DocsHeaders("no-store")
+    do spec.%ToJSON()
 }
 
 /// The HTML page. The four references are relative and share one prefix: a page at <app>/docs resolves
@@ -135,6 +229,19 @@ XData DocsPage [ MimeType = text/html ]
 <script src="@@PREFIX@@init.js"></script>
 </body>
 </html>
+}
+
+XData DocsInit [ MimeType = application/javascript ]
+{
+(function () {
+  var holder = document.getElementById("swagger-ui");
+  window.ui = SwaggerUIBundle({
+    url: holder.getAttribute("data-spec"),
+    dom_id: "#swagger-ui",
+    supportedSubmitMethods: ["get"],
+    validatorUrl: null
+  });
+})();
 }
 
 }
