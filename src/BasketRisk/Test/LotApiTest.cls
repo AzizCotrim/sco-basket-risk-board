@@ -80,10 +80,14 @@ Method TestProblemKinds()
     do ..AssertProblem("somethingElse","basket","500 Internal Server Error","{""error"":""internal"",""message"":""internal error""}")
 }
 
-/// Every route of the compiled UrlMap is a GET, and nothing is forwarded to another class (D-22).
+/// Every route of the compiled UrlMap of the dispatch class is a GET, and nothing is forwarded to another
+/// class (D-22, D-05). The routes are read twice: from the XData of BasketRiskFront.Lots, and through
+/// ParseUrlMap, which is what the router uses and which also sees inherited and extended routes. Each call
+/// names a method of the front class itself (no ":"), and the only verbs are GET and the OPTIONS that IRIS
+/// appends.
 Method TestUrlMapGetOnly()
 {
-    set xdata=##class(%Dictionary.CompiledXData).%OpenId("BasketRisk.API.Lots||UrlMap")
+    set xdata=##class(%Dictionary.CompiledXData).%OpenId("BasketRiskFront.Lots||UrlMap")
     do $$$AssertTrue($isobject(xdata),"the compiled class has a UrlMap")
     return:'$isobject(xdata)
     do xdata.Data.Rewind()
@@ -101,6 +105,27 @@ Method TestUrlMapGetOnly()
     do $$$AssertTrue(routes>0,"there is a route")
     do $$$AssertEquals(gets,routes,"every route is a GET")
     do $$$AssertEquals(forwards,0,"no route is forwarded")
+
+    set sc=##class(%CSP.REST).ParseUrlMap("BasketRiskFront.Lots",.parsed)
+    do $$$AssertStatusOK(sc,"ParseUrlMap reads the dispatch class")
+    return:$$$ISERR(sc)
+    set entries=0,typeR=0,own=0,verbsOk=0
+    set n=""
+    for {
+        set n=$order(parsed(n))
+        quit:n=""
+        set entries=entries+1
+        set entry=parsed(n)
+        if entry.type="R" set typeR=typeR+1
+        if (entry.call'="")&&(entry.call'[":") set own=own+1
+        set verbs=""
+        for i=1:1:entry.verbs.%Size() set verbs=verbs_$listbuild(entry.verbs.%Get(i-1))
+        if verbs=$listbuild("GET","OPTIONS") set verbsOk=verbsOk+1
+    }
+    do $$$AssertEquals(entries,routes,"ParseUrlMap finds the same routes as the XData")
+    do $$$AssertEquals(typeR,entries,"every entry is a route, none is a forward")
+    do $$$AssertEquals(own,entries,"every call names a method of the front class")
+    do $$$AssertEquals(verbsOk,entries,"every route has the verbs GET and OPTIONS only")
 }
 
 /// Ensure runs twice and leaves one application with password authentication only; an application that
@@ -114,7 +139,7 @@ Method TestWebAppIdempotent()
     do $$$AssertStatusOK(sc,"the application is there")
     return:$$$ISERR(sc)
     do $$$AssertEquals($get(app("NameSpace")),"SC","namespace")
-    do $$$AssertEquals($get(app("DispatchClass")),"BasketRisk.API.Lots","dispatch class")
+    do $$$AssertEquals($get(app("DispatchClass")),"BasketRiskFront.Lots","dispatch class")
     do $$$AssertEquals($get(app("AutheEnabled")),32,"password authentication only")
     do $$$AssertEquals($get(app("Enabled")),1,"enabled")
     do $$$AssertEquals($get(app("MatchRoles")),"SC_SC_API_RO:SC_SC_Dictionary_Select","only the conditional SCO read role")
