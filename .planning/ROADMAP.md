@@ -297,7 +297,7 @@ Plans:
   4. The app is published on Open Exchange and submitted by 2026-12-18, with the demo video by 2026-12-19
   5. The online demo is reachable on a VPS with its own domain or on InterSystems Developer Cloud, with a read-only user and URL and credentials in the README, sized from `docker stats` measured locally, and its deployment does not block the clean-clone, README or submission work
   6. The app or its SCO components install through IPM (`module.xml`), and the install is verified
-**Plans**: 14/16 plans executed in 11 waves
+**Plans**: 15/16 plans executed in 11 waves
 
 Plans:
 **Wave 1**
@@ -333,7 +333,7 @@ Plans:
 - [x] 06-14-PLAN.md — Tracer: pre-publication scan of tree and history (D-28), dated submission checklist, author decides findings
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 06-15-PLAN.md — Tracer: final clean-clone run and redeploy from the submission commit after approval; a not-live deploy is recorded, never blocking; README demo lines aligned
+- [x] 06-15-PLAN.md — Tracer: final clean-clone run and redeploy from the submission commit after approval; a not-live deploy is recorded, never blocking; README demo lines aligned
 
 **Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 06-16-PLAN.md — Tracer: publish-ready check without VPS connection; the author publishes, submits and records the video (D-17); public links added
@@ -369,7 +369,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 | 3. Zones and Impact | 8/8 | Complete    | 2026-12-03 |
 | 4. Lot API | 33/33 | Complete    | 2026-12-05 |
 | 5. Monday Briefing | 13/13 | Complete    | 2026-12-07 |
-| 6. Packaging and Demo | 14/16 | In Progress | - |
+| 6. Packaging and Demo | 15/16 | In Progress | - |
 
 ## Backlog
 
