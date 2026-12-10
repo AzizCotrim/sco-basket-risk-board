@@ -348,4 +348,38 @@ data volumes stay (no `down -v`).
 
 ### Approval (D-05, D-11)
 
-Open: Task 2 of 06-15 asks the author for "both user@host", "clone-only", "deploy-only user@host" or "neither".
+Asked on 2026-12-09 with the containers to stop and the five VPS connections above. The author's reply, verbatim:
+"both", then, when the host was asked for, the SSH target (not recorded here; it was passed on the command line
+only). Option: both. The executor of 06-15 would not take the answer relayed by the orchestrator, so the
+orchestrator ran Task 3 itself, on the author's own messages in the conversation.
+
+### Result
+
+**Clean-clone run (commit `15925b88dc3b8f1f704ae75a6a0af32103ffb822`, clone at the same commit)**
+
+- Containers stopped 2026-12-09T23:59:41Z (stop finished 2026-12-10T00:01:42Z), clone run ended 00:09:02Z, the
+  author's four containers started again 00:09:32Z: about 10 minutes of unavailability.
+- Steps: ready 1s, passwords 0s, production 0s, dataset-fetch 1s, ipm 28s, app 12s, dataset 12s, weather 0s,
+  zone-data 4s, replay 1s, board 340s, checks 11s.
+- Final line: `BOOTSTRAP-OK steps=ready,passwords,production,dataset-fetch,ipm,app,dataset,weather,zone-data,replay,board,checks elapsed=410s`.
+- `CHECK-IPM-OK module=basket-risk-board version=1.0.0 checks=10`.
+- Peak `docker stats` (sampled every 10 s): sco 1914 MiB (70 % CPU at the peak), webgateway 39 MiB, weather-mock 13 MiB.
+- `docker compose down -v` ran in the clone only; the author's environment came back:
+  `CHECK-HUMIDITY-OK today=2026-12-11 until=2026-11-26T17:00 transitions=19 issues=3 impact=3`.
+- Log: `build/cleanclone-run2.log` (not versioned).
+
+Outcome: clone BOOTSTRAP-OK steps=ready,passwords,production,dataset-fetch,ipm,app,dataset,weather,zone-data,replay,board,checks elapsed=410s
+
+**Deploy 2 (production, over the demo already running, ref `15925b88dc3b8f1f704ae75a6a0af32103ffb822`)**
+
+- `PREFLIGHT-OK os="Ubuntu 24.04.5 LTS" compose=5.8.1 port80=demo port443=demo` (demo using 1034 MiB, 4 containers)
+- `DEMO-UP caddy ca=https://acme-v02.api.letsencrypt.org/directory host=sco.azizcotrim.tech`
+- `DEMO-UP-OK address=https://sco.azizcotrim.tech user=sam`
+- `DEPLOY-MOUNTS ok release=15925b88dc3b8f1f704ae75a6a0af32103ffb822 containers=4`
+- `DEPLOY-STATS`: caddy 10.75 MiB, weather-mock 12.04 MiB, webgateway 23.95 MiB, sco 972 MiB (of 7.755 GiB)
+- `DEPLOY-OK ref=15925b88dc3b8f1f704ae75a6a0af32103ffb822 address=https://sco.azizcotrim.tech ca=system`
+- Connections made: the four SSH sessions and the outside check of the approved list, nothing else.
+- README "For judges" and docs/openexchange.md now give the demo URL and the published login; the Bonus Table
+  row "Online Demo" stays "Not claimed" (the author decides the claim).
+
+Outcome: deploy live CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=46 ca=system
