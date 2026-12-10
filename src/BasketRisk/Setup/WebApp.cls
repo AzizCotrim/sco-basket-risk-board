@@ -2,6 +2,11 @@
 /// bootstrap can call it (D-20, D-23). Password authentication only, no anonymous access (D-21). The
 /// only role it adds is conditional, the one the SCO read APIs use: a user who has SC_SC_API_RO also
 /// gets SC_SC_Dictionary_Select while using it. No user, role or grant is created (D-22).
+///
+/// The dispatch class is BasketRiskFront.Lots, the front class that gives a browser its password dialog and
+/// the interactive documentation under /docs. It is compiled by the Lot API setup, not by compile.sh, and
+/// must exist before this method runs. Upgrading an application created with the former dispatch class
+/// BasketRisk.API.Lots is not done here yet (D-15, plan 07-03).
 Class BasketRisk.Setup.WebApp Extends %RegisteredObject
 {
 
@@ -15,7 +20,7 @@ ClassMethod Ensure(name As %String = {..#NAME}) As %Status
 {
     // everything is gathered before the switch to %SYS, where the classes of this namespace are not
     set props("NameSpace")="SC"
-    set props("DispatchClass")="BasketRisk.API.Lots"
+    set props("DispatchClass")="BasketRiskFront.Lots"
     set props("AutheEnabled")=32
     set props("Enabled")=1
     set props("MatchRoles")="SC_SC_API_RO:SC_SC_Dictionary_Select"
