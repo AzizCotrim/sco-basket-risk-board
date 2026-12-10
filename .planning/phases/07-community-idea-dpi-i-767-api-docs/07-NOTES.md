@@ -114,6 +114,27 @@ http://localhost:52774/api/SC/basketrisk/v1` printed `CHECK-LOTS-OK cases=13`. T
 `sco-ce-setup-sco-1` was not touched: its signed `GET docs` still answers 404 and `BasketRisk.Docs.REST` does not
 exist there.
 
+Browser check of G3 by the author, 2026-12-10 (Task 3 of 07-02), as reported:
+
+- The browser reached the dev instance through the WSL address `http://172.30.186.28:52774`, because Windows
+  `localhost` could not reach any WSL docker port (port 52773 included). The dev containers had been stopped and
+  were restarted with the compose command of the plan.
+- Step 3 of the checklist: Swagger UI showed `GET /lots/next` and `GET /baskets/{id}/packable`. "Try it out" on
+  `/lots/next` with `item=PART002` returned 200 with a lot. The screenshots show the Request URL on the same host,
+  and no second password dialog was reported (A6 held in this browser).
+- `GET /baskets/{id}/packable` with `id=PART002` returned 404 `notFound` "basket has no bill of materials": PART002
+  is a component, not a basket, so this is the expected behaviour.
+- Step 4: the DevTools Network tab showed only requests to `172.30.186.28:52774`. The DevTools badge showed 3
+  errors and 11 messages. The Console content was NOT reported, so the A10 check (no Content-Security-Policy error)
+  is NOT confirmed by the author. OPEN: A10 is not confirmed. The Console of the docs page must be read in the
+  later browser check (plan 07-06); until then the `Content-Security-Policy` header stays as built and this point
+  stays open.
+
+GO-NOGO: go 2026-12-10
+
+The author's answer was `go` (the recommended option, "go (Recomendado)"), given on 2026-12-10. Mechanism as built
+(`D01-MECHANISM: hook`): plans 07-03 to 07-06 run as written; no replan is needed.
+
 ## Commits (D-13, D-18)
 
 PHASE7-BASE: 6c98d6270e0ece04a0aa30528cf417367d4dfa2a
