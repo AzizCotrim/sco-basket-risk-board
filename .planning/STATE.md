@@ -4,10 +4,10 @@ current_phase: 07
 current_phase_name: Community Idea DPI-I-767 API docs
 status: executing
 stopped_at: Completed 07-03-PLAN.md
-last_updated: "2026-12-10T21:56:28.440Z"
+last_updated: "2026-12-10T22:49:41.016Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 07 execution started
-state_head: 842ddcd744fdb156d0a6a3c8f972cb218a8b6d0c
+state_head: b4251e1dcd30a06791f1a33782f14a02147229ab
 progress:
   total_phases: 7
   completed_phases: 5
@@ -328,7 +328,7 @@ Recent decisions affecting current work:
 - [Phase 3]: 13 code review findings are still open (03-REVIEW-DISPOSITION.md; WR-03 and WR-05 fixed in 04-01); the verifier flagged WR-01 as priority before the demo or Phase 4, and WR-06 (README check commands) before packaging
 - [Phase 3]: 03-VALIDATION.md is still draft (/gsd-validate-phase 3 not run)
 - [Phase 3]: the running production was left at CallInterval 2 (was 30) after UAT; changing it restarts the replay
-- [Phase 4]: 21 of 37 code review findings are still open (04-REVIEW-DISPOSITION.md, after the 2026-12-10 re-review; WR-02 fixed in quick 261210-q52). Open warnings go to Phase 6 (WR-01 Bonus Table wording, WR-04 ports, WR-03 dead docs branch) or a quick task before the freeze (WR-05 LotServiceTest private copy); IN-22 and IN-23 (README wording) are deferred to Phase 6
+- [Phase 4]: 20 of 37 code review findings are still open (04-REVIEW-DISPOSITION.md, after the 2026-12-10 re-review; WR-02 fixed in quick 261210-q52, WR-05 mitigated in quick 261210-qjg by a refuse-to-run guard in LotServiceTest, not a private copy). Open warnings go to Phase 6 (WR-01 Bonus Table wording, WR-04 ports, WR-03 dead docs branch); IN-22 and IN-23 (README wording) are deferred to Phase 6
 - [Phase 5]: Two limits have no author decision recorded (05 deferred-items.md): the Power BI views do not refuse untrusted supply rows (05-12), and "Who to chase" omits a shipment whose supplier has no row (05-11)
 
 ### Quick Tasks Completed
@@ -336,6 +336,7 @@ Recent decisions affecting current work:
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261210-q52 | WR-02 fix: Operation.cls reopens a humidity issue only when it is closed (Phase 4 review) | 2026-12-10 | 842ddcd | [261210-q52-wr-02-fix-operation-cls-reopen-only-when](./quick/261210-q52-wr-02-fix-operation-cls-reopen-only-when/) |
+| 261210-qjg | WR-05: LotServiceTest refuses to run while the humidity replay advances (guard, not a private copy) | 2026-12-10 | b4251e1 | [261210-qjg-wr-05-fix-lotservicetest-works-on-a-priv](./quick/261210-qjg-wr-05-fix-lotservicetest-works-on-a-priv/) |
 
 ## Deferred Items
 
