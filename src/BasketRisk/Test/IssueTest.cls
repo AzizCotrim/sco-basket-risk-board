@@ -714,6 +714,53 @@ Method TestReopenClearsResolution()
     do $$$AssertEquals(reopened("issueData"),..Marked("~ STATUS: alert, 52.9% RH since Nov 23 17:00 UTC (checked Nov 23 17:00) ")_..ImpactParts(..#ZONE),"the details follow the new event")
 }
 
+/// D-35, WR-02: an open, raise or lower on an issue in a workflow status keeps its status and resolution fields and updates the rest in place.
+Method TestWorkflowStatusKept()
+{
+    set uid=..#PREFIX_..#ZONE
+    set note="BasketRisk-test workflow note"
+    set caught=""
+    do ..Do(..Req("open","alert",55.21,"2026-11-21T03:00"),.resp)
+    do $$$AssertEquals(resp.Ok,1,"open Ok: "_resp.Message)
+    try {
+        // the status a person in the Workbench would leave it in; the Phase 1 spike never exercised it through the API
+        set rs=##class(%SQL.Statement).%ExecDirect(,"UPDATE SC_Data.Issue SET status = ?, resolutionNote = ? WHERE uid = ?","workflow",note,uid)
+        do $$$AssertEquals(rs.%SQLCODE,0,"the workflow status was set: "_rs.%Message)
+        do $$$AssertEquals(rs.%ROWCOUNT,1,"exactly one test row was changed")
+        do $$$AssertEquals(..Rows(uid,.held),1,"one row in the workflow status")
+        do $$$AssertEquals(held("status"),"workflow","the issue is in the workflow status")
+        do $$$AssertEquals(held("resolutionNote"),note,"the note is in place")
+        // raise
+        do ..Do(..Req("raise","critical",61.07,"2026-11-21T20:00"),.resp)
+        do $$$AssertEquals(resp.Ok,1,"raise Ok: "_resp.Message)
+        do $$$AssertEquals(resp.Message,"updated","a workflow issue is updated, not reopened")
+        do $$$AssertEquals(..Rows(uid,.raised),1,"one row after the raise")
+        do $$$AssertEquals(raised("ID"),held("ID"),"same ID after the raise")
+        do $$$AssertEquals(raised("status"),"workflow","the raise keeps the workflow status")
+        do $$$AssertEquals(raised("resolutionNote"),note,"the raise keeps the note")
+        do $$$AssertEquals(raised("resolutionType"),held("resolutionType"),"the raise keeps the resolution type")
+        do $$$AssertEquals(raised("severity"),3,"critical severity")
+        do $$$AssertEquals(raised("urgency"),3,"critical urgency")
+        do $$$AssertEquals(raised("description"),..Headline(..#ZONE,"61.1","critical"),"the raise rewrote the description")
+        do ..AssertImpact(raised("issueData"),..#ZONE,"raise in workflow")
+        // lower
+        do ..Do(..Req("lower","alert",57.4,"2026-11-22T17:00"),.resp)
+        do $$$AssertEquals(resp.Ok,1,"lower Ok: "_resp.Message)
+        do $$$AssertEquals(resp.Message,"updated","a lower on a workflow issue is an update")
+        do $$$AssertEquals(..Rows(uid,.lowered),1,"one row after the lower")
+        do $$$AssertEquals(lowered("status"),"workflow","the lower keeps the workflow status")
+        do $$$AssertEquals(lowered("resolutionNote"),note,"the lower keeps the note")
+        do $$$AssertEquals(lowered("severity"),2,"alert severity again")
+        do $$$AssertEquals(lowered("urgency"),2,"alert urgency again")
+        do $$$AssertEquals(lowered("description"),..Headline(..#ZONE,"57.4","alert"),"the lower rewrote the description")
+    } catch ex {
+        set caught=ex.DisplayString()
+    }
+    // an ordinary open issue is what Clean deletes; a workflow-status deletion was never exercised
+    do ##class(%SQL.Statement).%ExecDirect(,"UPDATE SC_Data.Issue SET status = ?, resolutionNote = ? WHERE uid = ?","open","",uid)
+    do $$$AssertEquals(caught,"","the test ran without an error")
+}
+
 /// RESEARCH Pitfall 9: an open, raise or lower on a uid that no longer exists creates it again.
 Method TestRecreateAfterDelete()
 {
