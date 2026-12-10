@@ -1261,5 +1261,24 @@ class CommandLine(CliCase):
         self.assertNotEqual(p.returncode, 0)
 
 
+class SoftListHash(PureCase):
+    """exposure_sha256 covers the soft-product list only, not the whole Exposure.cls."""
+
+    def hash_of(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "Exposure.cls"
+            path.write_text(text, encoding="utf-8")
+            return self.oracle.soft_list_sha256(path)
+
+    def test_unrelated_edit_keeps_the_hash(self):
+        base = 'Class X\n{\nParameter SOFTPRODUCTS = "A,B";\n}\n'
+        edited = 'Class X\n{\nParameter LINKTABLE = "T";\nParameter SOFTPRODUCTS = "A,B";\n}\n'
+        self.assertEqual(self.hash_of(base), self.hash_of(edited))
+
+    def test_soft_list_change_changes_the_hash(self):
+        self.assertNotEqual(self.hash_of('Parameter SOFTPRODUCTS = "A,B";\n'),
+                            self.hash_of('Parameter SOFTPRODUCTS = "A,C";\n'))
+
+
 if __name__ == "__main__":
     unittest.main()

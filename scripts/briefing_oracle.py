@@ -939,6 +939,15 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def soft_list_sha256(path):
+    """Hash of the soft-product list alone, the only part of Exposure.cls the oracle reads.
+
+    Hashing the whole class would make the provenance check fail on any unrelated edit of it.
+    """
+    items = load_module("zone_oracle").read_soft_items(path)
+    return hashlib.sha256(",".join(items).encode("utf-8")).hexdigest()
+
+
 def build(a):
     rows = read_dump(a.dump)
     lot_oracle.check_links(rows, a.zone_key)
@@ -966,7 +975,7 @@ def build(a):
             "lot_oracle_sha256": sha256(Path(__file__).with_name("lot_oracle.py")),
             "humidity_key_sha256": sha256(a.humidity_key),
             "zone_key_sha256": sha256(a.zone_key),
-            "exposure_sha256": sha256(a.exposure),
+            "exposure_sha256": soft_list_sha256(a.exposure),
         },
         "state": {
             "today": a.today, "expiryWindowDays": a.window_days, "orderWindowDays": a.order_window_days,

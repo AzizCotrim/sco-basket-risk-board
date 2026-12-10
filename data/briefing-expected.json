@@ -6,7 +6,7 @@
     "lot_oracle_sha256": "022edf55c57406daf2b0ace1747356073799aabfda24842d63bdf3253315687a",
     "humidity_key_sha256": "2913fbf2b9f884bd012e539652c7317cdb7835c168b55995002643f820acfc0e",
     "zone_key_sha256": "348b47e0188b4d1f02e903067f053b1b84f2e532f9c61c50ce22fdea4e37b279",
-    "exposure_sha256": "9016736700d1c40d71d375f822f8a811adebd16b3cbe9b4a9338763731cbbc67"
+    "exposure_sha256": "239b3ff3b6d3c1c2f462a5c0ee822dc2d87a938917bbe138d4d75e0647cb82b3"
   },
   "state": {
     "today": "2026-12-11",
