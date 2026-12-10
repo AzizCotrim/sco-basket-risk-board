@@ -1,6 +1,6 @@
 ---
 phase: 02-humidity-pipeline
-verified: 2026-12-02T22:30:00Z
+verified: 2026-12-10T12:00:00Z
 status: passed
 score: 8/8 must-haves verified (7 verified, 1 accepted by the author with documented limits)
 covered_files:
@@ -27,27 +27,45 @@ covered_files:
   - .planning/phases/02-humidity-pipeline/02-11-PLAN.md
   - .planning/phases/02-humidity-pipeline/02-11-SUMMARY.md
   - data/humidity-expected.json
+  - data/sensor-readings.csv
   - data/weather-replay.json
+  - data/zones.csv
   - scripts/check_humidity.sh
   - scripts/humidity_oracle.py
+  - scripts/run_tests.sh
   - scripts/test_check_humidity.py
+  - scripts/test_weather_data.py
+  - src/BasketRisk/Humidity/BoardState.cls
   - src/BasketRisk/Humidity/Exposure.cls
+  - src/BasketRisk/Humidity/Impact.cls
   - src/BasketRisk/Humidity/Process.cls
   - src/BasketRisk/Humidity/Risk.cls
   - src/BasketRisk/Humidity/Rule.cls
   - src/BasketRisk/Humidity/Sample.cls
+  - src/BasketRisk/Humidity/SampleResponse.cls
   - src/BasketRisk/Humidity/Service.cls
   - src/BasketRisk/Humidity/Weather.cls
   - src/BasketRisk/Humidity/ZoneState.cls
   - src/BasketRisk/Humidity/Zones.cls
   - src/BasketRisk/Issue/Api.cls
+  - src/BasketRisk/Issue/Details.cls
   - src/BasketRisk/Issue/Operation.cls
   - src/BasketRisk/Issue/Request.cls
   - src/BasketRisk/Issue/Response.cls
   - src/BasketRisk/Setup/Production.cls
   - src/BasketRisk/Setup/SSL.cls
-covered_digest: "v4:sha256:7d5b58dcac8c5a90e2010bce9aecdb71660a12b5de5335baecca7d0d312cd0eb"
-behavior_unverified: 0 # truth 8 was present-but-behavior-unverified; the author accepted it on 2026-12-02 (override below), so it is carried as PASSED (override)
+  - src/BasketRisk/Test/IssueTest.cls
+  - src/BasketRisk/Test/MissingReadingTest.cls
+  - src/BasketRisk/Test/PipelineTest.cls
+  - src/BasketRisk/Test/ProductionTest.cls
+  - src/BasketRisk/Test/ReplayRetryTest.cls
+  - src/BasketRisk/Test/RiskTest.cls
+  - src/BasketRisk/Test/RuleTest.cls
+  - src/BasketRisk/Test/ServiceTest.cls
+  - src/BasketRisk/Test/WeatherTest.cls
+  - src/BasketRisk/Test/ZoneTest.cls
+covered_digest: "v4:sha256:a20e6799fc49779932f98dd29fd03db816b9c9fd9d405b050f36ecd9de5e4c52"
+behavior_unverified: 0 # a verdade 8 foi aceita pelo autor em 2026-12-02 (override abaixo) e segue carregada como PASSED (override)
 overrides_applied: 1
 overrides:
   - must_have: "G-02-3b: the Service and the Process can no longer wait forever on a synchronous call, and a stop request that reaches the Service during its first cycle now succeeds within the 120 s update (finite sync timeout reaching 30 s in a live deadlock)"
@@ -55,11 +73,9 @@ overrides:
     accepted_by: "author (Aziz Cotrim)"
     accepted_at: "2026-12-02"
 re_verification:
-  previous_status: human_needed
-  previous_score: 7/8
-  gaps_closed:
-    - "Human item: Workbench DETAILS pane of the DOCK issue (UAT test 9, pass)"
-    - "Human item: author decision on truth 8 and limits L1, L2, L7 (accepted, 02-NOTES.md)"
+  previous_status: passed
+  previous_score: 8/8
+  gaps_closed: []
   gaps_remaining: []
   regressions: []
 deferred:
@@ -69,203 +85,166 @@ deferred:
   - truth: "Process hold of about 150 s in the worst case (reset plus four unanswered actions, 30 s each) kept below the 120 s update timeout (L7)"
     addressed_in: "accepted by the author, not scheduled in a later phase"
     evidence: "02-NOTES.md ACCEPTED_LIMITS=L1,L2,L7; no value decided, risk accepted"
+advisory:
+  - finding: "WR-01 (02-REVIEW.md): as configuracoes do Process (ConsecutiveHours, HoursToClose, limiares) nao sao validadas; ConsecutiveHours=0 faz toda zona virar critical na primeira amostra. Reproduzido ao vivo: Rule.Evaluate(40,...,hours=0) devolve critical."
+    category: other
+    reason: "Exige edicao manual de um setting no Portal; os valores decididos (50/60/2/2) estao corretos e o pipeline entrega o objetivo. Fica como risco de configuracao, nao como defeito do caminho normal."
+    evidence_status: "reproduzido, nao bloqueante"
+  - finding: "WR-02 (02-REVIEW.md): um uid que difere so em caixa sob o prefixo faz o reset falhar e trava o replay"
+    category: other
+    reason: "Exige issue criada a mao com uid quase igual; confirmado so por leitura do revisor"
+    evidence_status: "nao reproduzido por mim"
+  - finding: "WR-03 (02-REVIEW.md): ZoneTest apaga temporariamente (dentro de tstart) a tabela viva de links lote-zona e pode atrapalhar a producao ligada"
+    category: other
+    reason: "Problema de teste, nao do codigo entregue; rodei ZoneTest agora com a producao ligada e nao houve falha, mas a janela existe"
+    evidence_status: "nao reproduzido"
+  - finding: "WR-04 (02-REVIEW.md): a guarda de asOf em Operation.CreateNew nunca dispara"
+    category: other
+    reason: "Codigo morto inofensivo"
+    evidence_status: "lido, nao bloqueante"
+  - finding: "Pico mostrado em issue ainda critica e o do ultimo estado (A3, issueData so e reescrito em mudanca de estado). Hoje DOCK mostra peak 72.3 (11-22T10:00Z) na issue e 81.7 (11-26T17:00) no ZoneState."
+    category: other
+    reason: "Decisao PICO=A do autor (03-NOTES.md); check_humidity.sh (i) ja codifica essa regra"
+    evidence_status: "documentado"
 ---
 
-# Phase 2: Humidity Pipeline Verification Report
+# Fase 2: Relatorio de Verificacao do Humidity Pipeline
 
-**Phase Goal:** As Sam, I want one SCO issue per warehouse zone that turns critical when humidity stays high, so that I see problem zones early.
-**Verified:** 2026-12-02T22:30:00Z
+**Objetivo da fase:** As Sam, I want one SCO issue per warehouse zone that turns critical when humidity stays high, so that I see problem zones early.
+**Verificado em:** 2026-12-10T12:00:00Z
 **Status:** passed
-**Re-verification:** Yes, final pass. The previous report (2026-12-02T20:55Z) had status `human_needed` with no `gaps:` block and exactly two human items: the Workbench DETAILS pane check and the author decision on truth 8 and limits L1, L2, L7. Both are now resolved (UAT test 9 pass; `ACCEPTED_LIMITS=L1,L2,L7` in 02-NOTES.md). I re-ran the read-only checks to confirm nothing regressed; no implementation file changed since the previous report (the fingerprint `covered_digest` is identical).
+**Re-verificacao:** Sim. O relatorio anterior (2026-12-02, `passed`) ficou obsoleto porque arquivos cobertos mudaram nas fases 3 e 6 (zonas e sensores proprios, `ReplayUntil`, impacto lote/cesta/pedido, `Issue.Details`, `Impact`, `BoardState`, retentativa do replay, `Service` reescrito). Refiz a verificacao contra o codigo e a producao de hoje, sem confiar em nenhum SUMMARY.
 
-## Verdict
+## Veredito
 
-Status `passed`. No failed truth, no blocker, no debt marker. Both earlier human items are closed:
+Status `passed`. Nenhuma verdade falhou, nenhum bloqueador, nenhum marcador de divida. O unico item que continua sem prova por teste ou evento real (verdade 8) segue aceito pelo autor com os limites L1, L2 e L7 (02-NOTES.md, `ACCEPTED_LIMITS=L1,L2,L7`); a aceitacao continua valida porque as tres chamadas `SendRequestSync` do codigo ainda carregam `SYNCTIMEOUT` e nenhuma delas foi exercitada em atraso real desde entao.
 
-1. **Workbench DETAILS pane (UAT test 9, `pass`).** The author saw the DOCK issue in the Workbench DETAILS pane with peakRh 81.7, peakHour 2026-11-26T17:00Z and criticalEpisodes 2, and earlier screens showed the peak 63.8 and count 1 surviving the close and count 2 on the reopened issue. These match the answer key I re-derived (`ORACLE-MATCH`). UAT is `status: complete`, 8 passed and the one issue (G-02-2) resolved.
-2. **Truth 8 (finite sync timeout reaching 30 s in a live deadlock).** I did NOT prove it by test or live event, and it is still true that no real `SendRequestSync` has ever reached its 30 s timeout. I am not calling it failed and I am not calling it verified by evidence: it is **accepted by the author** with the documented limits L1, L2 and L7 (02-NOTES.md, `ACCEPTED_LIMITS=L1,L2,L7`, 2026-12-02, no fault injection). Per the Step 3b override rule it is carried as PASSED (override). The limits are listed as accepted items below; they are risks the author owns, not hidden ones.
+O que mudou desde o relatorio anterior e que eu conferi de forma explicita:
 
-What stays open and is NOT covered by the author's acceptance: L4 (the concurrent `Ens.ScheduleHandler` update seen on 2026-12-02, unexplained, outside our code) and the L3 and L5 classifications (accepted risk, argued sound). These are not must-have truths; they are carried as advisories.
+1. **D-25 (Fase 3, decisao do autor):** o "Today" de negocio continua 2026-12-11, mas o relogio do clima agora para em `ReplayUntil` (padrao `2026-11-26T17:00` no `Service` e no `Production`). Sem `ReplayUntil` o replay vai ate 23:00 do Today, como a SC5 do roadmap diz. A SC5 segue verdadeira: Today e configuravel, tem padrao 2026-12-11 e o corte do clima e relativo a ele (`Weather.ReplayStop`/`ReplayIndex`). O padrao `ReplayUntil` e decisao registrada em `03-CONTEXT.md` (D-25), nao desvio.
+2. **Zonas e temperaturas** agora vem de `data/zones.csv` e `data/sensor-readings.csv` via `Zones` (Fase 3), nao mais de valores provisorios. A chave de respostas foi regenerada pelo oraculo com a nova entrada (DOCK 3 episodios, RECEIVING 1, STORAGE 0, PICKING 0).
+3. **Tamanho da issue:** `Issue.Details` e `Impact` passaram a montar descricao e `issueData` (ISS-03, Fase 3). Isso nao altera ISS-01, ISS-02, ISS-04.
 
-## Goal Achievement
+## Verdades Observaveis
 
-### Observable Truths
-
-| # | Truth | Status | Evidence |
+| # | Verdade | Status | Evidencia |
 |---|---|---|---|
-| 1 | SC1: no env var, recorded hourly weather, alert at RH >= 50 for 2 consecutive hours, critical at >= 60, duration adjustable | VERIFIED | Regression. `RuleTest` (AnswerKeyReplay, BoundaryInclusive, HoursAdjustable, ThresholdsAreArguments, HoursToCloseAdjustable) and `WeatherTest` passed in my run; `python3 -I scripts/test_weather_data.py` 13 tests OK; oracle `--check` printed `ORACLE-MATCH`. Container variable is empty (read just now) and `Report()` shows `mode=replay host=weather-mock today=2026-12-11`. |
-| 2 | SC2: env var makes the Service read live Open-Meteo with no key; unsetting returns to replay | VERIFIED (recorded evidence) | Code path unchanged by the gap plans (`Weather.cls` not in the 08c461a..HEAD diff). Live switch and return recorded in 02-NOTES.md (`mode=live host=api.open-meteo.com`, 48 hours, then `mode=replay hours=528`). I did NOT re-run it: it needs a container recreate. The return to replay is seen live now. |
-| 3 | SC3: RH from `BasketRisk.Humidity.Risk` in Embedded Python, deterministic | VERIFIED | `RiskTest` passed (Vectors, Invariants, Deterministic, ZoneSanity); `Process.Step` calls `Risk.Rh`; compile 0 errors. |
-| 4 | SC4: exactly one SCO issue per at-risk zone, severity rises in the same issue, closes when the zone normalises | VERIFIED | `IssueTest` against real SCO (OpenTwiceKeepsOneIssue, RaiseLowerSameIssue, CloseReadsBack, ReopenClearsResolution, ...) and `PipelineTest.TestPeakAndEpisodesReachTheIssue` (asserts one row for the uid after open, raise, lower, close and reopen) passed. `Report()` has no `@@DUP`. Recorded live runs: `CHECK-HUMIDITY-OK ... issues=3` for both Todays with `--other 0`. |
-| 5 | SC5: Today defaults to 2026-12-11, configurable, the pipeline evaluates relative to it | VERIFIED | `WeatherTest` passed (ReplayIndexToday, TodayBeforeStart, TodayAfterEnd, ValidToday); live `Status()` shows `Today=2026-12-11`; the two recorded replays used Today 2026-11-26 and 2026-12-11. |
-| 6 | G-02-2: the zone issue keeps the peak RH over critical-level hours only, its hour, and a count of critical episodes in issueData; survives lower, close and reopen; one issue per zone intact | VERIFIED | See "G-02-2 evidence" below. |
-| 7 | G-02-3a: Apply is one `UpdateProduction(120, 0)` with no retry loop and reports the Ensemble error; Enable and several settings batch into one update; Status shows a job line per item | VERIFIED (unit and recorded live; real error path recorded only) | See "G-02-3 evidence" below. |
-| 8 | G-02-3b: the Service waits at most 30 s on its sync call (and the Process on the Operation); no call can wait forever; a stop reaching the Service in its first cycle now succeeds | PASSED (override), accepted by the author | Code present and wired (all three `SendRequestSync` calls carry `SYNCTIMEOUT`), behavior never exercised by a test or a live event. Override: author accepted limits L1, L2, L7 as documented, no fault injection, 2026-12-02 (02-NOTES.md `ACCEPTED_LIMITS=L1,L2,L7`). Not proven; accepted. |
+| 1 | SC1: sem variavel de ambiente, le o clima gravado; alerta com RH >= 50 por 2 h consecutivas, critico em >= 60; duracao ajustavel | VERIFIED | `RuleTest`, `WeatherTest`, `ServiceTest`, `ReplayRetryTest`, `MissingReadingTest` passaram na minha execucao (ver abaixo). `Rule.Evaluate` compara `rh>=alertTh`/`critTh` sem arredondar; `hours`, `hoursToClose` e limiares sao argumentos (settings `ConsecutiveHours`, `HoursToClose`, `AlertThreshold`, `CriticalThreshold` do Process, vistos no `Status()` vivo como 2, 2, 50, 60). `Weather.Mode()` e `replay` quando `BASKETRISK_WEATHER_URL` esta vazia; `@@SOURCE` vivo mostra `mode=replay host=weather-mock today=2026-12-11`. `humidity_oracle.py --check` deu `ORACLE-MATCH` nas tres corridas da chave. |
+| 2 | SC2: variavel de ambiente faz o Service ler o Open-Meteo vivo sem chave; remove-la volta ao replay | VERIFIED (evidencia gravada) | `Weather.ENVVAR`, `Mode()` e `Describe()` leem a variavel em `$system.Util.GetEnviron`; `WeatherTest` cobre `Mode` vivo quando definida e replay quando vazia. A troca real (`mode=live host=api.open-meteo.com`, depois `mode=replay`) esta gravada em 02-NOTES.md; eu NAO a repeti porque exige recriar o container. O retorno ao replay eu vi ao vivo agora. |
+| 3 | SC3: RH calculada por `BasketRisk.Humidity.Risk` em Embedded Python, deterministica | VERIFIED | `Risk.cls` declara `Language = python`; `Rh` e funcao pura (Magnus, sem estado nem I/O); `RiskTest` passou. |
+| 4 | SC4: exatamente uma issue SCO por zona em risco; severidade sobe na mesma issue; fecha quando normaliza | VERIFIED | `Operation.Run` monta `uid = prefixo + zona` e `Upsert` faz Get, Create se 404, senao Update (reabre se fechada). Consulta viva em `SC_Data.Issue`: 3 linhas `BasketRisk-humidity-DOCK/RECEIVING/STORAGE`, status `open`, severidades 3/3/2, uma por zona. `Report()` mostra os pedidos `open alert`, `raise critical`, `lower alert` e `close` na mesma uid. `IssueTest` e `PipelineTest` passaram contra o SCO real. `check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --other 0` ao vivo: `CHECK-HUMIDITY-OK transitions=19 issues=3 impact=3`. |
+| 5 | SC5: Today padrao 2026-12-11, configuravel, pipeline avalia o clima relativo a ele | VERIFIED | `Service.Today` tem `InitialExpression = "2026-12-11"`; `Status()` vivo mostra `Today=2026-12-11`; `Weather.ReplayStop` recusa Today invalido e limita `ReplayUntil` ao fim de Today. `WeatherTest` passou. O corte `ReplayUntil` vem de D-25 (ver Veredito). |
+| 6 | G-02-2: a issue guarda o pico de RH em horas criticas, sua hora e a contagem de episodios criticos; sobrevive a lower, close e reopen | VERIFIED | `Rule.Track` (pico so em hora critica, episodio comeca quando entra em critico) e `Operation` gravando `peakRh`, `peakHour`, `criticalEpisodes`; `RuleTest` e `PipelineTest` passaram; o oraculo independente deu `ORACLE-MATCH` e o `check_humidity.sh` vivo confere (g), (h) e (i). `Report()` vivo: DOCK `ce=3 peak=81.7 em 11-26T17:00`, RECEIVING `ce=1`, STORAGE `ce=0`, iguais ao oraculo (`episodes=DOCK:3,RECEIVING:1,STORAGE:0`). |
+| 7 | G-02-3a: `Apply` faz um unico `UpdateProduction(120,0)` sem laco de retentativa e reporta o erro; Enable e varios settings viram uma atualizacao; Status mostra uma linha de job por item | VERIFIED | `grep` em `src/` (fora de Test) acha uma unica chamada `UpdateProduction`, em `Production.cls:156`, com `APPLYUPDATETIMEOUT = 120` e `0`. `ProductionTest` passou. `Status()` vivo: tres `@@JOB ... jobs=1 state=Alive`, `@@JOBS-MISSING 0`, `@@NEEDSUPDATE 0`. |
+| 8 | G-02-3b: Service e Process esperam no maximo 30 s numa chamada sincrona; nenhuma chamada espera para sempre | PASSED (override), aceito pelo autor | Codigo presente e ligado: as tres chamadas reais de `SendRequestSync` (`Process.cls:74` e `:94`, `Service.cls:394`) passam `..#SYNCTIMEOUT` (=30) e o resultado passa por `Service.Answered`. Comportamento nunca exercitado por teste nem evento real. Override: autor aceitou L1, L2 e L7 em 2026-12-02 (02-NOTES.md). Nao provado; aceito. |
 
-**Score:** 8/8 truths: 7 verified by evidence, 1 (truth 8) PASSED (override) by author acceptance of limits L1, L2, L7. Behavior-unverified count: 0 after the override (was 1 before the author decision).
+**Pontuacao:** 8/8: 7 verificadas por evidencia, 1 (verdade 8) PASSED (override) por aceitacao do autor. Behavior-unverified: 0 depois do override.
 
-### G-02-2 evidence
+## Cobertura de Requisitos
 
-| Requirement of the author's decision | Where it lives | Status |
+Cruzei os IDs dos frontmatters dos PLAN com o REQUIREMENTS.md (marcados `[x]` e na tabela de rastreio como Phase 2 / Complete).
+
+| Requisito | Status | Evidencia |
 |---|---|---|
-| Peak RH is the maximum over CRITICAL-level hours only, with its hour (A2); a zone that never reached critical has no peak | `Rule.Track` (`quit:new'="critical"`; peak moves when `peakHour=""` or `rh>peakRh`, earlier hour kept on a tie). `RuleTest` TestNoCriticalNoPeak and TestPeakIgnoresAlertLevelHours passed. | VERIFIED |
-| Episode on the rule level (A4): starts when new is critical and old is not, ends when the level leaves critical, kept-critical close wait is the same episode; one hour at or above 60% is not an episode | `Track` (`if old'="critical" set episodes+1`). `RuleTest` TestEpisodesCountEntries and TestGraceKeepIsOneEpisode passed. | VERIFIED |
-| Counter and peak live only in issueData (A1), list description unchanged | `Operation.PeakFields` sets `criticalEpisodes` always, `peakRh` (one decimal) and `peakHour` (with Z) only when a peak exists; `Texts` still builds description from zone and RH only. | VERIFIED |
-| Survives lower, close and reopen | `Operation.DoClose` merges the final peak and count into issueData with `Update` before closing (`MergedData`, other keys kept, 512 char guard fails loudly); `ZoneState` keeps the three values across a close (only `ResetState` clears them, A5). `PipelineTest.TestPeakAndEpisodesReachTheIssue` asserts peak 61.0 at hour 3 and count 1 after raise and lower, count 2 after the second raise, still 61.0/2 after the close (issue closed, `zone level rh since hour` keys kept) and after the reopen, all against real SCO with `BasketRisk-test-` uids. | VERIFIED |
-| One issue per zone (ISS-01, ISS-02) unchanged | Same test asserts one row for the uid after the reopen; no `@@DUP` in the live Report. | VERIFIED |
-| Answer key committed before the src changes (D-25) | `git log`: `429d6f2` (key and oracle only, 2 files, 17:05:24) precedes `49bb3a7` (red RuleTest), `84fefa2` (Rule.Track, 17:07:25) and `223f766` (Operation). The oracle derives peak and episodes by look-back over the level series and shares no code with `Rule`. | VERIFIED |
-| Key re-derived independently | `python3 -I scripts/humidity_oracle.py --weather data/weather-replay.json --grace keep --today 2026-11-26 --today 2026-12-11 --check data/humidity-expected.json`: `ORACLE-MATCH`, episodes DOCK 2, RECEIVING 1, STORAGE 0, PICKING 0; key final DOCK at Today 2026-11-26: peak 81.70 at 2026-11-26T17:00, 2 episodes. `RuleTest.TestAnswerKeyReplay` (which now compares Track against the key) passed. | VERIFIED |
-| Production check can fail | `check_humidity.sh` checks (g) requests, (h) zones, (i) issues for peak, peakh, ce; `python3 -I scripts/test_check_humidity.py` 10 tests OK (each wrong value proven to fail). | VERIFIED |
-| Live on the running production | 02-NOTES.md "Gap G-02-2 verification": `CHECK-HUMIDITY-OK` for both Todays after the author-approved restart; `@@ISSUE` lines for DOCK `peak=81.7 peakh=2026-11-26T17:00Z ce=2`, RECEIVING `64.0 ... ce=1`, STORAGE `peak=- peakh=- ce=0`, and the closed 12-11 issues keep the same values. These match the key I re-derived. | RECORDED EVIDENCE, not re-run (needs a restart and about 20 minutes of replay) |
+| HUM-01 | SATISFIED | Verdade 1: Service le o clima por HTTP do `weather-mock` (replay padrao), fonte externa ao IRIS; `@@SOURCE host=weather-mock` |
+| HUM-02 | SATISFIED (evidencia gravada) | Verdade 2: troca por `BASKETRISK_WEATHER_URL`, sem chave de API |
+| HUM-03 | SATISFIED | Verdade 3: `Risk.Rh` em Embedded Python a partir do ponto de orvalho externo, temperatura da zona e fator de corrente |
+| HUM-04 | SATISFIED | Verdades 1 e 6: alerta >= 50, critico >= 60 apos 2 h consecutivas, duracao ajustavel |
+| HUM-05 | SATISFIED | Verdade 5: Today configuravel, padrao 2026-12-11 |
+| ISS-01 | SATISFIED | Verdade 4: uma issue por zona em risco (uid derivada da zona) |
+| ISS-02 | SATISFIED | Verdades 4 e 6: severidade sobe e desce na mesma issue |
+| ISS-04 | SATISFIED | Verdade 4: fecha apos 2 h abaixo do limiar de alerta (decisao do autor, setting `HoursToClose`); o texto de ISS-04 no REQUIREMENTS.md ja foi atualizado |
 
-Observation, not a gap: issueData is rewritten only on state changes (A3, planner choice, not separately confirmed by the author). While a zone sits at critical, an open issue shows the peak as of its last state change (for example DOCK 11-25T20:00 to 11-26T23:00 shows the earlier 63.8, not the running 81.7) until it is lowered or closed. After the lower or close the peak is correct, which is what the decision asked for ("stays visible"). Worth a sentence to the author, because a Monday-morning Sam looking at a still-critical zone sees a stale peak.
+Nenhum requisito orfao: o REQUIREMENTS.md mapeia exatamente HUM-01..05, ISS-01, ISS-02, ISS-04 para a Fase 2 e os planos os reivindicam. ISS-03 pertence a Fase 3.
 
-### G-02-3 evidence
+## Artefatos Obrigatorios
 
-| Author decision | Where it lives | Status |
+| Artefato | Status | Detalhes |
 |---|---|---|
-| SYNC_TIMEOUT_SECONDS=30 on the Service | `Service.SYNCTIMEOUT = 30`; `SendRequestSync(..TargetConfigName,sample,.resp,..#SYNCTIMEOUT)` (Service.cls line 122); `Answered` turns an OK status with no response into an error naming target and seconds; the existing failed-send branch logs and keeps cursor, reset flag and live hour (D-20). | present and wired |
-| Same 30 s on the Process to the Operation (Q2) | `Process.SYNCTIMEOUT = 30`; both calls (reset, line 53; action, line 73) pass it and go through `Answered`; `MarkApplied` only on `resp.Ok`. `grep` over `src/` (outside Test) finds exactly three `SendRequestSync` calls and all three carry the timeout. | present and wired |
-| Apply: ONE `UpdateProduction`, 120 s, no retry, reports ErrJobNotStopped | `Production.APPLYUPDATETIMEOUT = 120`; `Apply` calls `ApplyWith`, which makes a single `UpdateProduction(120,0)`, asks once whether a change is pending, and returns the update error text plus the pending reason. No loop. The only `UpdateProduction` in `src/` (outside Test) is that line. `ProductionTest` TestApplyOneCallOnSuccess, TestApplyReportsJobNotStopped, TestApplyReportsStillPending (director test double) passed. | VERIFIED |
-| 120 s above CallInterval 30 + HTTP 15 + sync 30 = 75 s | `TestApplyTimeoutAboveOneCycle` passed (also against the saved CallInterval). | VERIFIED |
-| Enable and several settings batched | `Enable` = `EnableWith` (`EnableConfigItem(name, on, 0)` for the three hosts, order Operation, Process, Service and the reverse, stop at first error) then one `Apply`; `SetSettings` validates all, `PutSettings`, one `%Save`, one `Apply`; `SetSetting` delegates to it. `TestEnableOrderWithoutUpdate`, `TestEnableStopsOnError`, `TestPutSettingsUpdatesAndAdds`, `TestPutSettingsRefusesBadInput` passed. | VERIFIED |
-| Status shows a running-job line per item | `Production.Jobs` (Ens.Job:Enumerate) and `@@JOB`, `@@JOBS-MISSING`, `@@NEEDSUPDATE-REASON` in `Status()`; `TestJobsUnknownItemIsZero` passed; I read `Status()` live: three `@@JOB ... jobs=1 ... state=Alive`, `@@JOBS-MISSING 0`, `@@NEEDSUPDATE 0`. | VERIFIED (read by me) |
-| Real Enable and SetSettings path | 02-NOTES.md "Gap G-02-2 verification": `Enable(0)`, `Enable(1)`, one `SetSettings` (CallInterval 1 + Today) and two `SetSetting` calls each printed a single `@@APPLY-OK`, three jobs after each, `@@JOBS-MISSING 0`, the replay restarted without a deadlock. | RECORDED EVIDENCE (the one real restart sequence the author approved); the ErrJobNotStopped path itself has still never occurred live |
+| `src/BasketRisk/Humidity/{Service,Process,Risk,Rule,Zones,Exposure,Weather,ZoneState,Sample,SampleResponse,BoardState,Impact}.cls` | VERIFIED | Presentes, substantivos, compilados no container (testes rodam contra eles) e ligados Service para Process para Operation |
+| `src/BasketRisk/Issue/{Operation,Api,Request,Response,Details}.cls` | VERIFIED | `Request` leva pico e episodios; `Operation` cria, atualiza, reabre e fecha com leitura de volta |
+| `src/BasketRisk/Setup/{Production,SSL}.cls` | VERIFIED | Um unico `UpdateProduction`; `Status()` e `Report()` lidos ao vivo |
+| `data/humidity-expected.json`, `scripts/humidity_oracle.py` | VERIFIED | `ORACLE-MATCH` com `--zones data/zones.csv --readings data/sensor-readings.csv --run 2026-12-11 --run 2026-12-11@2026-11-26T23:00 --run 2026-12-11@2026-11-26T17:00` |
+| `scripts/check_humidity.sh`, `scripts/test_check_humidity.py` | VERIFIED | Checagens (a) a (j); 26 testes de host OK |
+| `src/BasketRisk/Test/*` da fase (Issue, Pipeline, Production, Risk, Rule, Service, Weather, Zone, MissingReading, ReplayRetry) | VERIFIED | Dez classes passaram |
 
-Why G-02-3b is carried as an author-accepted override and not as VERIFIED (it was PRESENT_BEHAVIOR_UNVERIFIED in the previous report): the invariant is "a blocked call ends after 30 s and the production can always be updated". The tests assert the constant (`TestSyncTimeoutIsFinite` checks `SYNCTIMEOUT = 30`, which proves a value, not a wait) and the pure `Answered` mapping. I read the Ensemble `queueRequestSync` source in the container: when the timed `DeQueue` reports a timeout it quits with an OK status and no response, which is exactly what `Answered` converts to an error, so the design is sound. But no test blocks a call, and no live event reached 30 s (the 02-11 health gates show zero `humidity send failed` and zero `the next hour retries` log lines). A caveat from the same source: `queueRequestSync` is a `While 1` loop that re-enters `DeQueue` with the full timeout after a wake-up that carried no message, so the 30 s is per wait, not a hard wall-clock ceiling, if a non-message signal (for example a stop) arrives. Not proven either way. The author has accepted this (L1, L2, L7) on 2026-12-02; it remains unproven, by decision.
+## Verificacao de Ligacoes (Key Links)
 
-### Documented limits of 02-11 (L1 to L7), honestly classified
-
-| Limit | Meaning | My classification |
-|---|---|---|
-| L1 | A real SendRequestSync reaching its 30 s timeout was never exercised | ACCEPTED by the author (2026-12-02). Drives truth 8. |
-| L2 | The lost-stop-signal case (stop during the Service's first cycle) now succeeding within 120 s is argued from a bound, not exercised | ACCEPTED by the author (2026-12-02). Part of truth 8. |
-| L3 | The real `ErrJobNotStopped` and `EnableConfigItem` error paths are covered only by a test double; the success path of the real calls was seen live in 02-10 | Partly closed by recorded live success; the error path stays untested. Accepted risk. |
-| L4 | The concurrent `Ens.ScheduleHandler` update seen in the debug session is unexplained and outside our code | Open risk, NOT in the author's accepted list (`L1,L2,L7`). One Apply cannot prevent it; the timeouts only bound its effect. Carried as advisory, not a must-have. |
-| L5 | A repeated first sample with Reset after a timeout is argued, not tested | Argued sound (reset plus hour 0 twice ends in the same state). Low risk. |
-| L6 | `SetSettings` with two settings on the running production | Closed by recorded live evidence in 02-10 Task 3 (one `@@APPLY-OK` for the CallInterval + Today pair). |
-| L7 | Worst case the Process holds about 150 s (reset plus four unanswered actions, 30 s each) which is above the 120 s update timeout | ACCEPTED by the author (2026-12-02): no value decided, none invented, risk accepted. A replay hour usually makes zero or one call. |
-
-### Required Artifacts
-
-| Artifact | Status | Details |
-|---|---|---|
-| `src/BasketRisk/Humidity/{Service,Process,Risk,Rule,Zones,Exposure,Weather,ZoneState,Sample}.cls` | VERIFIED | Present, substantive, compiled with 0 errors in my run, wired Service to Process to Operation. |
-| `src/BasketRisk/Issue/{Operation,Api,Request,Response}.cls` | VERIFIED | `Request` carries PeakRh, PeakHour, CriticalEpisodes; `Operation` writes them on open, raise, lower and before close. |
-| `src/BasketRisk/Setup/{Production,SSL}.cls` | VERIFIED | Single-update Apply, batched Enable and SetSettings, Status jobs, Report with peak fields; used live by me read-only. |
-| `data/humidity-expected.json`, `scripts/humidity_oracle.py` | VERIFIED | Key carries peak_rh, peak_hour, critical_episodes; `ORACLE-MATCH`. |
-| `scripts/check_humidity.sh`, `scripts/test_check_humidity.py` | VERIFIED | Checks (g), (h), (i) and `--report`; 10 host tests OK. |
-| `src/BasketRisk/Test/{Issue,Pipeline,Production,Risk,Rule,Service,Weather,Zone}Test.cls` | VERIFIED | Eight classes ran, all passed. |
-
-### Key Link Verification
-
-| From | To | Via | Status |
+| De | Para | Via | Status |
 |---|---|---|---|
-| Service | Process | `SendRequestSync(...,SYNCTIMEOUT)` then `Answered` | WIRED |
-| Process | Rule.Track | `Step` passes `$double(rh)`, old and new level, running peak and episodes; saves ZoneState | WIRED |
-| Process | Operation | `Issue.Request` with PeakRh, PeakHour, CriticalEpisodes; `MarkApplied` only on `resp.Ok` | WIRED |
-| Operation | SCO issue | `Texts`/`PeakFields` into issueData on create and update; `MergedData` plus `Api.Update` before `CloseAndConfirm` | WIRED |
-| Report | issueData and ZoneState | `PeakTail`, `IssuePeakTail` (parsed as data in try/catch) | WIRED |
-| check_humidity.sh | answer key | peak_diffs for requests, zones, issues | WIRED |
-| Production.Enable/SetSettings/SetSetting | Apply | each ends in exactly one `Apply()` | WIRED |
+| Service | Process | `SendRequestSync(..., ..#SYNCTIMEOUT)` e `Answered` | WIRED |
+| Process | `Rule.Evaluate`/`Track` | `Step` passa RH em dupla precisao, nivel antigo e novo, pico e episodios; grava `ZoneState` | WIRED |
+| Process | Operation | `Issue.Request`; `MarkApplied` so quando `resp.Ok` | WIRED |
+| Operation | SCO issue | `Api.Get`/`Create`/`Update` com uid `prefixo+zona` | WIRED (3 linhas vivas) |
+| Process | `Risk.Rh` | RH vem do Embedded Python | WIRED |
+| `check_humidity.sh` | chaves de respostas | `humidity-expected.json` e `zone-expected.json` | WIRED (`CHECK-HUMIDITY-OK` vivo) |
+| Production.Enable/SetSettings/SetSetting | Apply | cada um termina em um `Apply()` | WIRED |
 
-### Data-Flow Trace (Level 4)
+## Rastreio de Fluxo de Dados (Nivel 4)
 
-| Value | Source | Real data | Status |
+| Valor | Fonte | Dado real | Status |
 |---|---|---|---|
-| issueData peakRh, peakHour, criticalEpisodes | `ZoneState` (Rule.Track on Risk.Rh of recorded weather) to `Issue.Request` to `SC_Data.Issue.issueData` | Yes: live `@@ISSUE` lines in 02-NOTES.md match the independently derived key | FLOWING (recorded) |
-| `@@JOB` lines | `Ens.Job:Enumerate` | Yes: I read three live jobs | FLOWING |
+| nivel, `peakRh`, `peakHour`, `criticalEpisodes` da issue | clima gravado, `Zones` (zonas e sensores), `Risk.Rh`, `Rule`, `ZoneState`, `Issue.Request`, `SC_Data.Issue.issueData` | Sim: `Report()` vivo bate com o oraculo independente | FLOWING |
+| linhas `@@JOB` | `Ens.Job:Enumerate` | Sim: tres jobs vivos | FLOWING |
 
-### Behavioral Spot-Checks and Test Execution (final re-run by me, 2026-12-02 ~22:20 to 22:30 UTC)
+## Verificacoes de Comportamento e Execucao de Testes (minha execucao, 2026-12-10)
 
-| Check | Command | Result | Status |
+| Verificacao | Comando | Resultado | Status |
 |---|---|---|---|
-| Compile all classes | `bash scripts/compile.sh` | `Load finished successfully.`, `@@COMPILE-ERRORS=0`, exit 0 | PASS |
-| IRIS unit tests | `bash scripts/run_tests.sh` | Eight classes (Issue, Pipeline, Production, Risk, Rule, Service, Weather, Zone) each `passed`, `All PASSED`, no `FAILED`, exit 0 | PASS |
-| Weather host tests | `python3 -I scripts/test_weather_data.py` | 13 tests OK | PASS |
-| Check script host tests | `python3 -I scripts/test_check_humidity.py` | 10 tests OK | PASS |
-| Oracle vs key | `python3 -I scripts/humidity_oracle.py ... --check data/humidity-expected.json` | `ORACLE-MATCH` | PASS |
-| Production state, read only | `Status()` and `Report()` | Final re-run: enabled=1 pool=1 and one live job (state=Alive) on each of the three hosts, `@@JOBS-MISSING 0`, `@@RUNNING 1`, `@@NEEDSUPDATE 0`, `Today=2026-12-11`, `CallInterval=30`, `mode=replay host=weather-mock today=2026-12-11`, `@@OTHER 0`, no `@@DUP`, `@@MAP alert=2 critical=3`, replay restarted and advancing (all zones `last=2026-11-20T03:00`, no issues yet, consistent with the SetSettings restore that ended `@@APPLY-OK`); `BASKETRISK_WEATHER_URL` empty in the container | PASS |
-| Fingerprint / regression | `verification.fingerprint` over the same implementation files | `covered_digest` identical to the previous report (`v4:sha256:7d5b58dc...`): no implementation file changed | PASS |
-| Debt markers and sync calls | grep `TBD|FIXME|XXX|TODO|HACK` over `src`, `scripts`, answer key; grep `SendRequestSync` | no markers; exactly three calls (Process 53, 73; Service 122), each with `..#SYNCTIMEOUT` | PASS |
+| Testes IRIS da fase | `bash scripts/run_tests.sh IssueTest PipelineTest ProductionTest RiskTest RuleTest ServiceTest WeatherTest ZoneTest MissingReadingTest ReplayRetryTest` | dez classes `passed`, 2421 asserts `(passed)`, zero `FAILED`, `All PASSED`, RC=0 | PASS |
+| Testes de host (check) | `python3 scripts/test_check_humidity.py` | 26 testes OK | PASS |
+| Testes de host (clima) | `python3 scripts/test_weather_data.py` | 13 testes OK | PASS |
+| Oraculo contra a chave | `python3 -I scripts/humidity_oracle.py --weather data/weather-replay.json --grace keep --zones data/zones.csv --readings data/sensor-readings.csv --run 2026-12-11 --run 2026-12-11@2026-11-26T23:00 --run 2026-12-11@2026-11-26T17:00 --check data/humidity-expected.json` | `ORACLE-MATCH` | PASS |
+| Producao viva contra a chave | `bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --other 0` | `CHECK-HUMIDITY-OK ... transitions=19 issues=3 impact=3` | PASS |
+| Estado da producao, somente leitura | `Production.Status()` e `Report()` via `scripts/iris.sh` | tres hosts habilitados com um job vivo cada, `@@JOBS-MISSING 0`, `@@NEEDSUPDATE 0`, `@@OTHER 0`, `@@COMPLETE 1`, sem `@@DUP`; tres issues abertas, uma por zona | PASS |
+| Issues vivas no SCO | `SELECT ... FROM SC_Data.Issue WHERE uid %STARTSWITH 'BasketRisk-humidity-'` | DOCK sev 3, RECEIVING sev 3, STORAGE sev 2, todas `open` | PASS |
+| Marcadores de divida | `grep TBD|FIXME|XXX|TODO|HACK` nos arquivos da fase | nenhum | PASS |
+| Chamadas sincronas | `grep SendRequestSync` fora de Test e TestSupport | tres chamadas, todas com `..#SYNCTIMEOUT` | PASS |
 
-Did the tests disturb the live replay? I judged before running them that they should not (same reasoning as the previous pass), and I read Status() and Report() after: three alive jobs, `@@NEEDSUPDATE 0`, `@@OTHER 0`, replay advancing. The tests use the zone id `TESTZONE`, the prefix `BasketRisk-test-humidity-` (the Operation refuses any other prefix, and `IssueTest` proves it), a test double for the director, and never call `Enable`, `SetSettings`, `Apply`, `Install` or `ResetState`. `compile.sh` recompiled the host classes with unchanged source. Before and after, the Service job was the same (`SystemSignal:13703`), the Process and Operation jobs stayed alive, `@@NEEDSUPDATE 0`, `@@OTHER 0`, and the replay kept advancing. Nothing was restarted.
+Nao recompilei as classes (`compile.sh` altera o container) e nao reiniciei nada. Os testes rodaram contra as classes ja compiladas, e `git status` mostra a arvore limpa de mudancas em `src/` (so `.planning/research/` nao rastreado), de modo que o codigo compilado corresponde ao codigo do repositorio ate onde os testes conseguem mostrar.
 
-### What I did NOT re-run, and why
+## O que NAO re-executei, e por que
 
-- `check_humidity.sh` against the live production: forbidden and pointless now, the replay is at 2026-11-20T06:00. The production-vs-key result for G-02-2 is recorded evidence from 02-10 Task 3 (02-NOTES.md, commits 9cc2a7c, 9171e4a for the approval), corroborated by my own re-derivation of the key, the passing pipeline tests against real SCO and `test_check_humidity.py`.
-- The live Open-Meteo switch and return to replay: recorded evidence only.
-- The 02-10 restart sequence (`Enable(0)`, `Enable(1)`, `SetSettings`, `SetSetting`) and the two fast replays: recorded evidence only; they restart hosts.
-- Any real timeout of a sync call: never exercised anywhere (L1).
+- A troca real para o Open-Meteo vivo e a volta: exige recriar o container. Evidencia gravada em 02-NOTES.md.
+- Qualquer `SendRequestSync` chegando de fato a 30 s (L1): nunca exercitado em lugar nenhum.
+- `Enable`, `SetSettings`, `Apply`, reinicio de hosts: proibidos para mim aqui.
 
-### Prohibitions and decisions honored
+## Probe Execution
 
-| Check | Result |
-|---|---|
-| Nothing under `sco-ce-setup/`, `sco-workbench/`, `dataset/` changed | `git diff` of `dataset/` since the first commit is empty; `sco-ce-setup/` and `sco-workbench/` are untracked clones with no tracked-file modification (`git status` of both shows only untracked runtime and data folders, `webgateway` logs); nothing in this phase's commits touches them. |
-| GRACE=keep, LOT=today, severity map 2/2 and 3/3, close time 2 h, zone values D-14 | Unchanged by the gap plans (Rule GRACE parameter, Exposure, Operation severity parameters not in the diff except the peak additions); `RuleTest`, `IssueTest`, `ZoneTest` passed. |
-| G-02-2 A1, A2, A4 and "no hold period was chosen, level still lowers" | Honored (see G-02-2 evidence). The level still lowers from critical to alert as the rule says; no hold was added. |
-| SYNC_TIMEOUT_SECONDS=30, APPLY_UPDATE_TIMEOUT_SECONDS=120, single update, no retry, batching, Status jobs, Q1 to Q3 | Honored in code (see G-02-3 evidence); Q3 (one SetSettings for CallInterval and Today) honored in the recorded 02-10 run. |
-| Nothing invented | No new thresholds, durations or tunables; L7 explicitly left undecided and flagged for the author. |
-| Restart only with the author's approval | `APPROVED_RESTART_HOSTS=yes` recorded in 02-NOTES.md and commit 9171e4a before 02-10 Task 3. |
-| No Enable, SetSetting, SetSettings, Install, Apply, UpdateProduction by me; no container or host restart; no edit except this file | Confirmed. |
+Nenhum `probe-*.sh` declarado nesta fase. Nao se aplica.
 
-### Probe Execution
+## Anti-Patterns Encontrados
 
-No `probe-*.sh` scripts are declared by this phase. Not applicable.
-
-### Requirements Coverage
-
-| Requirement | Status | Evidence |
-|---|---|---|
-| HUM-01 | SATISFIED | Truth 1; also 02-11 (sync timeout, wired; behavior of the timeout itself unverified, truth 8) |
-| HUM-02 | SATISFIED (recorded live run) | Truth 2 |
-| HUM-03 | SATISFIED | Truth 3 |
-| HUM-04 | SATISFIED | Truths 1 and 6 (peak and episodes on the rule level) |
-| HUM-05 | SATISFIED | Truth 5 |
-| ISS-01 | SATISFIED | Truth 4; 02-11 plan also claims it |
-| ISS-02 | SATISFIED | Truths 4 and 6 (same issue through lower, close, reopen) |
-| ISS-04 | SATISFIED | Truth 4 (2 h close, author decision). Note: REQUIREMENTS.md line 36 still reads "value to be defined by the author"; the value was decided, the wording is stale. |
-
-No orphaned Phase 2 requirement: REQUIREMENTS.md maps exactly HUM-01..05, ISS-01, ISS-02, ISS-04 to Phase 2 and the plans claim them. ISS-03 belongs to Phase 3.
-
-### Anti-Patterns Found
-
-| File | Line | Pattern | Severity | Impact |
+| Arquivo | Linha | Padrao | Severidade | Impacto |
 |---|---|---|---|---|
-| (none) | | `TBD`, `FIXME`, `XXX`, `TODO`, `HACK`, placeholder grep over the phase's src and scripts | none | no debt markers |
+| (nenhum) | | `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` | nenhum | sem marcadores de divida |
 
-### Advisory (carried, none blocking)
+## Revisao de Codigo (02-REVIEW.md, consultiva)
 
-| # | Finding | Category | Why advisory |
+0 criticos, 4 avisos. Considerados, nenhum bloqueia:
+
+- **WR-01** reproduzi: `Rule.Evaluate(40,"",0,0,0,50,60,0,2,"keep")` devolve `critical` com RH 40. Basta editar `ConsecutiveHours` para 0 no Portal para toda zona abrir issue critica. Os valores decididos estao corretos; e risco de configuracao manual, nao falha do objetivo da fase. Vale decidir se entra validacao (nao inventei nenhum valor).
+- **WR-02**, **WR-03**, **WR-04**: ver `advisory:` no frontmatter.
+
+## Verificacao Humana Necessaria
+
+Nenhuma pendente. Os dois itens humanos do ciclo anterior (painel DETAILS do Workbench, UAT teste 9 `pass`; decisao do autor sobre a verdade 8) seguem resolvidos e nada nas mudancas posteriores os reabre: `02-UAT.md` esta `status: complete`.
+
+## Itens Aceitos (autor, 2026-12-02), ainda validos
+
+| # | Item | Aceito por | Consequencia |
 |---|---|---|---|
-| 1 | Peak shown on a still-open critical issue is the value as of the last state change (A3) | design | Matches the plan, not contradicted by the author; flag it so it is a conscious choice |
-| 2 | `02-VALIDATION.md` still lists `python3 -I -m unittest scripts/test_weather_data.py`, which fails under `-I`; the script form passes | docs | Stale command, no code defect (carried from the 12-01 report) |
-| 3 | `REQUIREMENTS.md` ISS-04 wording is stale (see above) | docs | No code impact |
-| 4 | L4: the concurrent `Ens.ScheduleHandler` update is unexplained and was not part of the author's acceptance | reliability | Outside our code; not a must-have truth; worth keeping in mind before the live demo |
+| L1 | Nenhum `SendRequestSync` real chegou ao timeout de 30 s | autor | Verdade 8 carregada como PASSED (override); espera limitada presente e ligada, nunca exercitada |
+| L2 | Parada chegando no primeiro ciclo do Service e bem sucedida em 120 s e argumentada, nao exercitada | autor | idem |
+| L7 | O Process pode segurar cerca de 150 s (acima dos 120 s) se a Operation nao responder; nenhum valor decidido | autor | risco aceito; nenhum parametro inventado |
 
-### Human Verification Required
+Nao aceitos, seguem como risco consultivo: L4 (atualizacao concorrente do `Ens.ScheduleHandler`, inexplicada, fora do nosso codigo) e as classificacoes L3 e L5 do relatorio anterior.
 
-None outstanding. Both items from the previous report are resolved:
+## Resumo de Lacunas
 
-- Workbench DETAILS pane of the DOCK issue: done by the author, UAT test 9 `pass` (peakRh 81.7, peakHour 2026-11-26T17:00Z, criticalEpisodes 2).
-- Author decision on truth 8 and limits L1 to L7: recorded in 02-NOTES.md as `ACCEPTED_LIMITS=L1,L2,L7` (L3 to L6 stay as classified by the verifier above).
-
-### Accepted Items (author, 2026-12-02)
-
-| # | Item | Accepted by | Consequence |
-|---|---|---|---|
-| L1 | No real `SendRequestSync` has reached its 30 s timeout | author | Truth 8 carried as PASSED (override); the bounded wait is present and wired, never exercised |
-| L2 | A stop arriving during the Service's first cycle succeeding within 120 s is argued, not exercised | author | same |
-| L7 | Process can hold about 150 s (above the 120 s update timeout) while the Operation does not answer; no value decided | author | risk accepted; no tunable invented |
-
-Not accepted, still open as advisory: L4 (unexplained concurrent `Ens.ScheduleHandler` update, outside our code). L3 (real `ErrJobNotStopped` path covered only by a test double) and L5 (repeated first sample argued sound) stay as classified: accepted risk and low risk.
-
-### Gaps Summary
-
-No gaps. G-02-2 is closed, independently corroborated, and now confirmed by the author in the Workbench DETAILS pane. G-02-3 is closed for everything that can be checked without provoking the failure; the promise that a sync call can never block forever is wired but unproven by any test or event, and the author accepted that explicitly (L1, L2, L7). The status is `passed` on that basis: the phase goal holds in the code and on the running production, with the stated, owned limits.
+Sem lacunas. O objetivo da fase se sustenta no codigo e na producao viva de hoje: tres issues SCO, uma por zona em risco, com severidade que sobe e desce na mesma issue, pico e episodios gravados, e a producao concorda com um oraculo independente. As mudancas das fases 3 e 6 nao regrediram nenhum requisito de HUM-01..05, ISS-01, ISS-02 e ISS-04.
 
 ---
 
-_Verified: 2026-12-02T22:30:00Z_
-_Verifier: Claude (gsd-verifier)_
+_Verificado: 2026-12-10T12:00:00Z_
+_Verificador: Claude (gsd-verifier)_
