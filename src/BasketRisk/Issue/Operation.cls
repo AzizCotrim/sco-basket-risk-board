@@ -354,7 +354,8 @@ ClassMethod MessageOf(result As %DynamicObject) As %String
 }
 
 /// reset: delete every issue whose uid starts with uidPrefix and nothing else (D-21).
-/// Ok=1 only when every delete answered 200.
+/// Ok=1 only when every delete answered 200. A uid the SQL match returned that does not start with
+/// uidPrefix in the exact case is skipped, not deleted and not a failure.
 ClassMethod DoReset(resp As BasketRisk.Issue.Response, uidPrefix As %String)
 {
     set sc=##class(BasketRisk.Issue.Api).ListUids(uidPrefix,.uids)
@@ -362,12 +363,14 @@ ClassMethod DoReset(resp As BasketRisk.Issue.Response, uidPrefix As %String)
         do ..Fail(resp,"listing failed: "_$system.Status.GetErrorText(sc))
         quit
     }
-    set deleted=0,failed=0
+    set deleted=0,failed=0,skipped=0
     set iterator=uids.%GetIterator()
     while iterator.%GetNext(,.uid) {
-        // the SQL prefix match may be looser than a plain string compare, so check each uid again
+        // the SQL prefix match is case-insensitive, so check each uid again with an exact compare. A uid
+        // that differs from the prefix only by case is not ours: it is left alone and counted apart,
+        // never as a failed delete, or it would stall the replay reset forever (review WR-02)
         if $extract(uid,1,$length(uidPrefix))'=uidPrefix {
-            set failed=failed+1
+            set skipped=skipped+1
             continue
         }
         do ##class(BasketRisk.Issue.Api).Delete(uid,.code)
@@ -378,7 +381,7 @@ ClassMethod DoReset(resp As BasketRisk.Issue.Response, uidPrefix As %String)
         }
     }
     set resp.Ok=(failed=0)
-    set resp.Message="deleted "_deleted_", failed "_failed
+    set resp.Message="deleted "_deleted_", failed "_failed_", skipped "_skipped
 }
 
 }

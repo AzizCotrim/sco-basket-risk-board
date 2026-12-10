@@ -59,11 +59,12 @@ Method OnBeforeOneTest(testname As %String) As %Status
     quit $$$OK
 }
 
-/// Removes every test issue, including the sentinel of TestResetOnlyPrefix.
+/// Removes every test issue, including the sentinels of TestResetOnlyPrefix and TestResetSkipsForeignCase.
 ClassMethod Clean()
 {
     do ##class(BasketRisk.Issue.Operation).Apply(..Req("reset","","",""),.resp,..#PREFIX,..#SOURCE,..Window())
     do ##class(BasketRisk.Issue.Api).Delete("BasketRisk-test-sentinel",.code)
+    do ##class(BasketRisk.Issue.Api).Delete(..Foreign(),.code)
 }
 
 /// The run of the zone key whose today is TODAY, or "".
@@ -777,12 +778,41 @@ Method TestResetOnlyPrefix()
     do $$$AssertEquals(resp.Ok,1,"a second zone opened: "_resp.Message)
     do ..Do(..Req("reset"),.resp)
     do $$$AssertEquals(resp.Ok,1,"reset Ok: "_resp.Message)
-    do $$$AssertEquals(resp.Message,"deleted 2, failed 0","reset deleted the two zone issues")
+    do $$$AssertEquals(resp.Message,"deleted 2, failed 0, skipped 0","reset deleted the two zone issues")
     do $$$AssertEquals(..Rows(..#PREFIX_..#ZONE,.r),0,..#ZONE_" issue is gone")
     do $$$AssertEquals(..Rows(..#PREFIX_..#EMPTYZONE,.r),0,..#EMPTYZONE_" issue is gone")
     do $$$AssertEquals(..Rows(sentinel,.r),1,"the sentinel survived the reset")
     do ##class(BasketRisk.Issue.Api).Delete(sentinel,.code)
     do $$$AssertEquals(code,200,"the test deleted the sentinel itself")
+}
+
+/// A uid that differs from the test prefix only by case, which the case-insensitive SQL match returns.
+ClassMethod Foreign() As %String
+{
+    quit $zconvert(..#PREFIX,"U")_"foreign"
+}
+
+/// A foreign-case uid under the prefix is skipped: it is not deleted and does not fail the reset, or
+/// the replay would stall forever (review WR-02).
+Method TestResetSkipsForeignCase()
+{
+    set foreign=..Foreign()
+    set body={}
+    set body.uid=foreign
+    set body.impactedObjectType="Product"
+    set body.impactedObjectId="PART001"
+    set body.source=..#SOURCE
+    do ##class(BasketRisk.Issue.Api).Create(body,.code)
+    do $$$AssertEquals(code,201,"the foreign-case issue was created")
+    do ..Do(..Req("open","alert",55.21,"2026-11-21T03:00"),.resp)
+    do $$$AssertEquals(resp.Ok,1,"a zone issue opened: "_resp.Message)
+    do ..Do(..Req("reset"),.resp)
+    do $$$AssertEquals(resp.Ok,1,"reset is Ok with a foreign-case uid under the prefix: "_resp.Message)
+    do $$$AssertEquals(resp.Message,"deleted 1, failed 0, skipped 1","one deleted, the foreign-case uid skipped")
+    do $$$AssertEquals(..Rows(..#PREFIX_..#ZONE,.r),0,..#ZONE_" issue is gone")
+    do $$$AssertEquals(..Rows(foreign,.r),1,"the foreign-case issue survived")
+    do ##class(BasketRisk.Issue.Api).Delete(foreign,.code)
+    do $$$AssertEquals(code,200,"the test deleted the foreign-case issue itself")
 }
 
 /// A prefix that is empty, short, or without the trailing hyphen is refused and deletes nothing.
