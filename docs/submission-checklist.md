@@ -6,17 +6,46 @@ Contest dates (ET): internal delivery 2026-12-18, video 2026-12-19, **last commi
 
 **A late run never holds publication or the submission (D-12, D-33).** The repo goes public by 2026-12-16 even when the final clean-clone run or the redeploy (06-15) is still pending.
 
+## What is left for you (as of 2026-12-09)
+
+Everything Claude can check is done and passes (see [Checks done](#checks-done)). What remains needs your accounts, in this order. Do not wait for the dates: each one is a ceiling.
+
+| Order | Your step | Latest by | Section |
+|-------|-----------|-----------|---------|
+| 1 | Open every tracked image and confirm none shows a name, address or token | before step 2 | [1](#1-run-the-scan) |
+| 2 | Make the repo public | **2026-12-16** | [3](#3-make-the-repo-public) |
+| 3 | Open Exchange: create the app, tick "Publish in Package manager", submit for review | right after step 2, well before 2026-12-18 | [4](#4-open-exchange) |
+| 4 | Apply to the contest from the app page | **2026-12-18** | [5](#5-apply-to-the-contest) |
+| 5 | Record the video (5 minutes at most) and add its link | **2026-12-19** | [6](#6-video) |
+| 6 | After the IPM review, install once with `zpm` on a disposable instance | before 2026-12-20 | [7](#7-after-the-ipm-review) |
+
+When you have the links (repo, Open Exchange page, contest application confirmation, video or "video later"), give them to Claude: it adds them to the README and `docs/openexchange.md` and runs `test_readme.py`. The Bonus Table row Video stays unclaimed until the video link works.
+
+## Checks done
+
+Final publish-ready check on commit `f8d7c5b` (2026-12-09). No request was sent to the server for it (D-11): the demo state is copied from the outcome lines of `.planning/phases/06-packaging-and-demo/06-NOTES.md`.
+
+| Check | Result | Date |
+|-------|--------|------|
+| Quick tests: `python3 -I -m unittest discover -s scripts -p 'test_*.py'` | 390 tests, `OK` | 2026-12-09 |
+| README test: `python3 -I -m unittest discover -s scripts -p 'test_readme.py'` | 22 tests, `OK` | 2026-12-09 |
+| Publication scan: `bash scripts/scan_publish.sh` | `SCAN-PUBLISH-OK findings=0 accepted=32` | 2026-12-09 |
+| Clean-clone run 2 (06-NOTES.md, "Clean-clone run 2") | `BOOTSTRAP-OK steps=ready,passwords,production,dataset-fetch,ipm,app,dataset,weather,zone-data,replay,board,checks elapsed=410s`, `CHECK-IPM-OK module=basket-risk-board version=1.0.0 checks=10` | 2026-12-09 |
+| Demo redeploy (06-NOTES.md, "Clean-clone run 2", deploy outcome) | `CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=46 ca=system` | 2026-12-09 |
+
+The deployed commit (`15925b8`) differs from the submitted tree only by README, Open Exchange and notes edits (06-15 SUMMARY).
+
 ## Order of the steps
 
-| # | Step | Latest by | Done when |
-|---|------|-----------|-----------|
-| 1 | Run the publication scan and decide each finding | as soon as 06-13 is complete | `bash scripts/scan_publish.sh` ends with `SCAN-PUBLISH-OK` |
-| 2 | Final clean-clone run and redeploy of the demo (06-15) | before step 3 when possible, never holding it | the clean-clone run and `CHECK-DEMO-OK` pass, or the run is recorded as pending |
-| 3 | Make the repo public | 2026-12-16 | the repo opens in a private browser window without signing in |
-| 4 | Open Exchange: new app, with "Publish in Package manager" ticked | right after step 3, well before 2026-12-18 | the app is submitted for review |
-| 5 | Apply to the contest | 2026-12-18 | the application shows on the Open Exchange page |
-| 6 | Record the video and add its link | 2026-12-19 | the link is on Open Exchange and in the README |
-| 7 | After the IPM review, install once with `zpm` | after the review, before 2026-12-20 | the install works on a disposable instance |
+| # | Step | Latest by | Done when | Status |
+|---|------|-----------|-----------|--------|
+| 1 | Run the publication scan and decide each finding | as soon as 06-13 is complete | `bash scripts/scan_publish.sh` ends with `SCAN-PUBLISH-OK` | scan done 2026-12-09 (`findings=0 accepted=32`); your look at the images is still open |
+| 2 | Final clean-clone run and redeploy of the demo (06-15) | before step 3 when possible, never holding it | the clean-clone run and `CHECK-DEMO-OK` pass, or the run is recorded as pending | done 2026-12-09 (`BOOTSTRAP-OK`, `CHECK-IPM-OK checks=10`, `CHECK-DEMO-OK checks=46 ca=system`) |
+| 3 | Make the repo public | 2026-12-16 | the repo opens in a private browser window without signing in | open |
+| 4 | Open Exchange: new app, with "Publish in Package manager" ticked | right after step 3, well before 2026-12-18 | the app is submitted for review | open |
+| 5 | Apply to the contest | 2026-12-18 | the application shows on the Open Exchange page | open |
+| 6 | Record the video and add its link | 2026-12-19 | the link is on Open Exchange and in the README | open |
+| 7 | After the IPM review, install once with `zpm` | after the review, before 2026-12-20 | the install works on a disposable instance | open |
 
 ## 1. Run the scan
 
