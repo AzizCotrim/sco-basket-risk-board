@@ -388,14 +388,14 @@ Author decisions (2026-12-08): approved as Phase 7; the author states the "Commu
 Open points for discuss: how routes are added (UrlMap is not assumed to be inherited), use of the hand-written docs/openapi.json versus a generated spec, offline swagger-ui assets and their license, the demo proxy allow-list, and an honest "how it helps Sam" text.
 **Requirements**: BON-01
 **Depends on:** Phase 4
-**Plans:** 1/6 plans executed
+**Plans:** 2/6 plans executed
 
 Plans:
 **Wave 1**
 - [x] 07-01-PLAN.md — wave 1: author's legitimacy check of swagger-ui-dist 5.36.0 and idea DPI-I-767 text and status, then vendor its files with checksums and licence (D-06); PHASE7-BASE and the deploy ref rule for 06-12
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 07-02-PLAN.md — wave 2: spike on the dev instance (2026-12-09, two hours): /docs from an inherited hook, sign-in front class, assets and spec, author's go/no-go (D-13)
+- [x] 07-02-PLAN.md — wave 2: spike on the dev instance (2026-12-09, two hours): /docs from an inherited hook, sign-in front class, assets and spec, author's go/no-go (D-13)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 07-03-PLAN.md — wave 3: setup_lots.sh and the exact-state DispatchClass upgrade (D-15) applied to the author's instance, with tests and Lot/briefing regression

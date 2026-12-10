@@ -1,18 +1,18 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 06
-current_phase_name: Packaging and Demo
+current_phase: 7
+current_phase_name: Community Idea DPI-I-767 API docs
 status: executing
-stopped_at: Completed 07-01-PLAN.md
-last_updated: "2026-12-10T00:52:37.242Z"
+stopped_at: Completed 07-02-PLAN.md
+last_updated: "2026-12-10T09:16:19.536Z"
 last_activity: 2026-12-09
-last_activity_desc: Phase 06 execution started
-state_head: ecb49a3b1982263b28d812a3ad445c5a19fbe7fa
+last_activity_desc: Phase 7 execution started
+state_head: cba0c8ab9d6309399c06b8b3af6916dfbb5b83ac
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 92
-  completed_plans: 86
+  completed_plans: 87
   percent: 71
 ---
 
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-07)
 
 **Core value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why (humidity, expiring lots, late supply).
-**Current focus:** Phase 06 — Packaging and Demo
+**Current focus:** Phase 7 — Community Idea DPI-I-767 API docs
 
 ## Current Position
 
-Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 16 of 16
-Status: Executing Phase 06
-Last activity: 2026-12-09 — Phase 06 execution started
+Phase: 7 (Community Idea DPI-I-767 API docs) — EXECUTING
+Plan: 3 of 6
+Status: Ready to execute
+Last activity: 2026-12-09 — Phase 7 execution started
 
 Progress: [███████░░░] 71%
 
@@ -144,6 +144,7 @@ Progress: [███████░░░] 71%
 | Phase 06 P13 | 18 min | 3 tasks | 5 files |
 | Phase 06 P14 | 25min | 3 tasks | 8 files |
 | Phase 07 P01 | 5 min | 2 tasks | 10 files |
+| Phase 07 P02 | 11min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -308,6 +309,9 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-14: author accepted scan findings 1-6 and 12-37, fixed home paths 7-11 in HEAD, rotated none; history not rewritten (D-28); the author still opens the 5 images personally
 - [Phase 06]: 06-14: docs/scan-accepted.txt matches by rule and file for tree and history; rerun scan_publish.sh before making the repo public
 - [Phase 07]: 07-01: Swagger UI 5.36.0 vendored from the sha512-checked tarball with no package manager; PHASE7-BASE is 6c98d6270e0ece04a0aa30528cf417367d4dfa2a and deploy refs must be at or before it, or at or after PHASE7-GREEN/PHASE7-REMOVED
+- [Phase 07]: 07-02: go with the hook mechanism as built (GO-NOGO go 2026-12-10); DOCS-STORAGE is SC so no BasketRisk.Docs package mapping is needed
+- [Phase 07]: 07-02: the spec server URL takes the case of the request URL, because %request.Application is lower-cased by the web server
+- [Phase 07]: 07-02: A10 (Content-Security-Policy) stays open until the Console of the docs page is read in the browser check of plan 07-06
 
 ### Pending Todos
 
@@ -335,6 +339,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T00:52:36.321Z
-Stopped at: Completed 07-01-PLAN.md
+Last session: 2026-12-10T09:16:18.774Z
+Stopped at: Completed 07-02-PLAN.md
 Resume file: None
