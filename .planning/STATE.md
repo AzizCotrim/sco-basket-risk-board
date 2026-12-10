@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Packaging and Demo
 status: executing
-stopped_at: Completed 06-14-PLAN.md
-last_updated: "2026-12-10T00:18:16.971Z"
+stopped_at: Completed 07-01-PLAN.md
+last_updated: "2026-12-10T00:52:37.242Z"
 last_activity: 2026-12-09
-last_activity_desc: Phase 06 execution resumed (wave continue)
-state_head: 23b3de4d45c8ee54feeb40eaeb39ea425df382ab
+last_activity_desc: Phase 06 execution started
+state_head: ecb49a3b1982263b28d812a3ad445c5a19fbe7fa
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 92
-  completed_plans: 85
+  completed_plans: 86
   percent: 71
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 06 (Packaging and Demo) — EXECUTING
-Plan: 14 of 16
-Status: Ready to execute
-Last activity: 2026-12-09 — Phase 06 execution resumed (wave continue)
+Plan: 16 of 16
+Status: Executing Phase 06
+Last activity: 2026-12-09 — Phase 06 execution started
 
 Progress: [███████░░░] 71%
 
@@ -143,6 +143,7 @@ Progress: [███████░░░] 71%
 | Phase 06 P11 | 60min | 3 tasks | 6 files |
 | Phase 06 P13 | 18 min | 3 tasks | 5 files |
 | Phase 06 P14 | 25min | 3 tasks | 8 files |
+| Phase 07 P01 | 5 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -306,6 +307,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-13: tagline 1, TL;DR and demo script approved; claimed bonuses are Dataset, Embedded Python, BI, Docker and IPM (unpublished); Online Demo, Community Idea and Find a Bug not claimed until there is a link; LICENSE copyright line undecided
 - [Phase 06]: 06-14: author accepted scan findings 1-6 and 12-37, fixed home paths 7-11 in HEAD, rotated none; history not rewritten (D-28); the author still opens the 5 images personally
 - [Phase 06]: 06-14: docs/scan-accepted.txt matches by rule and file for tree and history; rerun scan_publish.sh before making the repo public
+- [Phase 07]: 07-01: Swagger UI 5.36.0 vendored from the sha512-checked tarball with no package manager; PHASE7-BASE is 6c98d6270e0ece04a0aa30528cf417367d4dfa2a and deploy refs must be at or before it, or at or after PHASE7-GREEN/PHASE7-REMOVED
 
 ### Pending Todos
 
@@ -333,6 +335,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T23:19:44.558Z
-Stopped at: Completed 06-14-PLAN.md
+Last session: 2026-12-10T00:52:36.321Z
+Stopped at: Completed 07-01-PLAN.md
 Resume file: None
