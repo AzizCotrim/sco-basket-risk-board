@@ -373,14 +373,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 (Phases 4 and 5
 
 ## Backlog
 
-### Phase 999.1: Follow-up — Phase 05 deferred UAT follow-up: Test 5 (BACKLOG)
-
-**Goal:** Resolve the UAT checkpoint deferred during Phase 05 verification
-**Source phase:** 05
-**Deferred at:** 2026-12-07 during /gsd-verify-work 05 session completion
-**Follow-ups:**
-- [ ] Test 5: 1 P - test the briefing page with a screen reader in Phase 6 (view line and unavailable blocks announced) (deferred 2026-12-07)
-
 ### Phase 7: Community Idea DPI-I-767 API docs
 
 **Goal:** Implement Ideas Portal idea DPI-I-767 (https://ideas.intersystems.com/ideas/DPI-I-767): a `%CSP.REST` dispatch class gets interactive API documentation (`/docs`) automatically, applied to the Lot API (bonus Community Idea, BON-01).

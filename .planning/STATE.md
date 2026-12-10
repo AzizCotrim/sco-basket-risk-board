@@ -320,7 +320,6 @@ Recent decisions affecting current work:
 - [Phase 6]: Before merging into main: git deletes the local `dataset/` folder, which main still tracks (06 deferred-items.md)
 - [Phase 6]: UI review findings (05-UI-REVIEW.md), including the cramped board below 640px
 - [Phase 6]: A public demo needs a read-only user, no default password, no exposed 1972 and HTTPS (05-SECURITY.md)
-- [Phase 6]: Test the briefing page with a screen reader (ROADMAP.md backlog 999.1)
 
 ### Blockers/Concerns
 

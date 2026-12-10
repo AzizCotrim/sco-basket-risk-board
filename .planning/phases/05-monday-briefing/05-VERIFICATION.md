@@ -104,7 +104,7 @@ coincidental_reliance_items:
 **Status:** passed
 **Re-verification:** Yes, after gap closure (commit c59b376). The previous report (gaps_found, 112/113) had one gap, in the checking tool.
 
-The phase goal holds on the running instance and the single gap is closed. `bash scripts/check_briefing.sh` (full run, all nine checks) now prints `CHECK-BRIEFING-OK`. The screen reader test (`05-UAT.md` test 5) was deferred by the author on 2026-12-07 and is tracked in ROADMAP.md backlog 999.1. The author confirmed on 2026-12-10 that it is not needed to close this phase, so it is a recorded deferral, not an open human item. No gap and no blocker remain.
+The phase goal holds on the running instance and the single gap is closed. `bash scripts/check_briefing.sh` (full run, all nine checks) now prints `CHECK-BRIEFING-OK`. The screen reader test (`05-UAT.md` test 5) was deferred by the author on 2026-12-07 and was dropped from the backlog by the author on 2026-12-10 (the ARIA markup is in the page; no real screen reader run). The author confirmed on 2026-12-10 that it is not needed to close this phase, so it is a recorded deferral, not an open human item. No gap and no blocker remain.
 
 ## Gap closure check (c59b376)
 
@@ -233,7 +233,7 @@ No `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` or `PLACEHOLDER` in `web/index.html`; n
 
 ### Deferred (not blocking)
 
-1. **Screen reader on `web/index.html`** (`05-UAT.md` test 5): deferred by the author on 2026-12-07, tracked in ROADMAP.md backlog 999.1; accepted as not needed to close the phase on 2026-12-10.
+1. **Screen reader on `web/index.html`** (`05-UAT.md` test 5): deferred by the author on 2026-12-07, dropped from the backlog by the author on 2026-12-10 (the ARIA markup is in the page; no real screen reader run).
 
 ### Gaps Summary
 
