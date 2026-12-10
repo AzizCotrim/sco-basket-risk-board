@@ -5,7 +5,9 @@
 /// The humidity issues of the demo board are never touched: state B (no open issue) reads a prefix
 /// that has no issue, and state A is reproduced with test issues under BasketRisk-test-lots-, removed
 /// before and after the class. Tests that change a live table do it inside a transaction that is rolled
-/// back; run them while no check script runs and the replay is not advancing.
+/// back. OnBeforeAllTests refuses to run the class while the humidity Service is enabled in the running
+/// SCO production and its board is not complete (review WR-05), with a failure that says why and how to
+/// proceed. The guard only reads the production and the board. Run the class while no check script runs.
 ///
 /// The humidity board of a call is the key's board of the state its prefix reproduces, never the board
 /// of the running production; the board tests pass their own boards.
@@ -44,6 +46,10 @@ Property Level As %Integer;
 
 Method OnBeforeAllTests() As %Status
 {
+    set sc=..ReplayState(.serviceOn,.complete)
+    if $$$ISERR(sc) quit sc
+    set sc=..ReplayGuard(serviceOn,complete)
+    if $$$ISERR(sc) quit sc
     do ..Clean()
     quit $$$OK
 }
@@ -65,6 +71,46 @@ Method OnAfterOneTest(testname As %String) As %Status
 {
     while $tlevel>..Level {
         trollback 1
+    }
+    quit $$$OK
+}
+
+/// The decision of the refuse-to-run guard (review WR-05, fallback): the class is refused when the
+/// humidity Service is enabled and its board is not complete, because the replay is still advancing and
+/// the humidity Process could read the live rows these tests change inside their transactions. Pure: no
+/// reads, no writes. Fail closed: a blank or unknown input counts as "Service on" or "board not
+/// complete", so only a Service known to be off (0) or a board known to be complete (1) lets the class run.
+ClassMethod ReplayGuard(serviceOn As %Boolean, complete As %Boolean) As %Status
+{
+    if serviceOn'=0&&(complete'=1) {
+        quit $$$ERROR($$$GeneralError,"LotServiceTest refused to run (review WR-05): the humidity Service "_##class(BasketRisk.Lot.Stock).#SERVICE_" is enabled in the running SCO production and its humidity board is not complete, so the replay is still advancing and the humidity Process could read the live SC_Data.BasketRiskLotZone, SC_Data.ProductInventory and SC_Data.BOM rows that these tests change inside their transactions. Wait until the humidity board is complete (Event Log line 'BasketRisk replay complete', BasketRisk_Humidity.BoardState Complete=1) or disable the Service, then run the class again. Nothing was changed: the guard only reads the production and the board.")
+    }
+    quit $$$OK
+}
+
+/// The state the guard decides on (review WR-05). Read only: IsRunning, the saved Enabled flag of the
+/// Service item in the production configuration, and BoardState.Read of the board the Lot API reads.
+/// serviceOn is 1 only when SCO's production is running and the item is enabled; a missing item is 0.
+/// A failed read is an error, never OK (fail closed).
+ClassMethod ReplayState(Output serviceOn As %Boolean, Output complete As %Boolean) As %Status
+{
+    set (serviceOn,complete)=""
+    set name=##class(BasketRisk.Lot.Stock).#SERVICE
+    set serviceOn=0
+    if ##class(BasketRisk.Setup.Production).IsRunning() {
+        set prodName=##class(BasketRisk.Setup.Production).#PRODUCTION
+        set prod=##class(Ens.Config.Production).%OpenId(prodName,,.sc)
+        if '$isobject(prod) {
+            set (serviceOn,complete)=""
+            quit $$$ERROR($$$GeneralError,"LotServiceTest cannot check the humidity Service (review WR-05): production "_prodName_" cannot be opened: "_$select($$$ISERR($get(sc,$$$OK)):$system.Status.GetErrorText(sc),1:"not found"))
+        }
+        set item=prod.FindItemByConfigName(name)
+        if $isobject(item) set serviceOn=$select(+item.Enabled:1,1:0)
+    }
+    set sc=##class(BasketRisk.Humidity.BoardState).Read(name,.complete,.lastHour)
+    if $$$ISERR(sc) {
+        set (serviceOn,complete)=""
+        quit $$$ERROR($$$GeneralError,"LotServiceTest cannot check the humidity board (review WR-05): "_$system.Status.GetErrorText(sc))
     }
     quit $$$OK
 }
@@ -769,6 +815,32 @@ Method TestBadSecondBoard()
     do $$$AssertEquals(nextBody,internal,"next body")
     do $$$AssertEquals(packableStatus,"500 Internal Server Error","packable status")
     do $$$AssertEquals(packableBody,internal,"packable body")
+}
+
+/// The refuse-to-run guard (review WR-05): refuses when the Service is on and the board is not complete,
+/// and for unknown inputs; allows the other cases. Touches neither the production nor any table.
+Method TestReplayGuard()
+{
+    set sc=..ReplayGuard(1,0)
+    do $$$AssertStatusNotOK(sc,"Service on and board not complete refuses")
+    set text=$system.Status.GetErrorText(sc)
+    do $$$AssertTrue(text["LotServiceTest refused to run","the refusal says the class refused to run")
+    do $$$AssertTrue(text["WR-05","the refusal names the review finding")
+    do $$$AssertTrue(text[(##class(BasketRisk.Lot.Stock).#SERVICE_" is enabled"),"the refusal names the Service")
+    do $$$AssertTrue(text["board is not complete","the refusal names the board state")
+    do $$$AssertTrue(text["Wait until the humidity board is complete","the refusal gives the first way forward")
+    do $$$AssertTrue(text["disable the Service","the refusal gives the second way forward")
+    do $$$AssertTrue(text["Nothing was changed","the refusal says nothing was changed")
+    do $$$AssertStatusNotOK(..ReplayGuard(1,""),"an unknown completeness refuses")
+    do $$$AssertStatusNotOK(..ReplayGuard("",0),"an unknown Service flag refuses")
+    do $$$AssertStatusOK(..ReplayGuard(1,1),"Service on and board complete runs")
+    do $$$AssertStatusOK(..ReplayGuard(0,0),"Service off and board not complete runs")
+    do $$$AssertStatusOK(..ReplayGuard(0,1),"Service off and board complete runs")
+
+    set sc=..ReplayState(.on,.complete)
+    do $$$AssertStatusOK(sc,"the state is read")
+    do $$$AssertTrue((on=0)||(on=1),"the Service flag is 0 or 1")
+    do $$$AssertTrue((complete=0)||(complete=1),"the board completeness is 0 or 1")
 }
 
 /// The answer of packable for PROD002 in state B with the first board given and BOARDHOST as the board
