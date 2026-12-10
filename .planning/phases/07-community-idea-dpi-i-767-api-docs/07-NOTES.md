@@ -157,6 +157,7 @@ code. Plans 07-02 to 07-06 add their own `CODE-COMMITS` line.
 
 CODE-COMMITS 07-01: 149ecbc8a9f28594b0605ce243cdbde130453f83
 CODE-COMMITS 07-02: e0a8450c1fde60a5b4e06c9c0719ca37fc20256e 5287a67cb89deb16bdb7189f8ffec4c31f63d770 3f132433fcdff4b35ca41adaddcb920b684cc0d5 b30c01cc8459f3f0ae847333ceb7bb5762a8b3c2
+CODE-COMMITS 07-03: 3504de4e9a6e36bcd8c80248486398c26f025448 fa837b36fe5f2a319a43546f21d043b9978d413c
 
 ## Removal (D-13, D-18)
 
@@ -204,3 +205,7 @@ author's go/no-go, and valid whatever the spike showed.
 ```bash
 N=.planning/phases/07-community-idea-dpi-i-767-api-docs/07-NOTES.md; T='feat|fix|chore|test|docs|refactor|perf|style|build|ci'; if grep -qE '^(APPLIED: remove|GO-NOGO: drop) ' "$N" 2>/dev/null; then B=$(sed -n 's/^PHASE7-BASE: \([0-9a-f]\{40\}\)$/\1/p' "$N"); C=$(git log --format=%H -E --grep="^($T)\(07-0[1-6]\)" "$B"..HEAD -- . ':(exclude).planning' 2>/dev/null) || C=; m=0; for c in $C; do r=$(git log --format=%H -F --grep="This reverts commit $c." "$B"..HEAD) || r=; test -n "$r" || m=$((m+1)); done; F=$(for c in $C; do git show --format= --name-only --diff-filter=A "$c" || exit 1; done) || m=$((m+1)); a=$(for f in $F; do git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 && echo "$f"; done); test -n "$B" && test -n "$C" && test "$m" -eq 0 && test -z "$a" && grep -qE '^PHASE7-REMOVED: [0-9a-f]{40}$' .planning/phases/06-packaging-and-demo/06-NOTES.md && echo "REMOVAL-COMPLETE commits=$(printf '%s\n' $C | grep -c .)" | grep -c '^REMOVAL-COMPLETE commits=[1-9]'; else echo SKIP-NOT-REMOVE; fi
 ```
+
+## D-13 date trail
+
+D13-GREEN 07-03: 2026-12-10T06:20:13-03:00 et=2026-12-10

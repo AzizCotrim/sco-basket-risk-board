@@ -1,18 +1,18 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 7
+current_phase: 07
 current_phase_name: Community Idea DPI-I-767 API docs
 status: executing
-stopped_at: Completed 07-02-PLAN.md
-last_updated: "2026-12-10T09:16:19.536Z"
-last_activity: 2026-12-09
-last_activity_desc: Phase 7 execution started
-state_head: cba0c8ab9d6309399c06b8b3af6916dfbb5b83ac
+stopped_at: Completed 07-03-PLAN.md
+last_updated: "2026-12-10T09:21:10.916Z"
+last_activity: 2026-12-10
+last_activity_desc: Phase 07 execution started
+state_head: fa837b36fe5f2a319a43546f21d043b9978d413c
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 92
-  completed_plans: 87
+  completed_plans: 88
   percent: 71
 ---
 
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-07)
 
 **Core value:** Sam opens one page on a Monday morning and sees which baskets and which open store orders are at risk, and why (humidity, expiring lots, late supply).
-**Current focus:** Phase 7 — Community Idea DPI-I-767 API docs
+**Current focus:** Phase 07 — Community Idea DPI-I-767 API docs
 
 ## Current Position
 
-Phase: 7 (Community Idea DPI-I-767 API docs) — EXECUTING
-Plan: 3 of 6
+Phase: 07 (Community Idea DPI-I-767 API docs) — EXECUTING
+Plan: 4 of 6
 Status: Ready to execute
-Last activity: 2026-12-09 — Phase 7 execution started
+Last activity: 2026-12-10 — Phase 07 execution started
 
 Progress: [███████░░░] 71%
 
@@ -145,6 +145,7 @@ Progress: [███████░░░] 71%
 | Phase 06 P14 | 25min | 3 tasks | 8 files |
 | Phase 07 P01 | 5 min | 2 tasks | 10 files |
 | Phase 07 P02 | 11min | 3 tasks | 7 files |
+| Phase 07 P03 | 5 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -312,6 +313,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-02: go with the hook mechanism as built (GO-NOGO go 2026-12-10); DOCS-STORAGE is SC so no BasketRisk.Docs package mapping is needed
 - [Phase 07]: 07-02: the spec server URL takes the case of the request URL, because %request.Application is lower-cased by the web server
 - [Phase 07]: 07-02: A10 (Content-Security-Policy) stays open until the Console of the docs page is read in the browser check of plan 07-06
+- [Phase 07]: 07-03: compile.sh stays unchanged (DOCS-STORAGE SC); setup_lots.sh upgrades DispatchClass only from the exact value BasketRisk.API.Lots (D-15)
 
 ### Pending Todos
 
@@ -339,6 +341,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T09:16:18.774Z
-Stopped at: Completed 07-02-PLAN.md
+Last session: 2026-12-10T09:21:10.167Z
+Stopped at: Completed 07-03-PLAN.md
 Resume file: None
