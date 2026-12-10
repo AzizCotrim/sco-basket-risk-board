@@ -11,6 +11,11 @@ Class BasketRisk.Humidity.Exposure Extends %RegisteredObject
 /// Soft products of brief decision 2, comma separated (five items).
 Parameter SOFTPRODUCTS = "PART001,PART003,PART004,PART005,PART006";
 
+/// The table CheckLinks reads the lot to zone link from. A class constant, never input: a test double
+/// overrides it with a private copy so a test can show a lot without a link without touching the live
+/// table that the production and the Lot API read (review WR-03).
+Parameter LINKTABLE = "SC_Data.BasketRiskLotZone";
+
 /// Fails when a soft lot with stock has no zone link: no SC_Data.BasketRiskLotZone row of the lot
 /// that joins an existing SC_Data.BasketRiskZone (D-30, D-10). Without its link a lot drops out of
 /// ExposedLots in silence and would read as "no exposed soft lots". The Process preflight uses this
@@ -21,7 +26,7 @@ ClassMethod CheckLinks(Output unlinked As %Integer) As %Status
 {
     set unlinked=""
     set statement=##class(%SQL.Statement).%New()
-    set sc=statement.%Prepare("SELECT COUNT(*) AS n FROM SC_Data.ProductInventory p WHERE p.productId %INLIST ? AND p.quantity > ? AND NOT EXISTS (SELECT 1 FROM SC_Data.BasketRiskLotZone z JOIN SC_Data.BasketRiskZone b ON b.uid = z.zoneId WHERE z.lotId = p.uid)")
+    set sc=statement.%Prepare("SELECT COUNT(*) AS n FROM SC_Data.ProductInventory p WHERE p.productId %INLIST ? AND p.quantity > ? AND NOT EXISTS (SELECT 1 FROM "_..#LINKTABLE_" z JOIN SC_Data.BasketRiskZone b ON b.uid = z.zoneId WHERE z.lotId = p.uid)")
     if $$$ISERR(sc) quit sc
     set rs=statement.%Execute($listfromstring(..#SOFTPRODUCTS),0)
     if (rs.%SQLCODE<0)||'rs.%Next() quit $$$ERROR($$$GeneralError,"CheckLinks SQLCODE "_rs.%SQLCODE_" "_rs.%Message)

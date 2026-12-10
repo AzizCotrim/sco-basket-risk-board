@@ -128,13 +128,20 @@ ClassMethod CheckSettings(alert, crit, hours, toClose) As %Status
     quit $$$OK
 }
 
+/// The lot to zone link check of the preflight. A seam: a test double answers from a private copy of
+/// the link table, so no test has to change the live one (review WR-03).
+ClassMethod LinkCheck() As %Status
+{
+    quit ##class(BasketRisk.Humidity.Exposure).CheckLinks()
+}
+
 /// The inputs of every zone for one sample hour (see ZoneInputsFrom), for the zones of
 /// BasketRisk.Humidity.Zones.List(). The lot to zone link is checked first
 /// (BasketRisk.Humidity.Exposure.CheckLinks): a soft lot with stock and no zone is an error and inputs
 /// is 0 (D-30).
 ClassMethod ZoneInputs(hour As %String, mode As %String, Output inputs) As %Status
 {
-    set sc=##class(BasketRisk.Humidity.Exposure).CheckLinks()
+    set sc=..LinkCheck()
     if $$$ISERR(sc) {
         kill inputs
         set inputs=0

@@ -2,7 +2,9 @@
 /// (03-CONTEXT D-07, D-10, D-17). The expected values are read from data/zones.csv and the generated
 /// data/sensor-readings.csv, which scripts/run_tests.sh copies to /tmp/basketrisk-data/; the lookup
 /// reads the BasketRisk objects that scripts/setup_zones.sh loads from the same files. No zone value
-/// is typed here: a value change comes from the author's CSV, followed by the setup.
+/// is typed here: a value change comes from the author's CSV, followed by the setup. The missing-link
+/// tests never change the live SC_Data.BasketRiskLotZone, which the production and the Lot API read:
+/// they check a private copy without the link (BasketRisk.TestSupport.LinkScratch, review WR-03).
 Class BasketRisk.Test.ZoneTest Extends %UnitTest.TestCase
 {
 
@@ -17,21 +19,10 @@ Parameter NOREADING = "2026-12-12T00:00";
 /// First recorded replay hour, with a reading for every zone.
 Parameter FIRSTHOUR = "2026-11-20T00:00";
 
-/// Transaction level before the running test, for the guard in OnAfterOneTest.
-Property Level As %Integer;
-
-Method OnBeforeOneTest(testname As %String) As %Status
-{
-    set ..Level=$tlevel
-    quit $$$OK
-}
-
-/// Rolls back any transaction a failed test left open, so a deleted lot to zone link never stays.
+/// Empties the private link copy after each test.
 Method OnAfterOneTest(testname As %String) As %Status
 {
-    while $tlevel>..Level {
-        trollback 1
-    }
+    do ##class(BasketRisk.TestSupport.LinkScratch).Clear()
     quit $$$OK
 }
 
@@ -47,16 +38,6 @@ ClassMethod FirstLot(soft As %Boolean) As %String
     }
     if (rs.%SQLCODE<0)||'rs.%Next() quit ""
     quit rs.%GetData(1)
-}
-
-/// Deletes the zone link of one lot and returns the number of rows deleted. Call it only inside a
-/// transaction that is rolled back: the table is the live one.
-ClassMethod DeleteLink(lotUid As %String) As %Integer
-{
-    if $tlevel=0 quit 0
-    set rs=##class(%SQL.Statement).%ExecDirect(,"DELETE FROM SC_Data.BasketRiskLotZone WHERE lotId = ?",lotUid)
-    if rs.%SQLCODE<0 quit 0
-    quit rs.%ROWCOUNT
 }
 
 /// The data rows of a CSV file of the data directory as rows(n, column name) = value, with the
@@ -247,33 +228,23 @@ Method TestCheckLinksOk()
 }
 
 /// A soft lot with stock and no zone link is an error that names the count and the setup script, for
-/// the check and for the Process preflight (D-30). The link is deleted in a transaction that is rolled
-/// back; the assertions run after the rollback, which would otherwise remove their results.
+/// the check and for the Process preflight (D-30). The link is missing only from a private copy of the
+/// link table that the probe classes read, so the live table is never changed.
 Method TestMissingLinkFailsLoud()
 {
     set lot=..FirstLot(1)
     do $$$AssertTrue(lot'="","a soft lot with stock exists")
     quit:lot=""
-    set level=$tlevel
-    set deleted=0,failure="",count="",entry=""
-    set check=$$$OK,preflight=$$$OK
-    try {
-        tstart
-        set deleted=..DeleteLink(lot)
-        set check=##class(BasketRisk.Humidity.Exposure).CheckLinks()
-        set preflight=##class(BasketRisk.Humidity.Process).ZoneInputs(..#FIRSTHOUR,"replay",.inputs)
-        set count=$get(inputs),entry=$data(inputs(1))
-    } catch ex {
-        set failure=ex.DisplayString()
-    }
-    while $tlevel>level {
-        trollback 1
-    }
-    set restored=##class(BasketRisk.Humidity.Exposure).CheckLinks()
+    set omitted=##class(BasketRisk.TestSupport.LinkScratch).CopyWithout(lot)
+    do $$$AssertEquals(omitted,1,"the copy leaves out the one link of the lot")
+    set live=##class(BasketRisk.Humidity.Exposure).CheckLinks()
+    do $$$AssertStatusOK(live,"the live link table is whole")
+    set check=##class(BasketRisk.TestSupport.ExposureProbe).CheckLinks(.unlinked)
+    set preflight=##class(BasketRisk.TestSupport.LinkProbeProcess).ZoneInputs(..#FIRSTHOUR,"replay",.inputs)
+    set count=$get(inputs),entry=$data(inputs(1))
 
-    do $$$AssertEquals(failure,"","no exception")
-    do $$$AssertEquals(deleted,1,"one link was deleted")
     do $$$AssertStatusNotOK(check,"the check reports the missing link")
+    do $$$AssertEquals(unlinked,1,"the check counts the lot")
     set text=$system.Status.GetErrorText(check)
     do $$$AssertTrue(text["1 soft lot","the error counts the lots: "_text)
     do $$$AssertTrue(text["setup_zones.sh","the error names the setup script: "_text)
@@ -282,31 +253,19 @@ Method TestMissingLinkFailsLoud()
     do $$$AssertTrue(text["setup_zones.sh","the preflight returns the link error: "_text)
     do $$$AssertEquals(count,0,"no input is handed out")
     do $$$AssertEquals(entry,0,"no entry is handed out")
-    do $$$AssertStatusOK(restored,"the link is back after the rollback")
+    do $$$AssertStatusOK(##class(BasketRisk.Humidity.Exposure).CheckLinks(),"the live link table is still whole")
 }
 
 /// Only soft lots are held or exposed (D-06): a missing link of another lot does not fail the check.
+/// The link is missing only from the private copy (review WR-03).
 Method TestNonSoftLinkIgnored()
 {
     set lot=..FirstLot(0)
     do $$$AssertTrue(lot'="","a non-soft lot with stock exists")
     quit:lot=""
-    set level=$tlevel
-    set deleted=0,failure=""
-    set check=$$$ERROR($$$GeneralError,"CheckLinks did not run")
-    try {
-        tstart
-        set deleted=..DeleteLink(lot)
-        set check=##class(BasketRisk.Humidity.Exposure).CheckLinks()
-    } catch ex {
-        set failure=ex.DisplayString()
-    }
-    while $tlevel>level {
-        trollback 1
-    }
-
-    do $$$AssertEquals(failure,"","no exception")
-    do $$$AssertEquals(deleted,1,"one link was deleted")
+    set omitted=##class(BasketRisk.TestSupport.LinkScratch).CopyWithout(lot)
+    do $$$AssertEquals(omitted,1,"the copy leaves out the one link of the lot")
+    set check=##class(BasketRisk.TestSupport.ExposureProbe).CheckLinks()
     do $$$AssertStatusOK(check,"a lot that is not soft needs no link for this check")
 }
 
