@@ -8,7 +8,7 @@ Basket Risk Board helps Sam, the warehouse manager of CrunchCo Distribution, see
 
 ## For judges: two minutes
 
-There is no online demo yet. Run it from a clone, either installed ([Install](#install): three commands, about 7 minutes plus the first image download) or in [local demo mode](#local-demo-mode) (a read-only login on http://localhost:8080).
+The online demo is at **https://sco.azizcotrim.tech/basketrisk/index.html**: sign in as `sam` / `parcel-mosaic-sailor-chimney` (a read-only login, public on purpose; use it nowhere else). Or run it from a clone, either installed ([Install](#install): three commands, about 7 minutes plus the first image download) or in [local demo mode](#local-demo-mode) (the same read-only login on http://localhost:8080).
 
 Once the board is complete:
 
@@ -277,7 +277,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), used without an API k
 
 - The install publishes ports 52773 and 1972 on all host interfaces with the default password.
 - Installing IPM on this image changes a routine mapping of namespace `SC` ([Install](#install)). IPM analytics is turned off after the install, but the installer runs with it on; what it sends then was not checked. The package is not in the registry.
-- No online demo is deployed.
+- The online demo runs on one small server and replays the recorded weather.
 - Demo capacity is not established. In a test of 50 requests, 10 in parallel, on the local demo, at most 1 of the 8 license units was seen in use, and that one was the session doing the reading. Why the web requests did not show is not known, so this is not proof of room for several visitors.
 - Live weather is opt-in and was not run on this install.
 

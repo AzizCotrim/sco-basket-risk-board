@@ -8,7 +8,7 @@ Basket Risk Board helps Sam, the warehouse manager of CrunchCo Distribution, see
 
 ## Demo
 
-There is no online demo yet. From a clone, `bash scripts/demo_up.sh --local` starts a separate, read-only demo instance on your machine at http://localhost:8080. The login and the details are in the [README, Local demo mode](https://github.com/AzizCotrim/sco-basket-risk-board#local-demo-mode).
+The online demo is at https://sco.azizcotrim.tech/basketrisk/index.html. Sign in as `sam` / `parcel-mosaic-sailor-chimney`: a read-only login, public on purpose. To run the same read-only demo on your machine, `bash scripts/demo_up.sh --local` starts it at http://localhost:8080 (details in the [README, Local demo mode](https://github.com/AzizCotrim/sco-basket-risk-board#local-demo-mode)).
 
 ## Install
 
