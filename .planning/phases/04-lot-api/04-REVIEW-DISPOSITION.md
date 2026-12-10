@@ -3,6 +3,46 @@ phase: 04
 review: 04-REVIEW.md
 titles: json
 findings:
+  - id: WR-01
+    severity: warning
+    disposition: open
+    title: "README Bonus Table says the Online Demo is \"Not claimed / Not deployed\" while the same README links the live demo"
+  - id: WR-02
+    severity: warning
+    disposition: open
+    title: "A level change resets any non-\"open\" status of the issue to \"open\" and clears its resolution fields, not only \"closed\""
+  - id: WR-03
+    severity: warning
+    disposition: open
+    title: "[necessity] The documentation-database branch of `WebApp` cannot run: `DOCSDATABASE` is `\"\"` and `docs-src/` does not exist"
+  - id: WR-04
+    severity: warning
+    disposition: open
+    title: "The install publishes the superserver and web port on all host interfaces while `superuser` / `SYS` is the login"
+  - id: WR-05
+    severity: warning
+    disposition: open
+    title: "Tests change live tables inside transactions that other processes can read, while the production may be running"
+  - id: IN-01
+    severity: info
+    disposition: open
+    title: "`PipelineTest.Clean` and `Feed` dereference `\"\".\"window_days\"` when the zone key has no run for the test date"
+  - id: IN-02
+    severity: info
+    disposition: open
+    title: "`docs/openapi.json` marks `BriefingData` keys as required and says unbuilt keys are left out, and points at an internal plan"
+  - id: IN-03
+    severity: info
+    disposition: open
+    title: "`Lots.Problem` accepts `subject=\"basket\"` for `badRequest` and answers with the item text"
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "`ItemLots` looks up holds by exact case, while `CheckLinks` joins zones by SQL equality"
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "`CheckLinks` builds its SQL by concatenating a class parameter"
   - id: IN-07
     severity: info
     disposition: open
@@ -71,18 +111,6 @@ findings:
     severity: warning
     disposition: fixed
     title: "Impossible-state guard: `LastLiveCall'=\"\"` in the live poll gate"
-  - id: IN-01
-    severity: info
-    disposition: open
-    title: "Any `level` text in `issueData` is passed through to the API"
-  - id: IN-02
-    severity: info
-    disposition: open
-    title: "Impossible-state guard: stream handling of `issueData` in `Level`"
-  - id: IN-03
-    severity: info
-    disposition: open
-    title: "No test shows that the `issueData` level takes precedence over the severity"
   - id: IN-10
     severity: info
     disposition: open
@@ -95,10 +123,6 @@ findings:
     severity: info
     disposition: fixed
     title: "The documented causes of a skipped live hour leave out a weather answer without the current hour"
-  - id: WR-02
-    severity: warning
-    disposition: fixed
-    title: "A second zone link row for a lot silently double counts its stock"
   - id: WR-06
     severity: warning
     disposition: fixed
@@ -107,10 +131,6 @@ findings:
     severity: warning
     disposition: fixed
     title: "The live poll is timed from the end of the previous send, so with the defaults whole hours are bound to be skipped"
-  - id: IN-04
-    severity: info
-    disposition: open
-    title: "Not every error body is `{error, message}`"
   - id: IN-12
     severity: info
     disposition: open
@@ -119,18 +139,6 @@ findings:
     severity: critical
     disposition: fixed
     title: "In live mode the board reads `complete: true` right after a Service start, when no zone can have an issue yet"
-  - id: WR-03
-    severity: warning
-    disposition: fixed
-    title: "The board state is read before the holds, so a restart in between yields \"complete\" with deleted issues"
-  - id: WR-04
-    severity: warning
-    disposition: fixed
-    title: "A failed board save is only logged, so a live board can stay `complete: true` after a pending or failed sample"
-  - id: WR-05
-    severity: warning
-    disposition: fixed
-    title: "A zone hour lost to a failed `Step` is forgotten by the next answer, and the replay board still turns complete"
   - id: IN-08
     severity: info
     disposition: fixed
@@ -139,30 +147,32 @@ findings:
     severity: info
     disposition: fixed
     title: "No test runs a live-mode Service cycle"
-  - id: WR-01
-    severity: warning
-    disposition: fixed
-    title: "A missing issue reads as \"stock is free\" while the board is being rebuilt or was never evaluated"
-  - id: IN-05
-    severity: info
-    disposition: open
-    title: "`check_lots.sh` does not take the shared container lock"
   - id: IN-06
     severity: info
     disposition: open
     title: "The REST password is passed on the `curl` command line"
-open: 17
+open: 22
 total: 37
-recorded: 2026-12-05T21:28:18.458Z
+recorded: 2026-12-10T21:32:39.449Z
 ---
 
 # Phase 04: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-07 | info | open | - |
-| IN-22 | info | deferred | Author decided on 2026-12-05, at the close of the phase 04 UAT, to defer this text-only finding to Phase 6, which already changes the README (author's gap round criterion); nothing changed |
-| IN-23 | info | deferred | Author decided on 2026-12-05, at the close of the phase 04 UAT, to defer this text-only finding to Phase 6, which already changes the README (author's gap round criterion); nothing changed |
+| WR-01 | warning | open | - |
+| WR-02 | warning | open | - |
+| WR-03 | warning | open | - |
+| WR-04 | warning | open | - |
+| WR-05 | warning | open | - |
+| IN-01 | info | open | - |
+| IN-02 | info | open | - |
+| IN-03 | info | open | - |
+| IN-04 | info | open | - |
+| IN-05 | info | open | - |
+| IN-07 | info | open | - (not in the current review) |
+| IN-22 | info | deferred | Author decided on 2026-12-05, at the close of the phase 04 UAT, to defer this text-only finding to Phase 6, which already changes the README (author's gap round criterion); nothing changed (not in the current review) |
+| IN-23 | info | deferred | Author decided on 2026-12-05, at the close of the phase 04 UAT, to defer this text-only finding to Phase 6, which already changes the README (author's gap round criterion); nothing changed (not in the current review) |
 | WR-13 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 46, gap G-04-46): the README "A Service that is not running" sub-bullet now has the review's text, which keeps the first sentence and says that in live mode `lastHour` shows how old the saved board is, while in replay `lastHour` is a replayed hour and a finished replay shows the same value whether the Service runs or not, so the host is checked with `BasketRisk.Setup.Production.Status()` (the `@@JOB` and `@@RUNNING` lines); text only, no code, setting, restart or openapi change; the WR-12 row keeps the plan 04-32 record; plan 04-33 (not in the current review) |
 | WR-12 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 43, gap G-04-43): the README "Humidity board" rule has the review's sub-bullet "A Service that is not running", which says that a disabled or stopped humidity Service saves nothing, so the board keeps its last saved value, `complete: true` included, until the next start, and that `lastHour` shows how old it is; by the author's choice the code is unchanged (no OnTearDown) and no setting, restart or openapi change was made; plan 04-32 (not in the current review) |
 | IN-21 | info | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 44, gap G-04-44): the README "Check" paragraph now says, in the review's words, that the expected lots and counts were first committed before the lot code existed (4f1677a) and that the `humidityBoard` fields were added later by regenerating the file with the same script (2d6ce3a), before the answers carried them (6eb2b74); data/lot-expected.json and the scripts are unchanged; plan 04-32 (not in the current review) |
@@ -177,25 +187,15 @@ recorded: 2026-12-05T21:28:18.458Z
 | IN-16 | info | open | - (not in the current review) |
 | WR-08 | warning | fixed | Author chose option A on 2026-12-05 (04-UAT.md test 22, gap G-04-22, D-47): a live clock hour before the last answered one is neither sent nor counted; the Service writes a warning and saves the board incomplete; plans 04-25, 04-26, 04-27 (not in the current review) |
 | WR-09 | warning | fixed | Author decided on 2026-12-05 to remove it with the WR-08 fix (04-UAT.md test 22, gap G-04-22, D-47): the live poll gate keeps the two conditions that can differ; plan 04-25 (not in the current review) |
-| IN-01 | info | open | - (not in the current review) |
-| IN-02 | info | open | - (not in the current review) |
-| IN-03 | info | open | - (not in the current review) |
 | IN-10 | info | open | - (not in the current review) |
 | IN-13 | info | open | - (not in the current review) |
 | IN-15 | info | fixed | Author decided on 2026-12-05 to fix the text (04-UAT.md test 24, gap G-04-22, D-47): README.md and docs/openapi.json name a weather answer without the hour as a cause of a skipped live hour; plan 04-27 (not in the current review) |
-| WR-02 | warning | fixed | Author decided on 2026-12-04 to fix in the Lot API only (04-UAT.md test 17, gap G-04-17, D-45, D-46 (5)): a lot with more than one zone link row is refused with an error; the humidity pipeline is unchanged and its double count is a known limitation; plan 04-20 (not in the current review) |
 | WR-06 | warning | fixed | Author decided on 2026-12-04 to fix as the review proposes (04-UAT.md test 17, gap G-04-17, D-45, D-46 (6)): an owed answered hour is carried into a newer not-complete save; plan 04-22 (not in the current review) |
 | WR-07 | warning | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 17, gap G-04-17, D-45, D-46 (1) to (4)): a new live clock hour is polled at once, LivePollSeconds only spaces repeated polls of the same hour, one Event Log warning per live count restart; LivePollSeconds above 3600 not decided; plans 04-21, 04-23, 04-24 (not in the current review) |
-| IN-04 | info | open | - (not in the current review) |
 | IN-12 | info | open | - (plan 04-21 reworded the quoted header sentence for WR-07; the disposition stays the author's) (not in the current review) |
 | CR-01 | critical | fixed | Author chose option A on 2026-12-04 (04-UAT.md test 9, gap G-04-9, D-42, D-43, D-44): live board complete only after ConsecutiveHours answered samples since the start or since a passed-over hour; plans 04-14, 04-19, 04-17, 04-18 (not in the current review) |
-| WR-03 | warning | fixed | Author decided on 2026-12-04 to fix (gap G-04-9, D-43 (7)): board read before and after the holds; plan 04-16 (not in the current review) |
-| WR-04 | warning | fixed | Author decided on 2026-12-04 to fix (gap G-04-9, D-43 (6)): an unsaved board value is saved again each cycle; plan 04-15 (not in the current review) |
-| WR-05 | warning | fixed | Author decided on 2026-12-04 to fix (gap G-04-9, D-43 (5)): a sample with a zone not evaluated is sent again; plan 04-15 (not in the current review) |
 | IN-08 | info | fixed | Fixed with the Service header rewrite that gap G-04-9 lists; plan 04-19 (not in the current review) |
 | IN-09 | info | fixed | Author chose a live cycle test over an override on 2026-12-04 (04-UAT.md test 10, gap G-04-10); plans 04-14, 04-15 and 04-19 (not in the current review) |
-| WR-01 | warning | fixed | Author chose option B on 2026-12-03 (04-UAT.md test 2, gap G-04-2, D-38 to D-40): humidityBoard {complete, lastHour} in both lot answers from BasketRisk.Humidity.BoardState, summary warning, README rebuild window; plans 04-09 to 04-13 (not in the current review) |
-| IN-05 | info | open | - (not in the current review) |
 | IN-06 | info | open | - (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
