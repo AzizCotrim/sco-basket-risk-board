@@ -1,24 +1,16 @@
-/// The Lot API under /api/SC/basketrisk/v1 (D-20, D-24), created by BasketRisk.Setup.WebApp. GET only
+/// The Lot API replies (D-20, D-24) under /api/SC/basketrisk/v1, created by BasketRisk.Setup.WebApp. GET only
 /// and read only (D-22); authentication is the web application's job (D-21).
+///
+/// This class is no longer the dispatch class: BasketRiskFront.Lots is, so that a browser gets its password
+/// dialog (the routes, the class parameters and the documentation live there). Each route of that class
+/// calls the method of the same name here, which runs after the login.
 ///
 /// This class is thin on purpose (LOT-04): it reads the request, calls the service classes of
 /// BasketRisk.Lot and turns their answer into an HTTP status and a JSON body. It holds no business
 /// rule and no query. An error body is always {error, message} with a fixed message: no status text
 /// ever reaches the client.
-Class BasketRisk.API.Lots Extends %CSP.REST
+Class BasketRisk.API.Lots Extends %RegisteredObject
 {
-
-Parameter CONTENTTYPE = "application/json";
-
-Parameter CHARSET = "utf-8";
-
-XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
-{
-<Routes>
-  <Route Url="/lots/next" Method="GET" Call="Next"/>
-  <Route Url="/baskets/:id/packable" Method="GET" Call="Packable"/>
-</Routes>
-}
 
 /// GET /lots/next?item=
 ClassMethod Next() As %Status
