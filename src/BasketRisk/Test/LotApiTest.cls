@@ -159,6 +159,55 @@ Method TestWebAppIdempotent()
     do $$$AssertStatusOK(..DeleteApp(..#TESTAPP),"the test application is deleted")
 }
 
+/// D-15: an application with the former dispatch class BasketRisk.API.Lots and every other property as Ensure
+/// wants is upgraded, DispatchClass only, once; with any other property different it is an error naming that
+/// property and nothing is rewritten. Only the test application is touched.
+Method TestWebAppUpgrade()
+{
+    set old=##class(BasketRisk.Setup.WebApp).#OLDDISPATCHCLASS
+    set sc=##class(BasketRisk.Setup.WebApp).Ensure(..#TESTAPP)
+    do $$$AssertStatusOK(sc,"the test application is created")
+    return:$$$ISERR(sc)
+    do $$$AssertStatusOK(..ModifyApp(..#TESTAPP,"DispatchClass",old),"the test application gets the former dispatch class")
+    set sc=##class(BasketRisk.Setup.WebApp).Ensure(..#TESTAPP,.up)
+    do $$$AssertStatusOK(sc,"the former dispatch class is upgraded")
+    do $$$AssertEquals(up,1,"the first Ensure reports the upgrade")
+    do $$$AssertStatusOK(..ReadApp(..#TESTAPP,.test),"the test application is readable")
+    do $$$AssertEquals($get(test("DispatchClass")),"BasketRiskFront.Lots","the dispatch class is the front class")
+    do $$$AssertEquals($get(test("MatchRoles")),"SC_SC_API_RO:SC_SC_Dictionary_Select","MatchRoles is as it was")
+    do $$$AssertEquals($get(test("AutheEnabled")),32,"AutheEnabled is as it was")
+    set sc=##class(BasketRisk.Setup.WebApp).Ensure(..#TESTAPP,.up)
+    do $$$AssertStatusOK(sc,"the second Ensure is OK")
+    do $$$AssertEquals(up,0,"the second Ensure reports no upgrade")
+
+    do $$$AssertStatusOK(..ModifyApp(..#TESTAPP,"DispatchClass",old),"the former dispatch class again")
+    do $$$AssertStatusOK(..ModifyApp(..#TESTAPP,"MatchRoles","SC_SC_API_RO"),"and a different MatchRoles")
+    set sc=##class(BasketRisk.Setup.WebApp).Ensure(..#TESTAPP,.up)
+    do $$$AssertStatusNotOK(sc,"another difference next to the former dispatch class is an error")
+    set text=$system.Status.GetErrorText(sc)
+    do $$$AssertTrue(text["MatchRoles","the error names MatchRoles: "_text)
+    do $$$AssertEquals(up,0,"no upgrade is reported")
+    do $$$AssertStatusOK(..ReadApp(..#TESTAPP,.test),"the test application is readable again")
+    do $$$AssertEquals($get(test("DispatchClass")),old,"DispatchClass was not rewritten")
+    do $$$AssertEquals($get(test("MatchRoles")),"SC_SC_API_RO","MatchRoles was not rewritten")
+    do $$$AssertStatusOK(..DeleteApp(..#TESTAPP),"the test application is deleted")
+}
+
+/// The front class of the Lot API is thin and stored in the IRISLOCALDATA database, like the briefing one.
+Method TestLotsFrontPackage()
+{
+    set definition=##class(%Dictionary.ClassDefinition).%OpenId("BasketRiskFront.Lots")
+    do $$$AssertTrue($isobject(definition),"the front class is installed")
+    return:'$isobject(definition)
+    set methods=""
+    for i=1:1:definition.Methods.Count() set methods=methods_$listbuild(definition.Methods.GetAt(i).Name)
+    do $$$AssertEquals($listtostring(methods),"DocsSpecFile,Next,Packable","only the specification file and the two route methods")
+    do $$$AssertEquals(definition.Properties.Count(),0,"no property")
+    set directory=##class(BasketRisk.Setup.Briefing).FrontDatabaseDirectory()
+    do $$$AssertTrue(directory'="","the IRISLOCALDATA database is there")
+    do $$$AssertEquals(##class(BasketRisk.Setup.Briefing).FrontDirectory(),directory,"the front package is stored in IRISLOCALDATA")
+}
+
 Method AssertProblem(kind As %String, subject As %String, expected As %String, text As %String)
 {
     do ##class(BasketRisk.API.Lots).Problem(kind,subject,.status,.body)
