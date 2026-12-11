@@ -1,6 +1,7 @@
 ---
 milestone: v1
 audited: 2026-12-11
+reaudited: 2026-12-11 (after B1 fix 41e965e)
 status: gaps_found
 scores:
   requirements: 36/39
@@ -31,8 +32,9 @@ gaps:
       evidence: "Marked Complete, but module.xml has no BasketRisk.Docs package, so the IPM install lacks /docs"
   integration:
     - id: "B1"
+      status: "resolved for bootstrap.sh in 41e965e (setup_lots.sh in step app, CHECK-DOCS-OK in step checks); /docs 200 re-confirmed live. Open: IPM-only install (install_app.sh, module.xml) still lacks /docs; no clean-clone bootstrap run"
       requirements: [BON-01, PKG-01, PKG-06, LOT-04]
-      evidence: "BasketRisk.Setup.WebApp.InstallDocs is called only from scripts/setup_lots.sh; bootstrap.sh, Install.cls, install_app.sh and module.xml never call it. /docs answers 200 here only because setup_lots.sh was run by hand."
+      evidence: "(original finding) BasketRisk.Setup.WebApp.InstallDocs is called only from scripts/setup_lots.sh; bootstrap.sh, Install.cls, install_app.sh and module.xml never call it. /docs answers 200 here only because setup_lots.sh was run by hand."
   flows:
     - id: "Flow 2 (clean-clone bootstrap)"
       breaks_at: "docs component install (Phase 7)"
@@ -98,3 +100,9 @@ nyquist:
 2. Run `/gsd-verify-work` or `/gsd-execute-phase` to finish Phases 6 and 7 (06-16, 07-04 to 07-06) until they have a VERIFICATION.md.
 3. Close DEMO-02 and PKG-01 (author pending items).
 4. Optional: `/gsd-validate-phase 1`, `2`, `6` and `7`.
+
+## Re-audit after B1 fix (2026-12-11)
+
+- B1 is closed for the bootstrap path (commit 41e965e, quick 261211-8bs). `/docs` answers 200 live.
+- Still open: PKG-06 stays partial because `module.xml` has no Docs package, so the IPM-only install lacks `/docs`. A full clean-clone `bootstrap.sh` (about 15 min) was not run.
+- Unchanged blockers: Phase 6 and Phase 7 have no VERIFICATION.md (06-16, 07-04 to 07-06 have no SUMMARY); PKG-01 and DEMO-02 are Pending (author items). Status stays `gaps_found`, 36/39 checked.
