@@ -25,7 +25,8 @@
 #   ipm         pinned IPM installed into SC (scripts/install_ipm.sh). It points one routine mapping of
 #               the image from IRISSYS to SC and turns IPM analytics off, and says so
 #   app         the app loaded from module.xml through IPM, production hosts switched off
-#               (scripts/install_app.sh)
+#               (scripts/install_app.sh), then the Lot API documentation under /docs
+#               (scripts/setup_lots.sh)
 #   dataset     load the 17 SC_Data tables; a complete table is skipped, a partial one stops the run
 #   weather     the weather source answers hourly data from inside the SCO container (replay from
 #               weather-mock, or the URL of the container's BASKETRISK_WEATHER_URL)
@@ -152,7 +153,12 @@ child() {
 
 step_ipm() { child install_ipm.sh INSTALL-IPM; }
 
-step_app() { child install_app.sh INSTALL-APP; }
+# The IPM module cannot compile the front class of the Lot API (its package must be mapped first), so the
+# documentation component under /docs is installed by setup_lots.sh right after the module (B1).
+step_app() {
+  child install_app.sh INSTALL-APP
+  child setup_lots.sh SETUP-LOTS
+}
 
 step_dataset() {
   # the load of an interrupted run still reads these files: wait for its lock before replacing them
@@ -279,6 +285,11 @@ run docker compose up -d --wait and this script again"
 step_checks() {
   check check_lots.sh CHECK-LOTS --base "http://localhost:$WEB_PORT/api/SC/basketrisk/v1"
   check check_briefing.sh CHECK-BRIEFING --base "http://localhost:$WEB_PORT/basketrisk"
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' \
+    -u "${BASKETRISK_API_USER:-superuser}:${BASKETRISK_API_PASSWORD:-SYS}" "http://localhost:$WEB_PORT/api/SC/basketrisk/v1/docs" || true)
+  [ "$code" = 200 ] || fail "the Lot API documentation answers $code on /docs, expected 200"
+  echo "CHECK-DOCS-OK /docs 200"
 }
 
 run_step() {
