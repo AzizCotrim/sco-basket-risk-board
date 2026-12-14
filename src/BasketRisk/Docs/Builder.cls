@@ -10,7 +10,9 @@
 /// document, when given, is laid over the skeleton: an operation with the same path and method replaces the
 /// skeleton operation, and info, components and the top-level security come from it. Paths that only the
 /// hand-written document has are never added, and a route that forwards to another class is not expanded
-/// (the limits of D-19).
+/// (the limits of D-19). Last, the schemas under components that no path reaches are dropped (D-02, D-04):
+/// the hand-written document may describe more than the class routes, and the page shows only what the
+/// routes serve.
 Class BasketRisk.Docs.Builder Extends %RegisteredObject
 {
 
@@ -37,6 +39,7 @@ ClassMethod Build(dispatchClass As %String, serverUrl As %String, handSpec As %D
             if $isobject(handSpec.security) do spec.%Set("security",..Copy(handSpec.security))
             if $isobject(handSpec.components) do spec.%Set("components",..Copy(handSpec.components))
             if $isobject(handSpec.paths) do ..Overlay(spec.paths,handSpec.paths)
+            do ..Prune(spec)
         }
     } catch ex {
         set spec=""
@@ -134,6 +137,59 @@ ClassMethod Overlay(paths As %DynamicObject, handPaths As %DynamicObject) [ Priv
             set operation=..Copy(handOperation)
             do operation.%Remove("servers")
             do item.%Set(method,operation)
+        }
+    }
+}
+
+/// Drops the entries of components.schemas that no path reaches. A schema is reached when a "$ref" of the
+/// form #/components/schemas/<name> is found anywhere under paths, or anywhere under another kind of
+/// component (those are kept as they are, so what they refer to is kept), or inside a schema that is
+/// reached itself. Other component kinds, such as securitySchemes, are never removed. Values are walked
+/// with the dynamic object iterators, never searched as JSON text.
+ClassMethod Prune(spec As %DynamicObject) [ Private ]
+{
+    if '$isobject(spec.components) quit
+    set schemas=spec.components.schemas
+    if '$isobject(schemas) quit
+    kill found,done
+    do ..CollectRefs(spec.paths,.found)
+    set kinds=spec.components.%GetIterator()
+    while kinds.%GetNext(.kind,.value) {
+        if kind'="schemas" do ..CollectRefs(value,.found)
+    }
+    set progress=1
+    while progress {
+        set progress=0
+        set name=""
+        for {
+            set name=$order(found(name))
+            quit:name=""
+            if $data(done(name)) continue
+            set done(name)=1,progress=1
+            if schemas.%GetTypeOf(name)="object" do ..CollectRefs(schemas.%Get(name),.found)
+        }
+    }
+    set unused=""
+    set iterator=schemas.%GetIterator()
+    while iterator.%GetNext(.name) {
+        if '$data(found(name)) set unused=unused_$listbuild(name)
+    }
+    for i=1:1:$listlength(unused) do schemas.%Remove($list(unused,i))
+}
+
+/// Adds to found(name) every schema name that a "$ref" under value points to. value is a dynamic object or
+/// array, or anything else, which holds no reference.
+ClassMethod CollectRefs(value As %DynamicAbstractObject, ByRef found) [ Private ]
+{
+    if '$isobject(value) quit
+    set prefix="#/components/schemas/"
+    set isObject=value.%IsA("%Library.DynamicObject")
+    set iterator=value.%GetIterator()
+    while iterator.%GetNext(.key,.item) {
+        if value.%GetTypeOf(key)="object"||(value.%GetTypeOf(key)="array") {
+            do ..CollectRefs(item,.found)
+        } elseif isObject&&(key="$ref")&&($extract(item,1,$length(prefix))=prefix) {
+            set found($extract(item,$length(prefix)+1,*))=""
         }
     }
 }
