@@ -15,7 +15,7 @@ Its SCO container is `basket-risk-dev-sco-1`. `COMPOSE_PROJECT_NAME=basket-risk-
 
 ## Scripts and tests
 
-The scripts under `scripts/` take the target container from `SCO_CONTAINER` and default to `sco-ce-setup-sco-1`, the container of the stack below. `bash scripts/compile.sh` loads and compiles `src/`, `bash scripts/run_tests.sh` runs the `%UnitTest` classes, and the host tests run with:
+The scripts under `scripts/` take the target container from `SCO_CONTAINER` and default to `sco-ce-setup-sco-1`, the container of the stack below. `bash scripts/compile.sh` loads and compiles `src/`, `bash scripts/run_tests.sh` runs the `%UnitTest` classes, `bash scripts/setup_lots.sh` installs the Lot API: the documentation component, the sign-in class `BasketRiskFront.Lots`, the Swagger UI files and the web application (`compile.sh` leaves `src/BasketRiskFront/` out because its package must be mapped first; the documentation classes in `src/BasketRisk/Docs` are compiled in `SC` as usual). `bash scripts/check_docs.sh [--render]` checks `/docs` from outside over HTTP. The host tests run with:
 
 ```bash
 python3 -I -m unittest discover -s scripts -p 'test_*.py'

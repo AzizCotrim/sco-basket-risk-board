@@ -145,10 +145,41 @@ Sam asks two questions: which lot of an item should be used next, and how many o
 With the SCO container running, the CrunchCo data loaded, the humidity pipeline started (see "Start" above) and the lot to zone link built (`scripts/setup_zones.sh`):
 
 ```bash
-bash scripts/iris.sh 'do ##class(BasketRisk.Setup.WebApp).Install()'   # creates the web application
+bash scripts/compile.sh       # load and compile the BasketRisk classes
+bash scripts/setup_lots.sh    # sign-in class, API documentation, web application
 ```
 
-It prints `@@WEBAPP-OK /api/SC/basketrisk/v1` and can be rerun. The base URL is `http://localhost:52773/api/SC/basketrisk/v1`. The application uses password authentication (no anonymous access), offers GET only and changes no data.
+It ends with `SETUP-LOTS-OK docs=<SC|IRISLOCALDATA> front=1 files=<n> webapp=1 upgraded=<0|1>` and can be rerun. On an instance set up before the API documentation existed, it switches the dispatch class of the web application from `BasketRisk.API.Lots` to `BasketRiskFront.Lots` once and prints an `@@WEBAPP-UPGRADED` line; any other difference in the application is an error and nothing is rewritten. Between `compile.sh` and the end of `setup_lots.sh` the Lot API of such an instance answers 404 or 500, so run the two together. The base URL is `http://localhost:52773/api/SC/basketrisk/v1`. The application uses password authentication (no anonymous access), offers GET only and changes no data.
+
+**What the sign-in changes in IRIS.** A browser only shows its password dialog when the dispatch class can be read before the login, so the dispatch class `BasketRiskFront.Lots` sits in the package `BasketRiskFront`, which `scripts/setup_lots.sh` maps from namespace `SC` to the system database `IRISLOCALDATA`, the same mapping the Monday briefing uses (see "What the sign-in changes in IRIS" under "Monday briefing"). The class has the two routes, calls the methods of `BasketRisk.API.Lots` and holds no data and no business rule. The documentation classes (`BasketRisk.Docs`) stay in the `SC` database: an anonymous request still gets the 401 with the Basic challenge. No user or role gets a new permission. One thing changes for a client: an anonymous `OPTIONS` request now answers 200 instead of 401, as it does for the briefing. Because the code sits in a system database, rerun the setup after an IRIS upgrade or a change of the durable data directory.
+
+### API documentation
+
+The Lot API documents itself. With the Lot API set up, open `http://localhost:52773/api/SC/basketrisk/v1/docs` in a browser. It asks for the same login as the API (`superuser` and `SYS` in the local development container) and shows Swagger UI with the two GET operations, `/lots/next` and `/baskets/{id}/packable`, with the `item` and `id` parameters and the response schemas. "Try it out" runs GET only, with the login the browser already holds, so there is no second dialog. The specification behind the page is served at `/docs/openapi.json`. It is generated from the routes of the class, with the details of the two Lot operations taken from `docs/openapi.json`, and its server URL is the application path the request came to. Nothing is anonymous: the page, its script, the files and the specification answer 401 with the Basic challenge without a login.
+
+The page files are a vendored copy of Swagger UI, unmodified and pinned by checksum (see [web/swagger-ui/README.md](../web/swagger-ui/README.md)). They are served by this server, and the page calls no other host, so it works offline.
+
+**For your own REST class.** Change `Extends %CSP.REST` to `Extends BasketRisk.Docs.REST`. The class then answers `GET /docs` below its application path with no route in its `UrlMap`; the component is generic and holds nothing of this project.
+
+- `Parameter DOCSPATH = "/docs"` is where the documentation answers. Set another path when the class already owns `/docs`, or set it empty to switch the documentation off.
+- Without anything else, the specification is generated from the `UrlMap`: one operation per route, with the path parameters. Override the class method `DocsSpecFile()` to return the full file name of a hand-written OpenAPI file; each operation in it with the same path and method as a route replaces the generated one, with query parameters, descriptions and response schemas, and its `info` and `components` are used. Paths that only the file has are not added. The Lot API does this with `docs/openapi.json`, which `scripts/setup_lots.sh` copies into the data directory.
+- A class that overrides `OnPreDispatch` must call `##super`, or the documentation stops answering.
+
+**Prerequisites for a class of your own.**
+
+1. The component is installed in namespace `SC` only, by `scripts/setup_lots.sh` or by the IPM module (its step `apidocs`). Nothing in this project installs it in another namespace.
+2. The page files are installed once per instance, into `<data directory>basketrisk-docs/swagger-ui/`, by that same setup. Every class on the instance uses them, so the Lot API setup (or the IPM module) must have run on the instance.
+3. A browser shows its password dialog only when the dispatch class can be read before the login. On SCO that is the `IRISLOCALDATA` mapping the Lot API and the briefing use (see "What the sign-in changes in IRIS" above). The documentation classes did not need it: a request that has not signed in is answered from the dispatch class alone. Otherwise an anonymous request gets 401 without the challenge, so a browser shows an error page instead of the dialog, while a client that sends the login with its first request (`curl -u`, a scanner) works.
+
+This was tried on a throwaway class, not only on the Lot API. A class stored in `SC` with one GET route, no hand-written specification and nothing else changed than its `Extends` line got the page, a generated specification with the route and its path parameter, and the byte-exact script files. Its anonymous request got 401 with no Basic challenge, which is prerequisite 3.
+
+**Limits.**
+
+- `Forward` entries of a `UrlMap` are not expanded in the generated specification.
+- Without a hand-written specification there are no query parameters and no response schemas, only what the `UrlMap` says.
+- "Try it out" is limited to GET.
+
+**Warning.** The documentation is as public as the application it belongs to. `%CSP.REST` never runs the hook before the login, so on an application that requires a login the page needs it too; on an application that allows unauthenticated access, `/docs` is open to everyone. Set `DOCSPATH` to empty there.
 
 ### Rules
 
@@ -244,6 +275,18 @@ CHECK-LOTS-OK cases=13
 The 13 lot queries and their expected answers are in `data/lot-expected.json`, written by `scripts/lot_oracle.py` from a raw table dump. The expected lots and counts were first committed before the lot code existed; the `humidityBoard` fields were added later by regenerating the file with the same script, before the answers carried them. The check confirms that a fresh dump still gives that key, then compares it with the service classes (all 13 cases), with REST (the 11 cases that apply to the demo board; the other 2 assume no open issue and run through the service classes only) and with independent SQL (next lot, the item without a good lot, `packable` and `packableIncludingHeld`, the unknown item and basket, the zones held by the issues, and the saved board row of the humidity Service), and that both endpoints answer 401 without credentials and for an unknown user. `humidityBoard` is compared in every body of the service classes and REST. It only reads.
 
 It needs docker, curl and python3 on the host and the demo board described above, with a complete humidity board; on any other board it stops with `CHECK-LOTS-PRECONDITION` (exit 2). Mismatches print `CHECK-LOTS-FAIL` and one `DIFF` line each (exit 1). `BASKETRISK_API_USER` and `BASKETRISK_API_PASSWORD` replace the default login.
+
+The documentation page has its own check, which only reads (one POST that must be refused):
+
+```bash
+bash scripts/check_docs.sh
+```
+
+```
+CHECK-DOCS-OK base=http://localhost:52773/api/SC/basketrisk/v1 checks=17
+```
+
+It confirms from outside that the page, its script and its files are served (the Swagger UI files byte for byte), that the specification is OpenAPI 3.0.3 with exactly the two Lot paths, that page, specification, files and both endpoints answer 401 with the Basic challenge without a login, and that a POST on `/docs` is refused. `--render` adds a headless-browser check that the page draws the two operations (`checks=18`; with no browser on the machine it prints `render SKIP no browser` and still passes), and `--base URL` points it at another instance. A failure prints `CHECK-DOCS-FAIL <first failed check>` (exit 1); a server that does not answer exits 2.
 
 The two endpoints are described in [openapi.json](openapi.json) (OpenAPI 3.0.3).
 
