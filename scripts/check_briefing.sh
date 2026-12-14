@@ -31,9 +31,10 @@
 #   sql      independent SQL with constant text and bound values: delivered shipments and those late by
 #            more than 28800 seconds (8 hours) per supplier, overdue and promised late PO lines at the
 #            today of the key, expiring and expired units at its window, and the open issues
-#   auth     both routes answer 401 with an empty body and a Basic WWW-Authenticate challenge (so a
-#            browser asks for the login) without credentials and for a user that does not exist. No
-#            password is ever sent for an existing user: repeated failures would disable the account
+#   auth     the three routes (index.html, data, history) answer 401 with an empty body and a Basic
+#            WWW-Authenticate challenge (so a browser asks for the login) without credentials and for a
+#            user that does not exist. No password is ever sent for an existing user: repeated failures
+#            would disable the account
 #   page     the served page equals web/index.html, is text/html, holds only printable ASCII, tab and
 #            newline, no http or https address, no external script or stylesheet, the four card
 #            titles, and an h2 "This week" exactly when SECTIONS lists thisWeek
@@ -490,7 +491,7 @@ def check_sql(key):
 
 def check_auth():
     nobody = "basketrisk-no-such-user-" + secrets.token_hex(4)
-    for path in ("/index.html", "/data"):
+    for path in ("/index.html", "/data", "/history"):
         for who, login in (("anonymous", None), ("unknownUser", (nobody, "x"))):
             status, headers, body = get(base + path, login)
             where = "%s.%s" % (path.lstrip("/"), who)
