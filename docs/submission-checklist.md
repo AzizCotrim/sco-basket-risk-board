@@ -12,7 +12,7 @@ The repository is public, the app is on Open Exchange, the package `basket-risk-
 
 | Your step | Latest by | Section |
 |-----------|-----------|---------|
-| Decide whether to publish version 1.0.1 (the registry 1.0.0 predates Play the week and the Basket Radar name) | 2026-12-16 | [4](#4-open-exchange) |
+| Create the release 1.0.1 on Open Exchange (the registry 1.0.0 predates Play the week and the Basket Radar name) | 2026-12-16 | [4](#4-open-exchange) |
 | Record the video (5 minutes at most) and add its link | **2026-12-19** | [6](#6-video) |
 | Publish the articles and complete the survey; an article link reaches the README only before the last commit | 2026-12-20 for the README | |
 | Report the `%IPM` mapping bug (Find a Bug) | 2026-12-20 for the README | |

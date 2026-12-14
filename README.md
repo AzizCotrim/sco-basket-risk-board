@@ -82,7 +82,7 @@ zpm "repo -reset-defaults"
 zpm "install basket-risk-board"
 ```
 
-The registry has version 1.0.0, which is older than this repository: its page still has the former name Basket Risk Board and no Play the week button, so `check_briefing.sh` (step d) reports one difference, the page bytes. Loading from the clone over it replaces the page. To install from the clone instead:
+The registry has version 1.0.0, which is older than this repository (1.0.1): its page still has the former name Basket Risk Board and no Play the week button, so `check_ipm.sh` (step b) reports the version and `check_briefing.sh` (step d) the page bytes. Loading from the clone over it replaces the page. To install from the clone instead:
 
 ```bash
 bash scripts/install_ipm.sh
