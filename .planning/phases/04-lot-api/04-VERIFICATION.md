@@ -1,6 +1,6 @@
 ---
 phase: 04-lot-api
-verified: 2026-12-10T21:37:27Z
+verified: 2026-12-14T08:45:00Z
 status: passed
 score: 124/124 must-haves verified
 covered_files:
@@ -105,7 +105,7 @@ covered_files:
   - src/BasketRisk/TestSupport/RetryServiceProbe.cls
   - src/BasketRisk/TestSupport/StepErrorProbe.cls
   - src/BasketRiskFront/Lots.cls
-covered_digest: "v4:sha256:538775fbafaec51be6c7af4130f276df53c93334dec3d244ca92a6530f9f9d8b"
+covered_digest: "v4:sha256:22845fc54aad1dcfff76bae878f03c425f7a623766f16670a0fe212bec29d196"
 behavior_unverified: 0
 overrides_applied: 0
 decision_coverage:
@@ -123,15 +123,24 @@ re_verification:
 # Phase 4: Lot API - Relatório de verificação
 
 **Objetivo da fase:** As Sam, I want to ask which lot to use next and how many baskets I can pack today, so that I ship good stock first.
-**Verificado em:** 2026-12-10T21:37:27Z
+**Verificado em:** 2026-12-14T08:45:00Z
 **Status:** passed
-**Re-verificação:** Sim, porque o relatório de 2026-12-05 ficou desatualizado (as fases 5 a 7 mudaram 14 arquivos cobertos). Nenhum `gaps:` anterior; as 124 verdades foram reavaliadas contra o código ATUAL.
+**Re-verificação:** Sim, porque o relatório de 2026-12-10 ficou desatualizado: `Operation.cls` (commit efa7ce0, WR-02) e `LotServiceTest.cls` (commits 455ecea e 4e93247, WR-05; o 455ecea toca `IssueTest.cls`, fora da lista coberta) mudaram depois dele. Nenhum `gaps:` anterior; as 124 verdades foram reavaliadas contra o código ATUAL (HEAD 5d5796c), com revisão mais funda nas verdades que esses dois arquivos tocam.
 
 ## Veredito em resumo
 
-O objetivo da fase continua atingido no código de hoje. Os dois endpoints respondem no tabuleiro demo em execução (replay, o padrão), o `check_lots.sh` bate com o gabarito (13 casos), os testes `%UnitTest` da fase passam (6 classes, 85 métodos, 0 falhas) e as mudanças das fases 5 a 7 nos arquivos cobertos não quebraram nenhuma regra de lote. Nenhuma lacuna bloqueante, nenhum item de verificação humana novo. Os cinco avisos (WR-01 a WR-05) e cinco informativos do `04-REVIEW.md` ficam como achados não bloqueantes, sem efeito sobre as verdades da fase (ver "Achados do code review").
+O objetivo da fase continua atingido no código de hoje. Os dois endpoints respondem no tabuleiro demo em execução (replay concluído, o padrão), o `check_lots.sh` bate com o gabarito (13 casos), os testes `%UnitTest` da fase passam (3 classes de lote com 39 métodos e 511 asserções, mais 3 classes do tabuleiro e a `IssueTest` com 75 métodos e 1394 asserções, 0 falhas) e as duas mudanças desde o último relatório (WR-02 em `Operation.cls`, WR-05 em `LotServiceTest.cls`) não quebram nenhuma regra de lote. Nenhuma lacuna bloqueante, nenhum item de verificação humana novo. Dos cinco avisos do `04-REVIEW.md`, WR-02 e WR-05 agora estão `fixed`; WR-01, WR-03 e WR-04 seguem `open`, sem efeito sobre as verdades da fase (ver "Achados do code review").
 
-## O que mudou desde o relatório anterior (e como foi reverificado)
+## O que mudou desde o relatório anterior (2026-12-10) e como foi reverificado
+
+| Mudança | Efeito sobre a Fase 4 | Evidência desta passagem |
+|---|---|---|
+| `Operation.Upsert` (efa7ce0, WR-02): `reopen=(status="closed")` em vez de `status'="open"`. Só uma issue fechada é reaberta (D-04); `open`, `workflow*` ou vazio mantêm o status e os campos de resolução, e severidade, urgência, descrição e `issueData` são atualizados no lugar | Nenhum efeito na regra de lote: `Stock.Holds` (`Stock.cls` linha 177) retém a zona para qualquer status diferente de `closed`, então uma issue em workflow continua a reter o lote, antes e depois da mudança. A mudança só deixa de apagar o estado de workflow do usuário no SCO | `TestOtherStatusStillHolds` passou (`LotServiceTest`); `IssueTest` passou inteira, incluindo `TestWorkflowStatusKept` (nova, asserções "a workflow issue is updated, not reopened", "the raise keeps the workflow status", "a lower on a workflow issue is an update") e `TestReopenClearsResolution` (o reabrir de uma issue fechada continua limpando a resolução); `CHECK-HUMIDITY-OK transitions=19 issues=3 impact=3` e `CHECK-LOTS-OK cases=13` depois dos testes |
+| `LotServiceTest` (4e93247, WR-05): `OnBeforeAllTests` chama `ReplayState` e `ReplayGuard`; a classe se recusa a rodar, antes de alterar qualquer linha viva, enquanto o Service de umidade está habilitado na produção em execução e o tabuleiro não está completo. Só lê a produção e o tabuleiro; falha fechado para entradas em branco | Não muda código de produção nem resposta da API. Fecha o risco de higiene de teste registrado no relatório anterior (testes alterando linhas vivas dentro de transação durante um replay) | `TestReplayGuard` passou (recusa para Service ligado com tabuleiro incompleto ou desconhecido, texto cita WR-05 e as duas saídas; deixa rodar nos outros casos). Esta passagem também provou o guarda ao vivo: com a produção recém-reiniciada (replay em 2026-11-22T13:00, `complete=0`) o tabuleiro estava incompleto e eu esperei o replay concluir (`complete:true`, `lastHour 2026-11-26T17:00`) antes de rodar a classe |
+| Contagem de métodos | O relatório anterior dizia "42 métodos" para as 3 classes de lote; o código-fonte de `fcbe522` tinha 38 (7+27+4). Contagem agora: 39 (7+28+4), todos executados | `grep -c "^Method Test"` por classe, conferido contra as linhas `Test... passed` da saída |
+| Fora da lista coberta (sem efeito na fase): `scripts/bootstrap.sh`, `briefing_oracle.py`, `data/briefing-expected.json` (fases 5 e bootstrap B1, componente `/docs` da Lot API) | Nenhum arquivo de lote, `docs/openapi.json`, `README.md` ou `docs/guide.md` mudou desde `fcbe522` | `git diff fcbe522 HEAD` não toca nenhum arquivo coberto além dos dois acima; `OPENAPI-KEYS-OK cases=13` |
+
+### Mudanças já reverificadas em 2026-12-10 (continuam valendo: esses arquivos não mudaram desde então)
 
 | Mudança de fases 5 a 7 | Efeito sobre a Fase 4 | Evidência desta passagem |
 |---|---|---|
@@ -163,12 +172,12 @@ As verdades 1 a 5 são os critérios de sucesso do ROADMAP; 6 a 95 vêm dos plan
 
 Legenda de evidência (tudo "esta passagem" foi executado agora, contra `sco-ce-setup-sco-1`):
 
-- **[LOT]** `scripts/run_tests.sh LotApiTest LotServiceTest LotRuleTest`: All PASSED, 3 classes, 42 métodos, 495 asserções, 0 falhas.
-- **[RR]** `scripts/run_tests.sh ReplayRetryTest ServiceTest MissingReadingTest`: All PASSED, 3 classes, 43 métodos, 0 falhas. `Service.cls`, `BoardState.cls`, `Lot/Next.cls` e `Lot/Packable.cls` não mudaram desde o relatório anterior (`git diff f1b9223 HEAD`).
-- **[CL]** `bash scripts/check_lots.sh` = `CHECK-LOTS-OK cases=13` (rodado antes e depois dos testes: os testes não deixaram resíduo).
+- **[LOT]** `scripts/run_tests.sh LotApiTest LotServiceTest LotRuleTest`: All PASSED, 3 classes, 39 métodos, 511 asserções, 0 falhas (inclui `TestReplayGuard`).
+- **[RR]** `scripts/run_tests.sh ReplayRetryTest ServiceTest MissingReadingTest IssueTest`: All PASSED, 4 classes, 75 métodos (43 das três classes do tabuleiro mais 32 de `IssueTest`), 1394 asserções, 0 falhas. `Service.cls`, `BoardState.cls`, `Lot/Next.cls` e `Lot/Packable.cls` não mudaram desde o relatório anterior (`git diff fcbe522 HEAD` vazio para eles).
+- **[CL]** `bash scripts/check_lots.sh` = `CHECK-LOTS-OK cases=13` (rodado antes e depois das suítes: os testes não deixaram resíduo).
 - **[OA]** `python3 -B -I scripts/check_openapi.py` = `OPENAPI-KEYS-OK cases=13`.
 - **[HU]** `check_humidity.sh ... --other 0` = `CHECK-HUMIDITY-OK transitions=19 issues=3 impact=3`.
-- **[ST]** `Setup.Production.Status()`: os 3 hosts BasketRisk `enabled=1 jobs=1 state=Alive`, `Today=2026-12-11`, `ExpiryWindowDays=21`, `OrderWindowDays=7`, `CallInterval=2`, `LivePollSeconds=3600`, `ReplayUntil=2026-11-26T17:00`.
+- **[ST]** `Setup.Production.Status()`: os 3 hosts BasketRisk `enabled=1 jobs=1 state=Alive`, `Today=2026-12-11`, `CallInterval=2`, `LivePollSeconds=3600`, `ReplayUntil=2026-11-26T17:00`, `@@JOBS-MISSING 0`, `@@RUNNING 1`. `ExpiryWindowDays=21` e `OrderWindowDays=7` aparecem na resposta REST (`expiryWindowDays: 21`) e não mudaram.
 - **[HIST]** registro imutável (04-NOTES, 04-UAT, git): decisões do autor e passos de processo. Não há comportamento a rodar; o estado atual correspondente é provado por [HU] e [ST].
 - **[DOC]** texto lido hoje em `docs/guide.md` (onde o README foi movido na Fase 6).
 
@@ -185,11 +194,11 @@ Legenda de evidência (tudo "esta passagem" foi executado agora, contra `sco-ce-
 | 9 | 04-02, G-04-8: Pending 1 também quando Step ou MarkApplied falham | VERIFIED | [RR] `TestStepErrorAnswersPending`, `TestMarkAppliedErrorAnswersPending` |
 | 10 | 04-02: o Service reenvia a hora de parada até ser aplicada, depois registra replay complete | VERIFIED | [RR] `TestLostResendKeepsPending`, `TestBoardFollowsTheReplay` |
 | 11 | 04-03: setting `ExpiryWindowDays`, padrão 21 | VERIFIED | [ST] 21; resposta REST `expiryWindowDays: 21` |
-| 12 | 04-03: hosts rodam o código; tabuleiro no estado A | VERIFIED | [HU], [ST]; os testes desta passagem rodam contra as classes compiladas na instância |
+| 12 | 04-03: hosts rodam o código; tabuleiro no estado A | VERIFIED | [HU], [ST]; `scripts/compile.sh` desta passagem: `@@COMPILE-ERRORS=0`; os testes rodam contra as classes compiladas na instância. A produção estava recém-reiniciada (replay em andamento) e eu esperei `complete:true` antes de rodar a classe com guarda |
 | 13 | 04-04: oráculo stdlib, casos aprovados e limites | VERIFIED | `test_lot_oracle.py` 48 OK; `lot_oracle.py` sem mudança desde f1b9223 |
 | 14 | 04-05: aplicação web idempotente, só senha, só GET | VERIFIED | Aplicação viva (`AutheEnabled=32`, `Enabled=1`, `MatchRoles` condicional) com despacho `BasketRiskFront.Lots` (upgrade D-15); anônimo 401 Basic, POST 405; [LOT] `TestWebAppIdempotent`, `TestWebAppUpgrade`, `TestUrlMapGetOnly` (ParseUrlMap: só GET e OPTIONS, nenhuma rota encaminhada) |
 | 15 | 04-05: Today e janela vêm das settings, sem override por URL | VERIFIED | `Stock.Base` lê `Today` do Service e `ExpiryWindowDays` da Operation; nenhum parâmetro de URL as altera; [LOT] `TestContext` |
-| 16 | 04-05: lotes macios retidos sinalizados, não pulados; fechar libera | VERIFIED | [LOT] `TestReleaseOnClose`, `TestOtherStatusStillHolds` |
+| 16 | 04-05: lotes macios retidos sinalizados, não pulados; fechar libera | VERIFIED | [LOT] `TestReleaseOnClose`, `TestOtherStatusStillHolds` (reavaliada: depois do WR-02 `Operation.Upsert` reabre só `closed`, e `Stock.Holds` continua retendo qualquer status diferente de `closed`; os dois testes e `IssueTest.TestWorkflowStatusKept` passaram nesta passagem) |
 | 17 | 04-05: 400/404, resolução de id, ordem FEFO | VERIFIED | REST vivo: sem `item` 400, `item=` 400, id inexistente 404, cesta sem BOM (PART004) 404; [LOT] `TestResolution`, `TestErrors`, `TestTieAndNoStock` |
 | 18 | 04-05: vínculo macio ausente 503; contexto ruim ou leitura falha 500 | VERIFIED | [LOT] `TestLinkIncomplete`, `TestBadContext`, `TestProblemKinds` |
 | 19 | 04-06: regras por componente, somas, empates, independência | VERIFIED | [CL]; [LOT] `TestPackableUsedLots`, `TestPackableIndependent`, `LotRuleTest` |
@@ -320,7 +329,7 @@ Nenhum.
 | `src/BasketRisk/Setup/WebApp.cls` | aplicação web só senha, upgrade D-15 | VERIFIED | `TestWebAppIdempotent`, `TestWebAppUpgrade` |
 | `data/lot-expected.json`, `scripts/lot_oracle.py`, `scripts/check_lots.sh`, `scripts/check_openapi.py`, `scripts/test_lot_oracle.py` | gabarito e checagens independentes | VERIFIED | Inalterados desde f1b9223; [CL], [OA], 48 testes do oráculo |
 | `docs/openapi.json` | contrato dos dois endpoints | VERIFIED | Só adições desde o relatório anterior; [OA] |
-| Classes de teste `LotApiTest`, `LotServiceTest`, `LotRuleTest`, `ReplayRetryTest`, `ServiceTest`, `MissingReadingTest` | cobertura de comportamento | VERIFIED | 85 métodos passaram |
+| Classes de teste `LotApiTest`, `LotServiceTest`, `LotRuleTest`, `ReplayRetryTest`, `ServiceTest`, `MissingReadingTest` (e `IssueTest` para o WR-02) | cobertura de comportamento | VERIFIED | 39 métodos de lote e 75 do tabuleiro mais `IssueTest` passaram; `LotServiceTest` ganhou a guarda `ReplayGuard`/`ReplayState` com `TestReplayGuard` |
 | `docs/guide.md#lot-api` (antes README "Lot API") | documentação da API | VERIFIED | Conteúdo preservado e movido na Fase 6 |
 
 `verify.artifacts` e `verify.key-links` não foram reexecutados plano a plano: as listas de artefatos e links dos 33 planos são do relatório anterior, e os arquivos relevantes foram lidos e testados diretamente acima.
@@ -349,14 +358,14 @@ Nenhum.
 
 | Comportamento | Comando | Resultado | Status |
 |---|---|---|---|
-| Testes do host | `python3 -I -m unittest discover -s scripts -p 'test_*.py'` | 390 OK (informado pelo chamador); `test_lot_oracle.py` 48 OK rodado agora | PASS |
+| Testes do host | `python3 -B -I scripts/test_lot_oracle.py` | 48 OK, rodado agora (a suíte inteira de `scripts/test_*.py` não foi rerodada: nenhum arquivo dela coberto pela fase mudou) | PASS |
 | Verificação de lotes | `bash scripts/check_lots.sh` | `CHECK-LOTS-OK cases=13` (antes e depois dos testes) | PASS |
 | Chaves do OpenAPI | `python3 -B -I scripts/check_openapi.py` | `OPENAPI-KEYS-OK cases=13` | PASS |
-| Tabuleiro de umidade | `check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --other 0` | `CHECK-HUMIDITY-OK ... transitions=19 issues=3 impact=3` | PASS |
-| Testes de lote | `scripts/run_tests.sh LotApiTest LotServiceTest LotRuleTest` | All PASSED, 42 métodos | PASS |
-| Testes do tabuleiro | `scripts/run_tests.sh ReplayRetryTest ServiceTest MissingReadingTest` | All PASSED, 43 métodos | PASS |
-| Bordas REST | sem item, item vazio, texto SQL, id sem BOM, anônimo, POST | 400, 400, 404, 404, 401, 405 | PASS |
-| Hosts | `Setup.Production.Status()` | 3 hosts Alive, settings sem valor novo | PASS |
+| Tabuleiro de umidade (exercita `Operation.Upsert` já com o WR-02) | `check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --other 0` | `CHECK-HUMIDITY-OK ... transitions=19 issues=3 impact=3` | PASS |
+| Testes de lote | `scripts/run_tests.sh LotApiTest LotServiceTest LotRuleTest` | All PASSED, 39 métodos, 511 asserções | PASS |
+| Testes do tabuleiro e do WR-02 | `scripts/run_tests.sh ReplayRetryTest ServiceTest MissingReadingTest IssueTest` | All PASSED, 75 métodos, 1394 asserções | PASS |
+| Bordas REST | sem item, item vazio, texto SQL, id sem BOM, anônimo, POST | 400, 400, 404, 404, 401, 405 (rodado agora) | PASS |
+| Hosts | `Setup.Production.Status()` | 3 hosts Alive, `@@JOBS-MISSING 0`, settings sem valor novo | PASS |
 
 ### Execução de probes
 
@@ -366,7 +375,7 @@ Nenhum `scripts/*/tests/probe-*.sh` é declarado por esta fase.
 
 | Testes | Requisito | Circular | Nível de asserção | Veredito |
 |---|---|---|---|---|
-| `LotServiceTest`, `LotApiTest`, `LotRuleTest` | LOT-01 a LOT-04 | Não (a chave vem do oráculo Python, escrita antes do código) | valor | OK. Ressalva: WR-05 (testes alteram linhas vivas dentro de transação) |
+| `LotServiceTest`, `LotApiTest`, `LotRuleTest` | LOT-01 a LOT-04 | Não (a chave vem do oráculo Python, escrita antes do código) | valor | OK. A ressalva WR-05 do relatório anterior foi mitigada: a classe agora se recusa a rodar durante um replay em andamento (`TestReplayGuard`); os testes ainda alteram linhas vivas dentro de transação revertida, por decisão do autor (opção c), e o guarda só protege enquanto o Service está ligado e o tabuleiro incompleto |
 | `ReplayRetryTest`, `ServiceTest`, `MissingReadingTest` | LOT-03 | Não | comportamental | OK |
 | `test_lot_oracle.py`, `check_lots.sh` | EVAL-02 | Não | valor | OK |
 
@@ -396,23 +405,23 @@ Todas as decisões rastreáveis do `04-CONTEXT.md` continuam honradas (48 de 48)
 
 ### Anti-padrões encontrados
 
-Sem `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` ou `PLACEHOLDER` em `README.md`, `docs/openapi.json`, `data/lot-expected.json`, nas classes `API/Lots`, `Lot/*`, `BasketRiskFront/Lots`, `Setup/WebApp`, `Humidity/Exposure`, `Impact`, `Process`, `Issue/Operation`, nos testes `Lot*` e nos scripts `check_lots.sh` e `lot_oracle.py`. Sem stubs: todo valor renderizado vem de consulta real.
+Re-varrido nesta passagem em `Issue/Operation.cls` e `Test/LotServiceTest.cls` (os dois arquivos que mudaram): zero ocorrências. Sem `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` ou `PLACEHOLDER` em `README.md`, `docs/openapi.json`, `data/lot-expected.json`, nas classes `API/Lots`, `Lot/*`, `BasketRiskFront/Lots`, `Setup/WebApp`, `Humidity/Exposure`, `Impact`, `Process`, `Issue/Operation`, nos testes `Lot*` e nos scripts `check_lots.sh` e `lot_oracle.py`. Sem stubs: todo valor renderizado vem de consulta real.
 
 ### Achados do code review (`04-REVIEW.md`, 2026-12-10) reavaliados por este verificador
 
-O review leu os 14 arquivos e confirmou 0 críticos, 5 avisos, 5 informativos e nenhuma regressão de comportamento da Fase 4. Reavaliação própria:
+O review leu os 14 arquivos e confirmou 0 críticos, 5 avisos, 5 informativos e nenhuma regressão de comportamento da Fase 4. Desde o relatório anterior, WR-02 e WR-05 foram corrigidos (`04-REVIEW-DISPOSITION.md`: ambos `fixed`). Reavaliação própria:
 
 | Achado | Onde | Leitura do verificador | Severidade | Efeito nas verdades |
 |---|---|---|---|---|
 | WR-01 | `README.md` linha 220 vs 11 e 280 | Confirmado: a Bonus Table diz "Not claimed / Not deployed" para Online Demo e o mesmo README aponta a demo viva. É decisão do autor e escopo da Fase 6 (README, Bonus Table e demo online) | Warning | Nenhum |
-| WR-02 | `Operation.cls` ~228 a 235 | Confirmado por leitura: `reopen=(status'="open")` reabre também estados de workflow. Não muda a regra de lote (um hold vale para qualquer status que não seja `closed`; `workflow` e vazio continuam retendo, `TestOtherStatusStillHolds`), mas pode apagar o estado de workflow do usuário no SCO. Precisa de resposta do autor | Warning | Nenhum sobre LOT-01 a LOT-04 |
+| WR-02 | `Operation.cls` ~228 a 235 | CORRIGIDO por efa7ce0 (teste 455ecea): `reopen=(status="closed")`. Lido no código atual e coberto por `IssueTest.TestWorkflowStatusKept` e `TestReopenClearsResolution`, que passaram. A regra de lote não muda (`Stock.Holds` retém qualquer status diferente de `closed`; `TestOtherStatusStillHolds` passou) | Fechado | Nenhum sobre LOT-01 a LOT-04 |
 | WR-03 | `Setup/WebApp.cls` ramo `DOCSDATABASE` | Confirmado: ramo inalcançável (`DOCSDATABASE=""`), sem teste. Código morto, não funcional | Warning (necessidade) | Nenhum |
 | WR-04 | `README.md` 45 e 278, `compose.yaml` | Fora do código de lote: portas publicadas em todas as interfaces. Escopo "instalação limpa" da Fase 6 | Warning | Nenhum |
-| WR-05 | `LotServiceTest.cls` (7 testes) | Confirmado por leitura: tabelas vivas `BasketRiskLotZone`, `ProductInventory` e `BOM` são alteradas dentro de transação enquanto a produção pode ler (leitura não confirmada). Rodei os testes nesta passagem com a produção ativa e `CHECK-LOTS-OK` e `CHECK-HUMIDITY-OK` passaram depois, então o risco é de higiene de teste, não de comportamento da API | Warning | Nenhum, mas o risco é real para quem roda os testes durante um replay |
+| WR-05 | `LotServiceTest.cls` | MITIGADO por 4e93247: guarda `OnBeforeAllTests` que recusa a classe enquanto o Service de umidade está ligado e o tabuleiro incompleto (a opção (c) do autor; os testes continuam usando as tabelas vivas dentro de transação revertida). `TestReplayGuard` passou; a guarda só lê a produção e o tabuleiro. O risco residual é só quem desabilita o Service e roda a classe durante outro processo que leia as mesmas linhas, o que o texto da própria recusa avisa | Mitigado | Nenhum |
 | IN-01 a IN-05 | testes, openapi, `Lots.Problem`, `Stock.ItemLots`, `Exposure.CheckLinks` | Não reavaliados um a um. IN-04 (zona por caixa) é lacuna latente, sem caminho de dado atual que a produza | Info | Nenhum |
 | IN-07, IN-11, IN-14, IN-16 a IN-18, IN-20, WR-11 e anteriores | vários | Carregados como abertos na disposição | Info | Nenhum |
 
-`04-REVIEW-DISPOSITION.md` lista WR-01 a WR-05 e IN-01 a IN-05 como `open`. Pelo critério do autor de 2026-12-05 (só erro de código do lado inseguro abre rodada; texto vai para a Fase 6), nenhum deles abre rodada de gap da Fase 4: WR-01 e WR-04 são texto ou instalação da Fase 6, WR-03 é código morto, WR-02 e WR-05 não alteram a contagem de estoque. A decisão sobre WR-02 e WR-05 é do autor; não foi tomada aqui.
+`04-REVIEW-DISPOSITION.md` lista agora WR-02 e WR-05 como `fixed`; WR-01, WR-03, WR-04 e IN-01 a IN-05 seguem `open`. Pelo critério do autor de 2026-12-05 (só erro de código do lado inseguro abre rodada; texto vai para a Fase 6), nenhum deles abre rodada de gap da Fase 4: WR-01 e WR-04 são texto ou instalação da Fase 6, WR-03 é código morto. Nenhuma decisão do autor foi tomada ou alterada aqui.
 
 ### Verificação humana necessária
 
@@ -420,9 +429,9 @@ Nenhum item. Todas as proibições test-tier já foram aceitas pelo autor (UAT t
 
 ### Resumo de lacunas
 
-Sem lacunas. O código atual (depois das fases 5 a 7) ainda cumpre os cinco critérios de sucesso do ROADMAP e os cinco requisitos (LOT-01 a LOT-04, EVAL-02). A produção em execução está em modo replay; as regras do modo live são evidenciadas pelos testes de ciclo live (`ReplayRetryTest`), não pela produção em execução.
+Sem lacunas. O código atual (depois das fases 5 a 7, do WR-02 e do WR-05) ainda cumpre os cinco critérios de sucesso do ROADMAP e os cinco requisitos (LOT-01 a LOT-04, EVAL-02). A produção em execução está em modo replay, com o replay concluído; as regras do modo live são evidenciadas pelos testes de ciclo live (`ReplayRetryTest`), não pela produção em execução. Observação operacional: depois de um reinício do container o tabuleiro fica incompleto por alguns minutos (a resposta da API traz `humidityBoard.complete:false` e o aviso, como previsto na regra do tabuleiro) e `LotServiceTest` recusa rodar até o replay terminar; isso é o comportamento projetado, não uma falha.
 
 ---
 
-_Verificado: 2026-12-10T21:37:27Z_
+_Verificado: 2026-12-14T08:45:00Z_
 _Verificador: Claude (gsd-verifier)_
