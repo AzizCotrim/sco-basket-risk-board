@@ -16,6 +16,7 @@ Once the board is complete:
 2. Read **This week** and the four cards: which baskets cannot be packed today, and which humidity issues are open.
 3. Open the **Peppermint Lovers Basket** row: the limiting component, the lots held by humidity and the store orders at risk.
 4. Look at **Who to chase** for the supplier to call first.
+5. Press **Play the week** at the top of the page to watch the zones go from normal to alert and critical, from Nov 21 to Nov 26 17:00, in about 30 seconds. It plays back the history the replay already recorded, not a live calculation. Only the zone timeline moves; the cards and the board keep showing the current state.
 
 The [demo script](#demo-script) gives the figures to expect. Without installing anything, this is the first screen:
 
