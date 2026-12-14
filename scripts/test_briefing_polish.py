@@ -5,6 +5,9 @@ The polish is CSS plus one class name added by the script: no word, figure, orde
 aria attribute of the page changes. The script and the markup are compared with the page of commit
 ee47da6, the last one before the polish. The measured criteria are in scripts/briefing_layout_check.py.
 The author changed the display name on 2026-12-14, so the markup may differ by the three headings of RENAMED.
+The author's exception of 2026-12-14 (quick 261214-ont) adds "Play the week": the markup may also differ by the
+history section of HISTORY_MARKUP, and the script by one marked region. scripts/test_briefing_history.py holds
+the rules of both.
 
 Usage: python3 -I scripts/test_briefing_polish.py
 """
@@ -75,6 +78,31 @@ RENAMED = (
     ("<h1>Basket Risk Board</h1>", "<h1>Basket Radar</h1>"),
     ('<h2 id="h-board">Basket Risk Board</h2>', '<h2 id="h-board">Basket Radar</h2>'),
 )
+
+# "Play the week" (quick 261214-ont): the marked script region, the line it stands before, the section of the
+# markup and the line that section stands before
+HISTORY_START = "  /* ---------- humidity history (quick 261214-ont) ---------- */\n"
+HISTORY_END = "  /* ---------- end of humidity history ---------- */\n"
+REFRESH_LISTENER = '  button.addEventListener("click", load);\n'
+CARDS_SECTION = '    <section class="block" aria-labelledby="h-cards">\n'
+HISTORY_MARKUP = """    <section class="block" id="sec-history" aria-labelledby="h-history">
+      <h2 id="h-history">Humidity history</h2>
+      <div class="history-controls">
+        <button type="button" id="history-play">Play the week</button>
+        <p class="note" id="history-note">Playback of recorded history, not a live calculation.</p>
+      </div>
+      <p id="history-status" class="history-status" role="status" hidden></p>
+      <div id="history-view" class="history-view" hidden>
+        <p id="history-readout" class="history-readout"></p>
+        <div id="history-chart"></div>
+        <ul class="history-legend">
+          <li><span class="history-swatch history-normal" aria-hidden="true"></span>Normal</li>
+          <li><span class="history-swatch history-alert" aria-hidden="true"></span>Alert</li>
+          <li><span class="history-swatch history-critical" aria-hidden="true"></span>Critical</li>
+        </ul>
+      </div>
+    </section>
+"""
 
 
 def base_page():
@@ -154,6 +182,29 @@ def check_script(base, script):
                              % (BASE_COMMIT, first[0], first[1]))
 
 
+def strip_history(script):
+    """The script without the one history region, which stands directly before the Refresh click listener."""
+    if script.count(HISTORY_START) != 1 or script.count(HISTORY_END) != 1:
+        raise AssertionError("expected one marked history region")
+    start = script.index(HISTORY_START)
+    end = script.index(HISTORY_END) + len(HISTORY_END)
+    if end <= start:
+        raise AssertionError("the history region ends before it starts")
+    if not script[end:].startswith(REFRESH_LISTENER):
+        raise AssertionError("the history region does not stand directly before the Refresh click listener")
+    return script[:start] + script[end:]
+
+
+def expected_markup(base):
+    """The markup the page must have: the one of the base page, renamed, with the history section."""
+    expected = markup(base)
+    for old, new in RENAMED + ((CARDS_SECTION, HISTORY_MARKUP + CARDS_SECTION),):
+        if expected.count(old) != 1:
+            raise AssertionError("the base markup does not hold %r once" % old)
+        expected = expected.replace(old, new)
+    return expected
+
+
 class Loaded(unittest.TestCase):
     """The page, its parsed style rules and the page before the polish; no test of its own."""
 
@@ -198,14 +249,10 @@ class Order(Loaded):
 
 class Unchanged(Loaded):
     def test_script_changes_only_by_the_components_class(self):
-        check_script(block(self.base, "script"), block(self.page, "script"))
+        check_script(block(self.base, "script"), strip_history(block(self.page, "script")))
 
     def test_markup_is_unchanged(self):
-        expected = markup(self.base)
-        for old, new in RENAMED:
-            self.assertEqual(expected.count(old), 1, old)
-            expected = expected.replace(old, new)
-        self.assertEqual(markup(self.page), expected)
+        self.assertEqual(markup(self.page), expected_markup(self.base))
 
     def test_replaced_rules_are_gone(self):
         self.assertEqual(find(self.rules, None, "button:disabled"), [])
@@ -260,6 +307,27 @@ class TestCheckersDiscriminate(Loaded):
         base = block(self.base, "script")
         with self.assertRaises(AssertionError):
             check_script(base, base)
+
+    def test_strip_history_removes_the_region_only(self):
+        script = "a\n" + HISTORY_START + "  var historyX;\n" + HISTORY_END + REFRESH_LISTENER
+        self.assertEqual(strip_history(script), "a\n" + REFRESH_LISTENER)
+
+    def test_strip_history_fails_without_one_region_before_the_listener(self):
+        region = HISTORY_START + HISTORY_END
+        for broken in (REFRESH_LISTENER,
+                       region + region + REFRESH_LISTENER,
+                       HISTORY_END + HISTORY_START + REFRESH_LISTENER,
+                       region + "  other();\n" + REFRESH_LISTENER,
+                       REFRESH_LISTENER + region):
+            with self.assertRaises(AssertionError, msg=broken):
+                strip_history(broken)
+
+    def test_markup_check_fails_on_the_section_elsewhere(self):
+        renamed = markup(self.base)
+        for old, new in RENAMED:
+            renamed = renamed.replace(old, new)
+        self.assertNotEqual(renamed.replace("  </main>\n", HISTORY_MARKUP + "  </main>\n"), expected_markup(self.base))
+        self.assertNotEqual(renamed, expected_markup(self.base))
 
 
 if __name__ == "__main__":

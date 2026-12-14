@@ -227,6 +227,38 @@ tr.detail-row > td { position: static; }
 .detail-box .chip { margin-top: var(--xs); }
 .lot { display: block; }
 .short-id { position: relative; white-space: nowrap; }
+/* Humidity history, "Play the week" (quick 261214-ont). A state is told by the height of its bar and by
+   its word, the colour only repeats it. */
+.history-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--md); }
+.history-controls .note { margin: 0; }
+.history-status { margin-top: var(--sm); }
+.history-view {
+  margin-top: var(--md);
+  padding: var(--lg);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.history-view[hidden] { display: none; }
+.history-readout { margin-bottom: var(--sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.history-scale, .history-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 104px;
+  gap: var(--sm);
+  align-items: end;
+}
+.history-row { margin-top: var(--sm); }
+.history-row > .chip { justify-self: start; }
+.history-axis { grid-column: 2; position: relative; height: 21px; font-size: 14px; color: var(--text-muted); }
+.history-axis span { position: absolute; top: 0; white-space: nowrap; }
+.history-track { display: flex; align-items: flex-end; height: 21px; border-bottom: 1px solid var(--border); }
+.history-cell { flex: 1 1 0; min-width: 0; height: 0; }
+.history-normal { height: 4px; background: var(--text-muted); }
+.history-alert { height: 10px; background: var(--mid-ink); }
+.history-critical { height: 20px; background: var(--high-ink); }
+.history-legend { display: flex; flex-wrap: wrap; gap: var(--md); margin: var(--md) 0 0 0; padding: 0; list-style: none; font-size: 14px; }
+.history-swatch { display: inline-block; width: 12px; margin-right: var(--xs); }
 @media (min-width: 640px) and (max-width: 1199px) {
   #board th, #board td { padding-left: var(--sm); padding-right: var(--sm); }
 }
@@ -248,6 +280,12 @@ tr.detail-row > td { position: static; }
   #board > .table-wrap { container-type: inline-size; }
   #board tr.detail-row > td { padding-left: var(--sm); padding-right: var(--sm); }
   .detail-box { position: sticky; left: var(--sm); width: calc(100cqw - 2 * var(--sm)); min-width: 0; }
+  /* the name and the state word on one line, the bars and the days across the whole width */
+  .history-scale, .history-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .history-axis { grid-column: 1 / -1; }
+  .history-row > .history-name { grid-column: 1; grid-row: 1; }
+  .history-row > .chip { grid-column: 2; grid-row: 1; }
+  .history-row > .history-track { grid-column: 1 / -1; grid-row: 2; }
 }
 </style>
 </head>
@@ -272,6 +310,23 @@ tr.detail-row > td { position: static; }
     <section class="block" id="sec-week" data-area="week" aria-labelledby="h-week">
       <h2 id="h-week">This week</h2>
       <div id="week"></div>
+    </section>
+    <section class="block" id="sec-history" aria-labelledby="h-history">
+      <h2 id="h-history">Humidity history</h2>
+      <div class="history-controls">
+        <button type="button" id="history-play">Play the week</button>
+        <p class="note" id="history-note">Playback of recorded history, not a live calculation.</p>
+      </div>
+      <p id="history-status" class="history-status" role="status" hidden></p>
+      <div id="history-view" class="history-view" hidden>
+        <p id="history-readout" class="history-readout"></p>
+        <div id="history-chart"></div>
+        <ul class="history-legend">
+          <li><span class="history-swatch history-normal" aria-hidden="true"></span>Normal</li>
+          <li><span class="history-swatch history-alert" aria-hidden="true"></span>Alert</li>
+          <li><span class="history-swatch history-critical" aria-hidden="true"></span>Critical</li>
+        </ul>
+      </div>
     </section>
     <section class="block" aria-labelledby="h-cards">
       <h2 id="h-cards" class="sr-only">KPI cards</h2>
@@ -1912,6 +1967,236 @@ tr.detail-row > td { position: static; }
       });
   }
 
+  /* ---------- humidity history (quick 261214-ont) ---------- */
+
+  /* "Play the week": the zone changes of the current replay, fetched on the click and played in the browser
+     only. It stands apart from the briefing above: it has its own button and status line, and neither one
+     touches the blocks of the other. */
+
+  var historyPlayText = "Play the week";
+  var historyStopText = "Stop";
+  var historyAgainText = "Play again";
+  var historyLoadingText = "Loading history" + ELLIPSIS;
+  var historyEndText = "End of history: ";
+  var historyEmptyText = "No humidity changes recorded since the last replay start.";
+  var historyErrorText = "The history could not be loaded. Press Play the week to try again.";
+  var historyLevels = {
+    normal: { word: "Normal", chip: "chip chip-neutral", bar: "history-cell history-normal" },
+    alert: { word: "Alert", chip: "chip chip-mid", bar: "history-cell history-alert" },
+    critical: { word: "Critical", chip: "chip chip-high", bar: "history-cell history-critical" }
+  };
+  var historyHourMs = 3600000;
+  var historyDurationMs = 30000;
+  var historyTimer = null;
+  var historyLoading = false;
+  var historyButton = document.getElementById("history-play");
+  var historyStatus = document.getElementById("history-status");
+  var historyView = document.getElementById("history-view");
+  var historyReadout = document.getElementById("history-readout");
+  var historyChart = document.getElementById("history-chart");
+
+  function historyTwo(n) {
+    return (n < 10 ? "0" : "") + n;
+  }
+
+  /* An hour is a wall clock text. It is counted as if it were UTC and written back with the UTC fields only,
+     so the time zone of the browser never shifts or skips an hour. */
+  function historyStamp(time) {
+    var historyDate = new Date(time);
+    return historyDate.getUTCFullYear() + "-" + historyTwo(historyDate.getUTCMonth() + 1) + "-" +
+      historyTwo(historyDate.getUTCDate()) + "T" + historyTwo(historyDate.getUTCHours()) + ":00";
+  }
+
+  /* The count of a yyyy-mm-ddThh:00 text, or null when it is not a real hour. */
+  function historyTime(text) {
+    if (hourText(text) === null) {
+      return null;
+    }
+    var historyUtc = Date.UTC(Number(text.substring(0, 4)), Number(text.substring(5, 7)) - 1,
+      Number(text.substring(8, 10)), Number(text.substring(11, 13)));
+    return historyStamp(historyUtc) === text ? historyUtc : null;
+  }
+
+  function historyFilled(value) {
+    return typeof value === "string" && value !== "";
+  }
+
+  /* The answer of the history route as {zones, start, end, hours, states}, or {empty: true}, or null for an
+     answer the page cannot trust: never a guess. states[z][i] is the level of zone z at hour i. */
+  function historyModel(data) {
+    if (!data || !Array.isArray(data.zones) || data.zones.length === 0 || !Array.isArray(data.changes)) {
+      return null;
+    }
+    var historyIndex = Object.create(null);
+    var historyKnown = data.zones.every(function (zone, z) {
+      if (!zone || !historyFilled(zone.id) || !historyFilled(zone.name) || zone.id in historyIndex) {
+        return false;
+      }
+      historyIndex[zone.id] = z;
+      return true;
+    });
+    if (!historyKnown) {
+      return null;
+    }
+    if (data.changes.length === 0) {
+      return data.start === null && data.end === null ? { empty: true } : null;
+    }
+    var historyStart = historyTime(data.start);
+    var historyEnd = historyTime(data.end);
+    if (historyStart === null || historyEnd === null || historyStart > historyEnd) {
+      return null;
+    }
+    var historyHours = (historyEnd - historyStart) / historyHourMs + 1;
+    var historyStates = data.zones.map(function () {
+      return new Array(historyHours).fill("normal");
+    });
+    var historyPrevious = historyStart;
+    var historyRead = data.changes.every(function (change) {
+      if (!change || !historyFilled(change.zone) || !(change.zone in historyIndex) ||
+          !Object.prototype.hasOwnProperty.call(historyLevels, change.level)) {
+        return false;
+      }
+      var historyAt = historyTime(change.hour);
+      if (historyAt === null || historyAt < historyPrevious || historyAt > historyEnd) {
+        return false;
+      }
+      historyPrevious = historyAt;
+      historyStates[historyIndex[change.zone]].fill(change.level, (historyAt - historyStart) / historyHourMs);
+      return true;
+    });
+    if (!historyRead) {
+      return null;
+    }
+    return { zones: data.zones, start: historyStart, end: data.end, hours: historyHours, states: historyStates };
+  }
+
+  /* Builds the days and one row per zone, once per play; returns the cells and the label of every row. */
+  function historyBuild(model) {
+    clear(historyChart);
+    var historyScale = el("div", "history-scale");
+    var historyAxis = el("div", "history-axis");
+    for (var historyI = 0; historyI < model.hours; historyI += 1) {
+      var historyDay = new Date(model.start + historyI * historyHourMs);
+      if (historyDay.getUTCHours() === 0) {
+        var historyMark = el("span", null, MONTHS[historyDay.getUTCMonth()] + " " + historyDay.getUTCDate());
+        historyMark.style.left = historyI / model.hours * 100 + "%";
+        historyAxis.appendChild(historyMark);
+      }
+    }
+    historyScale.appendChild(historyAxis);
+    historyChart.appendChild(historyScale);
+    return model.zones.map(function (zone) {
+      var historyRow = el("div", "history-row");
+      var historyTrack = el("div", "history-track");
+      historyTrack.setAttribute("aria-hidden", "true");
+      var historyCells = [];
+      for (var historyH = 0; historyH < model.hours; historyH += 1) {
+        historyCells.push(historyTrack.appendChild(el("span", "history-cell")));
+      }
+      var historyLabel = el("span", "chip chip-neutral", historyLevels.normal.word);
+      historyRow.appendChild(el("span", "history-name", zone.name));
+      historyRow.appendChild(historyTrack);
+      historyRow.appendChild(historyLabel);
+      historyChart.appendChild(historyRow);
+      return { cells: historyCells, label: historyLabel };
+    });
+  }
+
+  function historyShow(text) {
+    historyStatus.textContent = text;
+    historyStatus.hidden = false;
+  }
+
+  function historyHalt() {
+    if (historyTimer !== null) {
+      window.clearInterval(historyTimer);
+      historyTimer = null;
+    }
+  }
+
+  /* One hour per step, the whole history in about 30 seconds. The first hour is drawn at once. */
+  function historyPlay(model) {
+    var historyRows = historyBuild(model);
+    var historyNext = 0;
+    function historyStep() {
+      historyRows.forEach(function (row, z) {
+        var historyLevel = historyLevels[model.states[z][historyNext]];
+        row.cells[historyNext].className = historyLevel.bar;
+        row.label.className = historyLevel.chip;
+        row.label.textContent = historyLevel.word;
+      });
+      historyReadout.textContent = hourText(historyStamp(model.start + historyNext * historyHourMs));
+      historyNext += 1;
+      if (historyNext === model.hours) {
+        historyHalt();
+        historyShow(historyEndText + hourText(model.end) + ".");
+        historyButton.textContent = historyAgainText;
+      }
+    }
+    historyStatus.hidden = true;
+    historyView.hidden = false;
+    historyButton.textContent = historyStopText;
+    historyStep();
+    if (historyNext < model.hours) {
+      historyTimer = window.setInterval(historyStep, historyDurationMs / model.hours);
+    }
+  }
+
+  /* Every press asks again: the history is the one of the replay that runs now. */
+  function historyLoad() {
+    historyLoading = true;
+    historyView.hidden = true;
+    clear(historyChart);
+    historyReadout.textContent = "";
+    historyButton.disabled = true;
+    historyShow(historyLoadingText);
+    fetch("history", { credentials: "same-origin", cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) {
+          throw new Error();
+        }
+        return response.json();
+      })
+      .then(function (data) {
+        var historyAnswer = historyModel(data);
+        if (historyAnswer === null) {
+          throw new Error();
+        }
+        historyLoading = false;
+        historyButton.disabled = false;
+        if (historyAnswer.empty) {
+          historyButton.textContent = historyPlayText;
+          historyShow(historyEmptyText);
+          return;
+        }
+        historyPlay(historyAnswer);
+      })
+      .catch(function () {
+        historyLoading = false;
+        historyHalt();
+        historyView.hidden = true;
+        historyButton.disabled = false;
+        historyButton.textContent = historyPlayText;
+        historyShow(historyErrorText);
+      });
+  }
+
+  /* Play, stop while it plays, play again. A stopped playback keeps what is drawn. */
+  function historyClick() {
+    if (historyLoading) {
+      return;
+    }
+    if (historyTimer !== null) {
+      historyHalt();
+      historyStatus.hidden = true;
+      historyButton.textContent = historyAgainText;
+      return;
+    }
+    historyLoad();
+  }
+
+  historyButton.addEventListener("click", historyClick);
+  /* ---------- end of humidity history ---------- */
   button.addEventListener("click", load);
   document.addEventListener("DOMContentLoaded", load);
 }());
