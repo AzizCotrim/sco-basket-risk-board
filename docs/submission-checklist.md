@@ -27,9 +27,9 @@ Final publish-ready check on commit `f8d7c5b` (2026-12-09). No request was sent 
 
 | Check | Result | Date |
 |-------|--------|------|
-| Quick tests: `python3 -I -m unittest discover -s scripts -p 'test_*.py'` | 390 tests, `OK` | 2026-12-09 |
-| README test: `python3 -I -m unittest discover -s scripts -p 'test_readme.py'` | 22 tests, `OK` | 2026-12-09 |
-| Publication scan: `bash scripts/scan_publish.sh` | `SCAN-PUBLISH-OK findings=0 accepted=32` | 2026-12-09 |
+| Quick tests: `python3 -I -m unittest discover -s scripts -p 'test_*.py'` | 416 tests, `OK` | 2026-12-14 |
+| README test: `python3 -I -m unittest discover -s scripts -p 'test_readme.py'` | 26 tests, `OK` | 2026-12-14 |
+| Publication scan: `bash scripts/scan_publish.sh` | `SCAN-PUBLISH-OK findings=0 accepted=45` | 2026-12-14 |
 | Clean-clone run 2 (06-NOTES.md, "Clean-clone run 2") | `BOOTSTRAP-OK steps=ready,passwords,production,dataset-fetch,ipm,app,dataset,weather,zone-data,replay,board,checks elapsed=410s`, `CHECK-IPM-OK module=basket-risk-board version=1.0.0 checks=10` | 2026-12-09 |
 | Demo redeploy (06-NOTES.md, "Clean-clone run 2", deploy outcome) | `CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=46 ca=system` | 2026-12-09 |
 

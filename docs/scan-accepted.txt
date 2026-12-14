@@ -12,3 +12,11 @@ home-path	.planning/phases/05-monday-briefing/05-01-SUMMARY.md	Linux user name i
 ignored-file	dataset/	Contest CrunchCo CSVs from one commit that is also on upstream/main, already public (D-28)
 password	src/BasketRisk/Setup/DemoUser.cls	False positive: prose in an error message, no password value
 private-key	.planning/phases/06-packaging-and-demo/06-14-PLAN.md	Fake key header with one placeholder line, the planted test of the scan itself
+# Decided by the author on 2026-12-14.
+token-generic	web/swagger-ui/swagger-ui-bundle.js	False positive: minified third-party library code, no credential
+password	web/swagger-ui/swagger-ui-bundle.js	False positive: minified third-party library code, no credential
+ipv4	web/swagger-ui/swagger-ui-bundle.js	False positive: minified third-party library code
+email	web/swagger-ui/swagger-ui-bundle.js.LICENSE.txt	Contact in a third-party license notice
+ipv4	.planning/phases/07-community-idea-dpi-i-767-api-docs/07-02-SUMMARY.md	Private WSL address of a local test machine, not reachable from outside
+ipv4	.planning/phases/07-community-idea-dpi-i-767-api-docs/07-NOTES.md	Private WSL address of a local test machine, not reachable from outside
+home-path	.planning/phases/02-humidity-pipeline/02-REVIEW-FIX.md	Linux user name in history only (D-28, no rewrite); fixed in HEAD
