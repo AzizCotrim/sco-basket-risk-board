@@ -1,6 +1,6 @@
 ---
 phase: 03-zones-and-impact
-verified: 2026-12-10T21:30:00Z
+verified: 2026-12-14T09:30:00Z
 status: passed
 score: 11/11 must-haves verified
 covered_files:
@@ -62,15 +62,13 @@ covered_files:
   - src/BasketRisk/Test/WeatherTest.cls
   - src/BasketRisk/Test/ZoneDataTest.cls
   - src/BasketRisk/Test/ZoneTest.cls
-covered_digest: "v4:sha256:9d288137c179cd0ac0e88e3c615edb97e2151c62d8ec3c0f57dcbb6c9c12de9d"
+covered_digest: "v4:sha256:e69fbbf40155612de610ef9bc93591d30baf16de0e1072e783e53584be6afd0b"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: human_needed
-  previous_score: 9/11
-  gaps_closed:
-    - "D-17: leitura ausente em replay (agora coberta de ponta a ponta por MissingReadingTest)"
-    - "03-08: check_humidity.sh na produção em execução (CHECK-HUMIDITY-OK reexecutado nesta verificação)"
+  previous_status: passed
+  previous_score: 11/11
+  gaps_closed: []
   gaps_remaining: []
   regressions: []
 ---
@@ -78,35 +76,39 @@ re_verification:
 # Fase 3: Zones and Impact - Relatório de Verificação
 
 **Objetivo da fase:** As Sam, I want each humidity issue to list exposed lots, the baskets using them and the open orders hit, so that I know what is at risk.
-**Verificado em:** 2026-12-10T21:30:00Z
+**Verificado em:** 2026-12-14T09:30:00Z
 **Status:** passed
-**Re-verificação:** Sim, após mudanças posteriores nos arquivos cobertos (relatório anterior de 2026-12-03, `human_needed`)
+**Re-verificação:** Sim. O relatório de 2026-12-10 ficou velho porque `src/BasketRisk/Issue/Operation.cls` e `src/BasketRisk/Test/IssueTest.cls` mudaram depois (Fase 4 WR-02 e as Details legíveis da Fase 6). Julguei a Fase 3 contra o código como está hoje.
 
 ## Nota sobre o modo MVP
 
-O objetivo é "As Sam, ...", e a regex do `user-story.validate` exige "As a ...". Mantive o julgamento do relatório anterior: o texto tem papel, capacidade e resultado, e verifiquei o resultado ("I know what is at risk"). Para cumprir a regra à risca, rode `/gsd-mvp-phase 3`.
+O objetivo é "As Sam, ...", e a regex do `user-story.validate` exige "As a ...". Mantive o julgamento dos relatórios anteriores: o texto tem papel, capacidade e resultado, e verifiquei o resultado ("I know what is at risk"). Para cumprir a regra à risca, rode `/gsd-mvp-phase 3`.
 
-## O que mudou desde 2026-12-03 e o que reverifiquei
+## Onde fases posteriores mudaram decisões da Fase 3 (legítimo)
 
-Os arquivos cobertos mudaram nas Fases 4 a 7 e nas correções da Fase 2. O que pode afetar esta fase:
-
-| Mudança posterior | Risco para a Fase 3 | Resultado |
+| Decisão da Fase 3 | O que aconteceu | Julgamento |
 |---|---|---|
-| `Issue/Details.cls` e `Operation.Texts`: `issueData` passou de JSON curto para texto com partes marcadas (`fbe5a37`, `d4ff84f`) | A issue deixar de listar lotes, cestas e pedidos | Não quebrou. A issue DOCK ao vivo traz `EXPOSED: 15 lots, 11,563 units`, `ORDERS AT RISK: 29`, `BASKETS (orders): PROD007 (13), ...`, `STORES (orders, first due): ...`, e o título `DOCK 62.4% critical: 15 lots, 5 baskets, 29 orders` |
-| `Exposure.CheckLinks`, `%INLIST` com a lista soft inteira | Regra de lote exposto | Igual ao gabarito (ver abaixo) |
-| `Impact.WindowEnd/Orders/OrderList/StoreList` públicos para o briefing | Regra de janela de pedidos duplicada | Segue em um só lugar (`Impact`) |
-| `Process`/`Service`: `CheckSettings`, `BoardState`, reenvio da última hora, placar | Regressão do replay e do D-17 | `ServiceTest`, `PipelineTest`, `ProductionTest`, `ReplayRetryTest` aprovados (orquestrador) e `MissingReadingTest` aprovado aqui |
-| Produção reconstruída (contêineres reiniciados há 9 minutos) | Dados e issues perdidos | Quadro completo: 4 zonas, 2112 leituras, 120 vínculos, 3 issues abertas, `check_humidity.sh` OK |
+| D-22: `issueData` é um JSON curto (zona, lotes, cestas, pedidos por loja, `more:N`) | Em 2026-12-08 o autor decidiu que os Details da issue são texto legível: partes marcadas com `▸`, rótulos `STATUS`, `PEAK`, `EXPOSED`, `ORDERS AT RISK`, `BASKETS (orders)`, `STORES (orders, first due)` e `NOT LISTED` no lugar de `more:N` (`Details.cls`, `.planning/phases/06-packaging-and-demo/deferred-items.md`) | Decisão do autor, não regressão. O conteúdo que D-22 pede (lotes e unidades, total de pedidos, cestas com pedidos, lojas com contagem e data mais cedo, o que ficou de fora) continua inteiro. O limite de 512 caracteres e a ordem de corte (lojas primeiro, depois cestas, nunca no meio de um item) continuam valendo em `Details.Fit` |
+| D-21: o impacto é reescrito em cada transição (abrir, subir, descer, reabrir) | Fase 4 WR-02 (`efa7ce0`, `455ecea`): só uma issue `closed` é reaberta; `open`, `workflow*` ou vazio permanecem como estão (`Operation.Upsert`, `reopen=(status="closed")`) | Refina a "reabertura" de D-21 e não a contradiz. O impacto continua reescrito em `description` e `issueData` em todo `Upsert`; `IssueTest` cobre o caso |
+| D-23: `description` com cabeçalho | Mantido: `DOCK 62.4% critical: 15 lots, 5 baskets, 29 orders`, ou `...: no exposed soft lots`, cortado em 128 | Igual à decisão |
+
+Nenhum limite, duração, fator de zona, lista de produtos soft ou definição de KPI foi alterado por mim.
 
 ## User Flow Coverage
 
 | Passo | Esperado | Evidência | Status |
 |---|---|---|---|
 | A zona fica úmida no replay | Uma issue por zona, aberta pela produção | 3 issues `BasketRisk-humidity-*` abertas (DOCK critical, RECEIVING critical, STORAGE alert); `check_humidity.sh` com 19 transições | ✓ |
-| Lotes expostos | Só lotes soft, com estoque e não vencidos, da zona | `Exposure.ExposedLots` (SQL parametrizado, `%INLIST`); gabarito: DOCK 15 lotes / 11563 unidades, STORAGE 23 / 24309 | ✓ |
+| Lotes expostos | Só lotes soft, com estoque e não vencidos, da zona | `Exposure.ExposedLots` (SQL parametrizado, `%INLIST` com a lista inteira); gabarito: DOCK 15 lotes / 11563 unidades, STORAGE 23 / 24309 | ✓ |
 | Cestas que usam os lotes | Via BOM | `Impact.Baskets`; DOCK: PROD007 13, PROD008 12, PROD002 10, PROD004 8, PROD001 7 | ✓ |
-| Pedidos abertos atingidos | OPEN, antes de Today + 7 dias, vencidos incluídos | `zone_oracle.py key --check`: 29 pedidos, 5 cestas, 9 lojas em DOCK e STORAGE | ✓ |
-| Resultado: "I know what is at risk" | Sam lê isso na issue | Título e `issueData` gerados da cadeia; UAT 1 aprovado pelo autor com prints do Workbench | ✓ |
+| Pedidos abertos atingidos | OPEN, antes de Today + 7 dias, vencidos incluídos | `zone_oracle.py key --check`: 29 pedidos, 5 cestas, 9 lojas em DOCK e em STORAGE | ✓ |
+| Resultado: "I know what is at risk" | Sam lê isso na issue | Título e Details gerados da cadeia (texto ao vivo abaixo); UAT 1 aprovado pelo autor | ✓ |
+
+Details da issue DOCK ao vivo (484 de 512 caracteres, `▸` aparece como `?` no terminal):
+
+`▸ STATUS: critical, 62.4% RH since Nov 25 19:00 UTC (checked Nov 26 06:00) ▸ PEAK: 72.3% on Nov 22 10:00, 3 critical episodes ▸ EXPOSED: 15 lots, 11,563 units ▸ ORDERS AT RISK: 29 ▸ BASKETS (orders): PROD007 (13), PROD008 (12), PROD002 (10), PROD004 (8), PROD001 (7) ▸ STORES (orders, first due): CUST007 (3, Dec 10), CUST009 (7, Dec 10), ...`
+
+RECEIVING, sem lote soft, traz `no exposed soft lots` no título e `EXPOSED: 0 lots, 0 units ▸ ORDERS AT RISK: 0` (D-20).
 
 ## Goal Achievement
 
@@ -114,32 +116,34 @@ Os arquivos cobertos mudaram nas Fases 4 a 7 e nas correções da Fase 2. O que 
 
 | # | Truth | Status | Evidência |
 |---|---|---|---|
-| 1 | SC1: `data/zones.csv` define as zonas com fator de corrente de ar e elas existem como objeto customizado no modelo SCO | ✓ VERIFIED | `SC_Data.BasketRiskZone` ao vivo: DOCK .8, RECEIVING .5, STORAGE .25 (5 vagas, overflow DOCK), PICKING .1, iguais ao CSV; `ZoneDataTest#TestZonesEqualCsv` passou nesta verificação; `DataModel.cls` no IRIS igual ao repositório |
-| 2 | SC2: o gerador produz `data/sensor-readings.csv`, carregado e disponível ao pipeline | ✓ VERIFIED | 2112 linhas em `SC_Data.BasketRiskSensorReading`; `test_sensor_readings.py` 9 OK; `Zones.TempAt` ligado ao `Process` (classe igual à do IRIS) |
-| 3 | SC3: todo lote ligado a uma zona, overflow de itens soft no dock, regra documentada | ✓ VERIFIED | 120 vínculos para 120 lotes (DOCK 15, RECEIVING 45, STORAGE 30, PICKING 30); `Exposure.CheckLinks` devolve OK, `unlinked=0`; `LotZoneTest` passou; regra em `docs/guide.md` seção "Zones and impact" |
-| 4 | SC4: umidade vale só para PART001, 003, 004, 005, 006 | ✓ VERIFIED | `Exposure.SOFTPRODUCTS` com os 5 itens, usado por `ExposedLots`, `CheckLinks` e `Impact.Baskets`; `ImpactTest` passou nesta verificação |
-| 5 | SC5 / ISS-03: a issue aberta mostra lotes expostos, cestas e pedidos abertos | ✓ VERIFIED | `Operation.Upsert` chama `Impact.Chain` e grava título e `issueData` (`Details.Build`); issues ao vivo com `EXPOSED`, `ORDERS AT RISK`, `BASKETS`, `STORES`; `check_humidity.sh` confere lotes, unidades e pedidos de cada issue contra `zone-expected.json` (impact=3); `IssueTest` e `PipelineTest` aprovados |
-| 6 | `ReplayUntil` para o relógio do tempo sem mudar Today; valor inválido é recusado | ✓ VERIFIED | `@@SOURCE ... today=2026-12-11 until=2026-11-26T17:00`; `WeatherTest` passou; ver WR-01 abaixo sobre o texto do log no caso recusado |
-| 7 | Modelo de dados e carga por script, idempotentes, sem tocar tabelas da CrunchCo | ✓ VERIFIED | `ZoneDataTest` e `LotZoneTest` (idempotência) passaram; `ProductInventory` 120, BOM 39, 3620 pedidos e 7161 linhas no dump do gabarito |
-| 8 | Impacto reescrito em open/raise/lower/reopen; descrição <= 128, `issueData` <= 512; fecha mesmo com cadeia longa; objeto impactado é o primeiro lote ou a linha da zona | ✓ VERIFIED | `Operation.Texts` corta a descrição em 128, `Details.Fit` limita a 512 e deixa linhas de fora; `CreateNew` usa `chain.firstLot` ou `BasketRiskZone`; `IssueTest` aprovado (orquestrador). O `check_humidity.sh` confere `dlen`, `jlen` e `lot=` |
-| 9 | README documenta regras, settings, check e o que é sintético | ✓ VERIFIED | README (seção `check_humidity.sh`, tabela de dados, "Derived" para `zone-expected.json`) e `docs/guide.md` ("Zones and impact", regra de overflow, comandos do check) |
-| 10 | D-17: dado ausente em replay não avança a hora nem muda issue ou estado | ✓ VERIFIED | Antes era PRESENT_BEHAVIOR_UNVERIFIED. Agora `MissingReadingTest#TestMissingReadingKeepsHourAndState` passou nesta verificação: duas execuções do ciclo real Service -> Process com hora sem leitura; erro logado nos dois ciclos, mesma hora reenviada, cursor 0, `NeedsReset` ainda 1, estado de zonas e issues idêntico antes e depois, vínculo restaurado após o rollback |
-| 11 | Os dois replays na produção passam no `check_humidity.sh` com impacto | ✓ VERIFIED | Antes só registro do executor. Reexecutei duas vezes (antes e depois dos testes): `CHECK-HUMIDITY-OK today=2026-12-11 until=2026-11-26T17:00 transitions=19 issues=3 impact=3`. A forma `--until` de fim de Today é coberta pelo gabarito `humidity-expected.json` e por `test_check_humidity.py` (26 OK) |
+| 1 | SC1 / ZONE-01: `data/zones.csv` define as zonas com fator de corrente de ar e elas existem como objeto customizado no modelo SCO | ✓ VERIFIED | `SC_Data.BasketRiskZone` ao vivo: DOCK .8, RECEIVING .5, STORAGE .25 (5 vagas, overflow DOCK), PICKING .1, iguais ao CSV; `ZoneDataTest` passou |
+| 2 | SC2 / ZONE-02: o gerador produz `data/sensor-readings.csv`, carregado e disponível ao pipeline | ✓ VERIFIED | Rodei `gen_sensor_readings.py` para um arquivo à parte: 2112 linhas, byte a byte igual a `data/sensor-readings.csv` (gitignored, D-15); 2112 linhas em `SC_Data.BasketRiskSensorReading`; `test_sensor_readings.py` 9 OK; `ZoneTest#TestZoneInputsReplay` lê a leitura da hora |
+| 3 | SC3 / ZONE-03: todo lote ligado a uma zona, overflow de itens soft no dock, regra documentada | ✓ VERIFIED | 120 vínculos para 120 lotes (DOCK 15, RECEIVING 45, STORAGE 30, PICKING 30); `Exposure.CheckLinks` devolve OK com `unlinked=0`; `LotZoneTest` passou; regra em `docs/guide.md` seção "Zones and impact" ("Overflow rule") e no README |
+| 4 | SC4 / ZONE-04: umidade vale só para PART001, 003, 004, 005, 006 | ✓ VERIFIED | `Exposure.SOFTPRODUCTS` com os 5 itens, ligado inteiro por `%INLIST` em `ExposedLots`, `CheckLinks` e `Impact.Baskets`; `ImpactTest` passou |
+| 5 | SC5 / ISS-03: a issue aberta mostra lotes expostos, cestas e pedidos abertos | ✓ VERIFIED | `Operation.Upsert` chama `Impact.Chain` e grava título e Details (`Texts` -> `Details.Build`/`Fit`); issues ao vivo com `EXPOSED`, `ORDERS AT RISK`, `BASKETS`, `STORES`; `check_humidity.sh` confere lotes, unidades e pedidos de cada issue contra `zone-expected.json` (impact=3); `IssueTest` e `PipelineTest` passaram nesta verificação |
+| 6 | `ReplayUntil` para o relógio do tempo sem mudar Today; valor inválido é recusado | ✓ VERIFIED | `@@SOURCE ... today=2026-12-11 until=2026-11-26T17:00`; `WeatherTest` passou. Ver WR-01 sobre o texto do log no caso recusado |
+| 7 | Modelo de dados e carga por script, idempotentes, sem tocar tabelas da CrunchCo | ✓ VERIFIED | `ZoneDataTest` e `LotZoneTest` (idempotência) passaram; dump do gabarito: 120 lotes, BOM 39, 3620 pedidos, 7161 linhas, iguais às contagens da Fase 1 |
+| 8 | Impacto reescrito em open/raise/lower/reopen; descrição <= 128, Details <= 512; fecha mesmo com cadeia longa; objeto impactado é o primeiro lote ou a linha da zona | ✓ VERIFIED | `Operation.Upsert` reescreve `description` e `issueData` em cada chamada; reabre só issue `closed` (WR-02 da Fase 4); `Texts` corta a descrição em 128 e `Details.Fit` limita a 512; `CreateNew` usa `chain.firstLot` ou `BasketRiskZone`. `IssueTest` passou (reexecutado após o compile). `check_humidity.sh` confere `dlen`, `jlen` e `lot=` |
+| 9 | README documenta regras, settings, check e o que é sintético | ✓ VERIFIED | README (tabela de dados com "Synthetic"/"Derived", linha do Bonus de dataset próprio, seção do check) e `docs/guide.md` ("Zones and impact", regra de overflow, comandos do check) |
+| 10 | D-17: dado ausente em replay não avança a hora nem muda issue ou estado | ✓ VERIFIED | `MissingReadingTest#TestMissingReadingKeepsHourAndState` passou: ciclo real Service -> Process com hora sem leitura, mesma hora reenviada, estado de zonas e issues idêntico antes e depois, vínculo restaurado após o rollback |
+| 11 | Os dois replays na produção passam no `check_humidity.sh` com impacto | ✓ VERIFIED | Reexecutado depois dos testes: `CHECK-HUMIDITY-OK today=2026-12-11 until=2026-11-26T17:00 transitions=19 issues=3 impact=3`. A forma `--until` de fim de Today é coberta pelo gabarito `humidity-expected.json` e por `test_check_humidity.py` (26 OK) |
 
 **Score:** 11/11 verdades verificadas, 0 presentes sem comportamento comprovado.
+
+As verdades que dependem de comportamento (6, 8, 10) têm teste que exercita a transição ou o invariante, não só presença de símbolo. Nenhuma `coincidental-reliance` encontrada: as pré-condições (vínculo lote-zona, leitura da hora) são checadas pelo próprio código (`CheckLinks` no preflight, erro D-17).
 
 ### Required Artifacts
 
 | Artefato | Status | Detalhes |
 |---|---|---|
-| `src/BasketRisk/Humidity/Impact.cls`, `Exposure.cls` | ✓ VERIFIED | Substantivos, SQL com parâmetros, usados por `Operation`, briefing e Lot API; iguais aos do IRIS |
-| `src/BasketRisk/Issue/Operation.cls`, `Details.cls` | ✓ VERIFIED | `Operation` igual ao IRIS; `Details` difere só pela codificação do marcador nos comentários do terminal |
-| `src/BasketRisk/Humidity/Zones.cls`, `Process.cls`, `Service.cls`, `Weather.cls` | ✓ VERIFIED | `Zones`, `Service`, `Weather` iguais; `Process` difere só pelo bloco `Storage` gerado |
-| `src/BasketRisk/Setup/DataModel.cls`, `ZoneData.cls`, `LotZone.cls` | ✓ VERIFIED | Iguais ao IRIS; chamados por `scripts/setup_zones.sh` |
+| `src/BasketRisk/Humidity/Impact.cls`, `Exposure.cls` | ✓ VERIFIED | Substantivos, SQL com parâmetros, usados por `Operation`, briefing e Lot API |
+| `src/BasketRisk/Issue/Operation.cls`, `Details.cls` | ✓ VERIFIED | Compilados do repositório nesta verificação (0 erros); `Upsert`, `Texts`, `CreateNew`, `Fit` lidos |
+| `src/BasketRisk/Humidity/Zones.cls`, `Process.cls`, `Service.cls`, `Weather.cls` | ✓ VERIFIED | Compilados; `ZoneTest`, `ServiceTest`, `PipelineTest`, `WeatherTest` passaram |
+| `src/BasketRisk/Setup/DataModel.cls`, `ZoneData.cls`, `LotZone.cls` | ✓ VERIFIED | Chamados por `scripts/setup_zones.sh`; testes de carga passaram |
 | `scripts/zone_oracle.py`, `data/zone-expected.json` | ✓ VERIFIED | Dump novo do IRIS -> `ZONE-ORACLE-MATCH` |
 | `scripts/humidity_oracle.py`, `data/humidity-expected.json` | ✓ VERIFIED | Usado por `check_humidity.sh`, que passou |
-| `data/zones.csv`, `item-zones.csv`, `sensor-model.json`, `scripts/gen_sensor_readings.py` | ✓ VERIFIED | Zonas iguais às do IRIS; testes do gerador OK |
-| `src/BasketRisk/Test/MissingReadingTest.cls` | ✓ VERIFIED | Novo desde a verificação anterior; cobre D-17 e D-30 de ponta a ponta com rollback guardado |
+| `data/zones.csv`, `item-zones.csv`, `sensor-model.json`, `scripts/gen_sensor_readings.py` | ✓ VERIFIED | Zonas iguais às do IRIS; saída do gerador igual ao arquivo carregado |
+| `src/BasketRisk/Test/MissingReadingTest.cls` | ✓ VERIFIED | Cobre D-17 e D-30 de ponta a ponta |
 
 ### Key Link Verification
 
@@ -148,7 +152,7 @@ Os arquivos cobertos mudaram nas Fases 4 a 7 e nas correções da Fase 2. O que 
 | `Service` | `Weather.ReplayStop`/`ReplayIndex` | parada do replay por `ReplayUntil` | ✓ WIRED |
 | `Process` | `Zones.TempAt`, `Exposure.CheckLinks` (preflight D-30) | leitura da zona e vínculo antes do reset | ✓ WIRED |
 | `Operation.Upsert` | `Impact.Chain` -> `Exposure.ExposedLots` | cadeia gravada na issue | ✓ WIRED |
-| `Operation.Texts` | `Details.Build`/`Fit` | `issueData` com lotes, cestas, pedidos e lojas | ✓ WIRED |
+| `Operation.Texts` | `Details.Build`/`Fit` | Details com lotes, cestas, pedidos e lojas | ✓ WIRED |
 | `ZoneData`/`LotZone` | `scripts/setup_zones.sh` | carga e vínculo idempotentes | ✓ WIRED |
 
 ### Data-Flow Trace (Level 4)
@@ -164,18 +168,18 @@ Os arquivos cobertos mudaram nas Fases 4 a 7 e nas correções da Fase 2. O que 
 
 | Comportamento | Comando | Resultado | Status |
 |---|---|---|---|
+| Compilação | `bash scripts/compile.sh` | `@@COMPILE-ERRORS=0` | ✓ PASS |
+| Testes IRIS do impacto e dados | `scripts/run_tests.sh ImpactTest LotZoneTest ZoneDataTest WeatherTest ZoneTest RuleTest` | All PASSED | ✓ PASS |
+| Testes IRIS da issue e do pipeline | `scripts/run_tests.sh IssueTest PipelineTest ServiceTest ProductionTest MissingReadingTest` | All PASSED (641 asserções) | ✓ PASS |
 | Testes de host | `python3 -I -B scripts/test_sensor_readings.py`, `test_zone_oracle.py`, `test_check_humidity.py` | 9, 17, 26 OK | ✓ PASS |
 | Gabarito de zonas contra o IRIS atual | `zone_oracle.py dump` + `key --check data/zone-expected.json --today 2026-12-11` | `ZONE-ORACLE-MATCH` | ✓ PASS |
 | Estado de demo | `bash scripts/check_humidity.sh --today 2026-12-11 --until 2026-11-26T17:00 --other 0` | `CHECK-HUMIDITY-OK ... transitions=19 issues=3 impact=3` | ✓ PASS |
 | Vínculos lote-zona | `Exposure.CheckLinks` | OK, `unlinked=0` | ✓ PASS |
-| Testes IRIS: Impact, LotZone, ZoneData, Weather | `scripts/run_tests.sh ImpactTest LotZoneTest ZoneDataTest WeatherTest` | All PASSED | ✓ PASS |
-| Teste IRIS: D-17 | `scripts/run_tests.sh MissingReadingTest` | All PASSED | ✓ PASS |
-| Testes IRIS: Service, Production, Pipeline, Zone, Issue | executados pelo orquestrador após o compile | PASSED (não reexecutei) | ✓ PASS (informado) |
-| Código em execução | `GetTextAsString` de 11 classes contra o repositório | 9 iguais; `Process` e `Details` diferem só por bloco `Storage` e codificação do marcador em comentários | ✓ PASS |
+| Gerador determinístico | `gen_sensor_readings.py --out <tmp>` e `cmp` com `data/sensor-readings.csv` | iguais | ✓ PASS |
 
 ### Probe Execution
 
-Nenhuma probe `scripts/*/tests/probe-*.sh` declarada ou existente.
+Nenhuma probe `scripts/*/tests/probe-*.sh` declarada nos planos da fase.
 
 ### Requirements Coverage
 
@@ -187,32 +191,32 @@ Nenhuma probe `scripts/*/tests/probe-*.sh` declarada ou existente.
 | ZONE-04 | 04, 05, 07, 08 | ✓ SATISFIED | verdade 4 |
 | ISS-03 | 02, 04, 05, 07, 08 | ✓ SATISFIED | verdades 5, 8 |
 
-Os 5 IDs do pedido aparecem em REQUIREMENTS.md (marcados `[x]`, "Phase 3 / Complete") e nos planos. Nenhum requisito órfão para a Fase 3.
+Os 5 IDs do pedido estão em REQUIREMENTS.md (marcados `[x]`, "Phase 3 / Complete") e nos planos. Nenhum requisito órfão para a Fase 3.
 
 ### Anti-Patterns Found
 
-Nenhum `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` ou `PLACEHOLDER` nos arquivos da fase. Nenhum teste pulado.
+Nenhum `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` ou `PLACEHOLDER` nos arquivos de `src/`, `scripts/` e `data/` cobertos. Nenhum teste pulado.
 
 ### Achados da revisão (03-REVIEW.md, 0 críticos, 2 warnings, 2 info)
 
-Nenhum bloqueia o objetivo. Disposição `open` em `03-REVIEW-DISPOSITION.md`.
+Disposição `open` em `03-REVIEW-DISPOSITION.md`; nenhum bloqueia o objetivo.
 
-| Achado | Confirmado aqui | Severidade | Efeito |
-|---|---|---|---|
-| WR-01 `ReplayUntil` ou `Today` recusado vira "replay complete" | Sim, no código: `Service.cls` registra `replay complete at ` com a hora vazia e `Production.Report` lê esse log para `@@COMPLETE 1`. O quadro do Lot API, porém, só é salvo como completo quando `LastHour=stop` | ⚠️ Warning | Só por valor digitado errado em `SetSetting`; engana o Event Log e o relatório, não grava issue nem estado errado. Não é erro no lado inseguro (critério da rodada de gap), vai para a Fase 6 |
-| WR-02 guarda de `asOf` em `CreateNew` inalcançável | Sim: `Chain` recusa antes | ⚠️ Warning (necessidade) | Código morto, sem efeito |
-| IN-01 asserção tautológica em `PipelineTest` | Não reavaliado | ℹ️ Info | Cobertura real igual |
-| IN-02 `Exposure.MostExposedLot` só usado em teste | Sim | ℹ️ Info | Regra D-20 em dois lugares |
+| Achado | Severidade | Efeito |
+|---|---|---|
+| WR-01 `ReplayUntil` ou `Today` recusado vira "replay complete" no log | ⚠️ Warning | Só por valor digitado errado em `SetSetting`; engana o Event Log e o relatório, não grava issue nem estado errado. Não é erro de código do lado inseguro (critério da rodada de gap), vai para a Fase 6 |
+| WR-02 guarda de `asOf` em `CreateNew` inalcançável | ⚠️ Warning | Código morto, sem efeito |
+| IN-01 asserção tautológica em `PipelineTest` | ℹ️ Info | Cobertura real igual |
+| IN-02 `Exposure.MostExposedLot` só usado em teste | ℹ️ Info | Regra D-20 em dois lugares |
 
 ### Verificação humana
 
-Nenhum item pendente. Os três itens do relatório anterior estão fechados em `03-UAT.md` (3/3 aprovados: quadro no Workbench com prints do autor, check do estado de demo, D-17 por `MissingReadingTest`). Reexecutei o segundo e o terceiro de forma independente.
+Nenhum item pendente. Os itens de `03-UAT.md` (3/3 aprovados) seguem fechados; o segundo (estado de demo) e o terceiro (D-17) foram reexecutados aqui de forma independente.
 
 ## Gaps Summary
 
-Sem gaps. A cadeia lote -> cesta -> pedido continua ligada à issue depois da troca do formato do `issueData` e das mudanças das Fases 4 a 7, bate com um gabarito independente em Python sobre um dump novo do IRIS, e o estado de demo passa no `check_humidity.sh`. As duas verdades antes "presentes sem comportamento comprovado" agora têm teste e check passando.
+Sem gaps. A cadeia lote -> cesta -> pedido continua ligada à issue depois da troca do formato dos Details (decisão do autor de 2026-12-08) e da correção WR-02 da Fase 4. Bate com um gabarito independente em Python sobre um dump novo do IRIS, e o estado de demo passa no `check_humidity.sh`.
 
 ---
 
-_Verificado em: 2026-12-10T21:30:00Z_
+_Verificado em: 2026-12-14T09:30:00Z_
 _Verificador: Claude (gsd-verifier)_
