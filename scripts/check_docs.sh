@@ -29,7 +29,7 @@
 #                an existing account: repeated failures disable it
 #   options-anonymous   OPTIONS docs without login: 200 or 401, empty body
 #   method-post-docs    a signed POST docs: a 4xx status
-#   render       (--render only) the headless render check
+#   render       (--render only) the headless render check: ok, FAIL, or "SKIP no browser" (not counted, not a failure)
 #
 # Output: CHECK-DOCS-OK base=<url> checks=<n> (exit 0), or CHECK-DOCS-FAIL <first failed check> (exit 1).
 # Exit 2: usage error, or "CHECK-DOCS-PRECONDITION unreachable <url>" when the server does not answer.
@@ -224,9 +224,15 @@ fetch post signed "$BASE/docs" -X POST --data-binary ''
 [[ "$CODE" =~ ^4[0-9][0-9]$ ]]
 verdict method-post-docs $? "$CODE"
 
-# --- the render check (wired in the next step of the plan) -------------------------------------------------
+# --- the render check: Swagger UI in a headless browser, through a loopback pass-through ---------------------
 if [ "$RENDER" -eq 1 ]; then
-  echo "render SKIP not wired"
+  RENDER_OUT=$(python3 -I scripts/docs_render_check.py --base "$BASE" 2>&1)
+  RENDER_RC=$?
+  if [ "$RENDER_RC" -eq 2 ] && [ "$RENDER_OUT" = "DOCS-RENDER-SKIP no browser" ]; then
+    echo "render SKIP no browser"
+  else
+    verdict render "$RENDER_RC" "$RENDER_OUT"
+  fi
 fi
 
 if [ -n "$FIRST_FAIL" ]; then
