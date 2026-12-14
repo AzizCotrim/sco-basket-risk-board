@@ -25,8 +25,9 @@
 #   ipm         pinned IPM installed into SC (scripts/install_ipm.sh). It points one routine mapping of
 #               the image from IRISSYS to SC and turns IPM analytics off, and says so
 #   app         the app loaded from module.xml through IPM, production hosts switched off
-#               (scripts/install_app.sh), then the Lot API documentation under /docs
-#               (scripts/setup_lots.sh)
+#               (scripts/install_app.sh). The module also installs the Lot API documentation under /docs
+#               (step apidocs) and upgrades an application of the former dispatch class, which is
+#               announced here by a @@WEBAPP-UPGRADED line
 #   dataset     load the 17 SC_Data tables; a complete table is skipped, a partial one stops the run
 #   weather     the weather source answers hourly data from inside the SCO container (replay from
 #               weather-mock, or the URL of the container's BASKETRISK_WEATHER_URL)
@@ -36,7 +37,8 @@
 #               that is already on is left alone. The interval is not restored
 #   board       wait up to 900 s for the replay of Today 2026-12-11 up to 2026-11-26T17:00 and compare
 #               it with the committed key (scripts/check_humidity.sh)
-#   checks      the Lot API and the briefing against their keys (check_lots.sh, check_briefing.sh)
+#   checks      the Lot API and the briefing against their keys (check_lots.sh, check_briefing.sh), then
+#               the Lot API documentation (check_docs.sh)
 # The board and checks steps compare with the recorded replay, so a live weather install stops at board.
 #
 # Output: "BOOTSTRAP target container=<name> web=<url>", one "BOOTSTRAP-STEP <name> ok <seconds>s" per
@@ -153,11 +155,12 @@ child() {
 
 step_ipm() { child install_ipm.sh INSTALL-IPM; }
 
-# The IPM module cannot compile the front class of the Lot API (its package must be mapped first), so the
-# documentation component under /docs is installed by setup_lots.sh right after the module (B1).
+# One IPM load installs everything, the documentation under /docs included (step apidocs of
+# BasketRisk.Setup.Install). A Lot API application of the former dispatch class is upgraded by it, and the
+# bootstrap says so (D-15), so a redeploy over old volumes shows the upgrade.
 step_app() {
   child install_app.sh INSTALL-APP
-  child setup_lots.sh SETUP-LOTS
+  grep '^@@WEBAPP-UPGRADED ' <<<"$OUT" || true
 }
 
 step_dataset() {
@@ -285,11 +288,7 @@ run docker compose up -d --wait and this script again"
 step_checks() {
   check check_lots.sh CHECK-LOTS --base "http://localhost:$WEB_PORT/api/SC/basketrisk/v1"
   check check_briefing.sh CHECK-BRIEFING --base "http://localhost:$WEB_PORT/basketrisk"
-  local code
-  code=$(curl -s -o /dev/null -w '%{http_code}' \
-    -u "${BASKETRISK_API_USER:-superuser}:${BASKETRISK_API_PASSWORD:-SYS}" "http://localhost:$WEB_PORT/api/SC/basketrisk/v1/docs" || true)
-  [ "$code" = 200 ] || fail "the Lot API documentation answers $code on /docs, expected 200"
-  echo "CHECK-DOCS-OK /docs 200"
+  check check_docs.sh CHECK-DOCS --base "http://localhost:$WEB_PORT/api/SC/basketrisk/v1"
 }
 
 run_step() {
