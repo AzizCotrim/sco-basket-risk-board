@@ -217,6 +217,48 @@
           }
         }
       }
+    },
+    "/history": {
+      "servers": [
+        {
+          "url": "http://localhost:52773/basketrisk"
+        }
+      ],
+      "get": {
+        "operationId": "humidityHistory",
+        "summary": "The zone level changes the page plays back",
+        "description": "The changes the humidity pipeline recorded since the last replay reset, read from the message archive. It is history, not a calculation: a query parameter changes nothing. Read only.",
+        "security": [
+          {
+            "basicAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The zones, the time span and the level changes in the order they happened. Without a recorded change, start and end are null and changes is empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumidityHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials. The body is empty and the WWW-Authenticate header asks for Basic authentication."
+          },
+          "500": {
+            "description": "The history could not be read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -637,6 +679,58 @@
               "fix": {
                 "type": "string",
                 "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "HumidityHistory": {
+        "type": "object",
+        "required": ["zones", "start", "end", "changes"],
+        "properties": {
+          "zones": {
+            "type": "array",
+            "description": "Every zone, in exposure rank order.",
+            "items": {
+              "type": "object",
+              "required": ["id", "name"],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "start": {
+            "type": "string",
+            "nullable": true,
+            "description": "00:00 of the day of the first change, as yyyy-mm-ddThh:00 (UTC)."
+          },
+          "end": {
+            "type": "string",
+            "nullable": true,
+            "description": "The last evaluated hour of the humidity board; the hour of the last change when the board cannot be read."
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["zone", "hour", "level"],
+              "properties": {
+                "zone": {
+                  "type": "string"
+                },
+                "hour": {
+                  "type": "string",
+                  "description": "yyyy-mm-ddThh:00 (UTC)."
+                },
+                "level": {
+                  "type": "string",
+                  "enum": ["normal", "alert", "critical"]
+                }
               }
             }
           }

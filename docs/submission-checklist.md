@@ -33,7 +33,7 @@ Final publish-ready check on commit `f8d7c5b` (2026-12-09). No request was sent 
 | Clean-clone run 2 (06-NOTES.md, "Clean-clone run 2") | `BOOTSTRAP-OK steps=ready,passwords,production,dataset-fetch,ipm,app,dataset,weather,zone-data,replay,board,checks elapsed=410s`, `CHECK-IPM-OK module=basket-risk-board version=1.0.0 checks=10` | 2026-12-09 |
 | Demo redeploy of commit `6e01648` (`scripts/deploy_demo.sh deploy --production`) | `CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=51 ca=system`, `DEPLOY-OK` | 2026-12-14 |
 
-The deployed commit (`6e01648`) differs from the submitted tree only by this checklist record.
+The deployed commit (`6e01648`) differs from the submitted tree only in documentation: this checklist record, the README step about Play the week and the `/history` route in `docs/openapi.json`. No code differs.
 
 ## Order of the steps
 
