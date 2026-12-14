@@ -16,7 +16,7 @@
     <Module>
       <Name>basket-risk-board</Name>
       <Version>1.0.0</Version>
-      <Description>Basket Risk Board: which gift baskets and which store orders are at risk this week, on InterSystems Supply Chain Orchestrator.</Description>
+      <Description>Basket Radar: which gift baskets and which store orders are at risk this week, on InterSystems Supply Chain Orchestrator.</Description>
       <Packaging>module</Packaging>
       <SourcesRoot>src</SourcesRoot>
       <SystemRequirements Interoperability="enabled" />
