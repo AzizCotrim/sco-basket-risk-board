@@ -4,10 +4,10 @@ current_phase: 6
 current_phase_name: Packaging and Demo
 status: verifying
 stopped_at: Phase 7 complete, ready to verify Phase 6
-last_updated: "2026-12-14T18:57:06.238Z"
+last_updated: "2026-12-14T20:23:20.961Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 7 complete, transitioned to Phase 6
-state_head: 893ec82e32d837440f8bbe524623107533233965
+state_head: 6dba6a921e2a864cfc581149dfa48dfeee190a8b
 progress:
   total_phases: 7
   completed_phases: 5
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 Phase: 6 — Packaging and Demo
 Plan: 16
 Status: Phase complete — ready for verification
-Last activity: 2026-12-14 — Phase 7 complete, transitioned to Phase 6
+Last activity: 2026-12-14 - Completed quick task 261214-nc7: Basket Radar name, Open Exchange link, open public demo
 
 Progress: [███████░░░] 71%
 
@@ -341,6 +341,7 @@ Recent decisions affecting current work:
 |---|-------------|------|--------|-----------|
 | 261210-q52 | WR-02 fix: Operation.cls reopens a humidity issue only when it is closed (Phase 4 review) | 2026-12-10 | 842ddcd | [261210-q52-wr-02-fix-operation-cls-reopen-only-when](./quick/261210-q52-wr-02-fix-operation-cls-reopen-only-when/) |
 | 261210-qjg | WR-05: LotServiceTest refuses to run while the humidity replay advances (guard, not a private copy) | 2026-12-10 | b4251e1 | [261210-qjg-wr-05-fix-lotservicetest-works-on-a-priv](./quick/261210-qjg-wr-05-fix-lotservicetest-works-on-a-priv/) |
+| 261214-nc7 | Basket Radar name, Open Exchange link, open public demo, Online Demo bonus claim | 2026-12-14 | 6dba6a9 | [261214-nc7-rename-display-name-to-basket-radar-add-](./quick/261214-nc7-rename-display-name-to-basket-radar-add-/) |
 
 ## Deferred Items
 
