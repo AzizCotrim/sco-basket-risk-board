@@ -135,6 +135,32 @@ GO-NOGO: go 2026-12-10
 The author's answer was `go` (the recommended option, "go (Recomendado)"), given on 2026-12-10. Mechanism as built
 (`D01-MECHANISM: hook`): plans 07-03 to 07-06 run as written; no replan is needed.
 
+## Generic probe (07-05)
+
+A throwaway class `DocsProbe.Echo Extends BasketRisk.Docs.REST` (one GET route `/echo/:word`, fixed body, no
+`DocsSpecFile`, so no hand-written spec) and its web application `/docsprobe` (password authentication) were created
+on the dev instance `basket-risk-dev-sco-1` only, outside `src/`, checked over HTTP with the dev login and then deleted
+(application, class, `/tmp/docsprobe/` and the scratchpad copy; cleanup gate printed 2). The docs came from what the IPM
+module had just installed on dev (`install_app.sh`, `CHECK-IPM-OK`).
+
+GENERIC-PROBE: pass 2026-12-14
+GENERIC-PROBE-CHALLENGE: no
+
+Log (`build/phase7/generic-probe.log`, not committed):
+
+```
+PROBE page 200 text/html
+PROBE spec SKELETON-OK
+PROBE bundle SHA-OK
+PROBE anonymous 401 challenge=no
+```
+
+Finding for the guide (07-06): the page, the skeleton spec (one GET route, required path parameter `word`, no query
+parameter, title and server URL from the class name and application path) and the byte-exact bundle work for any
+%CSP.REST class that only changes its Extends line. An anonymous request to a class stored in the SC database gets
+401 with no `WWW-Authenticate: Basic` header, so a browser shows no password dialog for it; that needs the class in a
+package readable before login (as `BasketRiskFront` is, D-16).
+
 ## Commits (D-13, D-18)
 
 PHASE7-BASE: 6c98d6270e0ece04a0aa30528cf417367d4dfa2a
@@ -159,6 +185,7 @@ CODE-COMMITS 07-01: 149ecbc8a9f28594b0605ce243cdbde130453f83
 CODE-COMMITS 07-02: e0a8450c1fde60a5b4e06c9c0719ca37fc20256e 5287a67cb89deb16bdb7189f8ffec4c31f63d770 3f132433fcdff4b35ca41adaddcb920b684cc0d5 b30c01cc8459f3f0ae847333ceb7bb5762a8b3c2
 CODE-COMMITS 07-03: 3504de4e9a6e36bcd8c80248486398c26f025448 fa837b36fe5f2a319a43546f21d043b9978d413c
 CODE-COMMITS 07-04: 0ee66d210b7e2ca1ad7c4eacb608e2458c945cd3 83376abb6923581239fe166459f7a5a1bb494a00 85eb3fc9a819c4181e2ead5defaf7170d036f53d 88bf4782204518d8e44085d1e4a45315b5cfb860 c4de8fbe1627c25ab79f01b3116287f43aa26f37
+CODE-COMMITS 07-05: 31ce8284b28cf70b7915eadc58e85354cf9bef23 8e284499702531e39f29e91fa6c1181eea89ed2e 71fc1ca238935e4b36bdab470df695cc36faf074
 
 ## Removal (D-13, D-18)
 
@@ -211,6 +238,7 @@ N=.planning/phases/07-community-idea-dpi-i-767-api-docs/07-NOTES.md; T='feat|fix
 
 D13-GREEN 07-03: 2026-12-10T06:20:13-03:00 et=2026-12-10
 D13-GREEN 07-04: 2026-12-14T06:07:23-03:00 et=2026-12-14
+D13-GREEN 07-05: 2026-12-14T06:26:09-03:00 et=2026-12-14
 
 ## D-13 deadline extension (author decision, 2026-12-14)
 

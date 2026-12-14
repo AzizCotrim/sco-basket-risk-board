@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 07
 current_phase_name: Community Idea DPI-I-767 API docs
 status: executing
-stopped_at: Completed 07-04-PLAN.md
-last_updated: "2026-12-14T09:08:15.642Z"
+stopped_at: Completed 07-05-PLAN.md
+last_updated: "2026-12-14T09:26:58.727Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 07 execution started
-state_head: 0ee66d210b7e2ca1ad7c4eacb608e2458c945cd3
+state_head: d6650b61e8f32d42698cd71489bb0be0573952c8
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 92
-  completed_plans: 90
+  completed_plans: 91
   percent: 71
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 07 (Community Idea DPI-I-767 API docs) — EXECUTING
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 07 execution started
 
@@ -147,6 +147,7 @@ Progress: [███████░░░] 71%
 | Phase 07 P02 | 11min | 3 tasks | 7 files |
 | Phase 07 P03 | 5 min | 2 tasks | 4 files |
 | Phase 07 P04 | 5 min | 3 tasks | 5 files |
+| Phase 7 P05 | 19 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -316,6 +317,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-02: A10 (Content-Security-Policy) stays open until the Console of the docs page is read in the browser check of plan 07-06
 - [Phase 07]: 07-03: compile.sh stays unchanged (DOCS-STORAGE SC); setup_lots.sh upgrades DispatchClass only from the exact value BasketRisk.API.Lots (D-15)
 - [Phase 07]: 07-04: schema pruning also scans non-schema component kinds for $ref, so kept components never dangle
+- [Phase 7]: 07-05: FileCopy of a single file needs a file path as target; IPM now installs /docs (step apidocs) and bootstrap.sh no longer calls setup_lots.sh
 
 ### Pending Todos
 
@@ -349,6 +351,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T09:08:15.171Z
-Stopped at: Completed 07-04-PLAN.md
+Last session: 2026-12-14T09:26:58.378Z
+Stopped at: Completed 07-05-PLAN.md
 Resume file: None

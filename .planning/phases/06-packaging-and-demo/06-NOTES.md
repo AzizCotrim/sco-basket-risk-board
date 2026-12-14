@@ -387,6 +387,7 @@ Outcome: deploy live CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=46 ca
 ## Phase 7 interleave: deploy ref rule (07-01)
 
 PHASE7-BASE: 6c98d6270e0ece04a0aa30528cf417367d4dfa2a
+PHASE7-GREEN: d6650b61e8f32d42698cd71489bb0be0573952c8
 
 - From PHASE7-BASE on, Phase 7 commits land on this branch. Until plan 07-05 is green, a tree that contains some of
   them installs a Lot API web application pointing at a dispatch class that IPM and bootstrap do not yet install.
