@@ -21,7 +21,7 @@ findings:
     title: "The default install exposes a full-admin instance to the local network"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Reset hints shown during a demo run delete the installed instance"
   - id: IN-01
     severity: info
@@ -45,7 +45,7 @@ findings:
 | WR-02 | warning | open | The absolute path in `02-REVIEW-FIX.md` is fixed in quick task 261214-nc7; the 13 remaining scan findings wait for the author's decision. |
 | WR-03 | warning | fixed | Quick task 261214-nc7: a failed staging or account step of `scripts/demo_up.sh` stops the caddy service before `DEMO-UP-FAIL`; covered by `scripts/test_demo_up.py`. |
 | WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
+| WR-05 | warning | fixed | The reset hints name the Compose project of the failed instance, read from the container label; the demo hint adds the demo files and points to `demo_up.sh`. Covered by `scripts/test_bootstrap_hint.py` and `BasketRisk.Test.DatasetTest`. |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |

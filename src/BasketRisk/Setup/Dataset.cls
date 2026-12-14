@@ -81,7 +81,7 @@ ClassMethod LoadTable(table As %String, file As %String, expected As %Integer, O
         set state="skip"
         quit $$$OK
     }
-    if n'=0 quit ..Fail(table_" holds "_n_" of "_expected_" rows; reset the instance with docker compose down -v, then docker compose up -d --wait and bash scripts/bootstrap.sh")
+    if n'=0 quit ..Fail(table_" holds "_n_" of "_expected_" rows; reset the instance by removing its own Compose project with the volumes (docker compose -p <project> down -v; docker compose ls -a lists the projects), then install it again")
     set path=dir_file
     set sc=..Columns(table,path,.columns,.headers)
     if $$$ISERR(sc) quit sc

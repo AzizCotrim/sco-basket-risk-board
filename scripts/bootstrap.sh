@@ -67,10 +67,36 @@ STEP=target
 DONE=""
 HTTP_CHECKS=1
 
+# The Compose project of the target container, "" when it has none. It is read from the container and not
+# from this shell: demo_up.sh exports its project only inside its own process, and a reset command
+# that names no project takes the one of compose.yaml, which is the installed instance.
+instance_project() {
+  docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$SCO_CONTAINER" 2>/dev/null || true
+}
+
+# What removes the data of the instance that failed. The demo also needs its second file for the proxy.
+reset_command() {
+  local project
+  project=$(instance_project)
+  case "$project" in
+    "") echo "removing the data of $SCO_CONTAINER (it has no Compose project)" ;;
+    basket-risk-demo) echo "docker compose -p $project -f compose.yaml -f compose.demo.yaml down -v" ;;
+    *) echo "docker compose -p $project down -v" ;;
+  esac
+}
+
+rerun_command() {
+  if [ "$(instance_project)" = basket-risk-demo ]; then
+    echo "bash scripts/demo_up.sh with the same option"
+  else
+    echo "bash scripts/bootstrap.sh"
+  fi
+}
+
 fail() {
   echo "BOOTSTRAP-FAIL $STEP $*"
   [ "$STEP" = target ] \
-    || echo "BOOTSTRAP-HINT rerun bash scripts/bootstrap.sh; if a table is partly loaded, reset with docker compose down -v"
+    || echo "BOOTSTRAP-HINT rerun $(rerun_command); if a table is partly loaded, reset with $(reset_command)"
   exit 1
 }
 
@@ -229,7 +255,7 @@ step_zone_data() {
       || fail "$(grep -m 1 '^@@BRIEFING-VIEWS-ERROR ' <<<"$OUT" || echo 'no views result line')"
     echo "BOOTSTRAP-STEP zone-data kept (zones, readings, lot links: $counts)"
   else
-    fail "unexpected zone, reading and lot link counts: ${counts:-none}; reset with docker compose down -v"
+    fail "unexpected zone, reading and lot link counts: ${counts:-none}; reset with $(reset_command)"
   fi
 }
 
