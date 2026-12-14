@@ -1,7 +1,7 @@
-/// The IRIS account behind the public demo (D-08, D-26). The reverse proxy checks the published login and
-/// forwards each request with the login of this account, whose password is generated on the machine and
-/// never printed. The account holds the two SCO read roles and nothing else. Used by scripts/demo_up.sh
-/// only; installing the app creates no account.
+/// The IRIS account behind the public demo (D-08, D-26). The demo asks the visitor for no login: the
+/// reverse proxy forwards each request with the login of this account, whose password is generated on the
+/// machine and never printed. The account holds the two SCO read roles and nothing else. Used by
+/// scripts/demo_up.sh only; installing the app creates no account.
 Class BasketRisk.Setup.DemoUser Extends %RegisteredObject
 {
 
