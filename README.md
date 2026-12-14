@@ -186,6 +186,8 @@ curl -s -u superuser:SYS http://localhost:52773/api/SC/basketrisk/v1/baskets/PRO
 Its `summary` reads: `PROD002: 0 packable today, limited by PART001; 35 if lots held in STORAGE/DOCK are
 cleared`.
 
+The Lot API also has interactive documentation at http://localhost:52773/api/SC/basketrisk/v1/docs (same login). Sam does not open it; it is for whoever connects a scanner or a warehouse system to the Lot API and wants to try both calls in a browser.
+
 ## Evaluation results
 
 **Humidity rule: 10 of 10 scenarios and 37 of 37 hours as expected.** Ten synthetic scenarios, each with its expected result committed before the code that runs them existed, go hour by hour through the production down to an SCO issue and are checked by SQL. Recorded run of 2026-12-08, code `09caae1`, on a fresh disposable install on the author's machine, last line `RUN-EVAL-OK scenarios=10 hours=37`. The scenarios, the method and what they do not cover are in [docs/evaluation.md](docs/evaluation.md). To repeat it on your install:
@@ -218,7 +220,7 @@ The same clean clone also passed the replay check (`CHECK-HUMIDITY-OK`, 19 trans
 | Docker | 2 | Claimed | [`compose.yaml`](compose.yaml) and [`scripts/bootstrap.sh`](scripts/bootstrap.sh); a warehouse task to try is the `curl` of the [demo script](#demo-script) |
 | IPM | 2 | Claimed (not published to the registry) | [`module.xml`](module.xml), [Install with IPM](#install-with-ipm), [`scripts/check_ipm.sh`](scripts/check_ipm.sh) |
 | Online Demo | 2 | Not claimed | Not deployed |
-| Community Idea | 4 | Not claimed | |
+| Community Idea | 4 | Claimed | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767): interactive API documentation at /docs for a %CSP.REST class in namespace SC that changes its Extends (prerequisites in the guide); on the Lot API: [API documentation](docs/guide.md#api-documentation), [component](src/BasketRisk/Docs/REST.cls), [check](scripts/check_docs.sh) |
 | Find a Bug in SCO | 2 + 1 | Not claimed | |
 | Video | 3 | Not claimed | |
 | Survey | 1 | Not claimed | |
