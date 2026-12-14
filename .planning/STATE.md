@@ -343,6 +343,7 @@ Recent decisions affecting current work:
 | 261210-qjg | WR-05: LotServiceTest refuses to run while the humidity replay advances (guard, not a private copy) | 2026-12-10 | b4251e1 | [261210-qjg-wr-05-fix-lotservicetest-works-on-a-priv](./quick/261210-qjg-wr-05-fix-lotservicetest-works-on-a-priv/) |
 | 261214-nc7 | Basket Radar name, Open Exchange link, open public demo, Online Demo bonus claim | 2026-12-14 | 6dba6a9 | [261214-nc7-rename-display-name-to-basket-radar-add-](./quick/261214-nc7-rename-display-name-to-basket-radar-add-/) |
 | 261214-ont | Play the week: header button and browser-only playback of the humidity history | 2026-12-14 | 3abd3a5 | [261214-ont-play-the-week-button-browser-only-playba](./quick/261214-ont-play-the-week-button-browser-only-playba/) |
+| 261214-ipm | Docs after the IPM registry publication; registry install of 1.0.0 tested | 2026-12-14 | b92e212 | — |
 
 ## Deferred Items
 
