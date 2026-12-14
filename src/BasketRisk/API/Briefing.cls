@@ -1,8 +1,9 @@
 /// The Monday briefing application under /basketrisk (D-28, D-47), created by
-/// BasketRisk.Setup.Briefing. GET only and read only: GET /index.html serves the one page file and
-/// GET /data answers the JSON of the briefing. The routes are in the dispatch class
-/// BasketRiskFront.Briefing, which calls these methods after the login. Authentication is the web
-/// application's job: password only, so one browser login covers both routes.
+/// BasketRisk.Setup.Briefing. GET only and read only: GET /index.html serves the one page file,
+/// GET /data answers the JSON of the briefing and GET /history the zone changes of the current replay
+/// (quick 261214-ont). The routes are in the dispatch class BasketRiskFront.Briefing, which calls these
+/// methods after the login. Authentication is the web application's job: password only, so one browser
+/// login covers the three routes.
 ///
 /// This class is thin on purpose: it reads the request, calls the service classes and turns their
 /// answer into an HTTP status and a body. An error body is always the fixed internal body: no status
@@ -45,6 +46,28 @@ ClassMethod Data() As %Status
         do %response.SetHeader("Cache-Control","no-store")
         do ##class(BasketRisk.Briefing.Data).LiveContext(.ctx)
         set sc=##class(BasketRisk.Briefing.Data).Build(ctx,.built)
+        if $$$ISOK(sc) {
+            set status="200 OK"
+            set body=built
+        } else {
+            do ..Record(sc)
+            do ..Problem(.status,.body)
+        }
+    } catch ex {
+        do ..Record(ex.AsStatus())
+        do ..Problem(.status,.body)
+    }
+    quit ..Send(status,body)
+}
+
+/// GET /history: the body of BasketRisk.Briefing.History. As in Data(), the request never reaches the
+/// service, and an error status of Build answers 500 with the fixed internal body.
+ClassMethod History() As %Status
+{
+    set (status,body)=""
+    try {
+        do %response.SetHeader("Cache-Control","no-store")
+        set sc=##class(BasketRisk.Briefing.History).Build(.built)
         if $$$ISOK(sc) {
             set status="200 OK"
             set body=built

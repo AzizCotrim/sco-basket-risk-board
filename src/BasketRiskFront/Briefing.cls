@@ -22,6 +22,7 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Routes>
   <Route Url="/index.html" Method="GET" Call="Index"/>
   <Route Url="/data" Method="GET" Call="Data"/>
+  <Route Url="/history" Method="GET" Call="History"/>
 </Routes>
 }
 
@@ -35,6 +36,12 @@ ClassMethod Index() As %Status
 ClassMethod Data() As %Status
 {
     quit ##class(BasketRisk.API.Briefing).Data()
+}
+
+/// GET /history.
+ClassMethod History() As %Status
+{
+    quit ##class(BasketRisk.API.Briefing).History()
 }
 
 }

@@ -26,7 +26,7 @@ Method OnAfterAllTests() As %Status
     quit ..DeleteRole(..#TESTROLE)
 }
 
-/// Every route of the compiled UrlMap is a GET, there are exactly two, nothing is forwarded and no
+/// Every route of the compiled UrlMap is a GET, there are exactly three, nothing is forwarded and no
 /// route names a method of another class (D-28): before the login %CSP.REST calls the class of the
 /// matched route, which must be readable then.
 Method TestUrlMapGetOnly()
@@ -47,13 +47,13 @@ Method TestUrlMapGetOnly()
         if reader.MoveToAttributeName("Method"),reader.Value="GET" set gets=gets+1
         if reader.MoveToAttributeName("Call"),reader.Value[":" set elsewhere=elsewhere+1
     }
-    do $$$AssertEquals(routes,2,"the page and the data route")
+    do $$$AssertEquals(routes,3,"the page, the data and the history route")
     do $$$AssertEquals(gets,routes,"every route is a GET")
     do $$$AssertEquals(forwards,0,"no route is forwarded")
     do $$$AssertEquals(elsewhere,0,"every route calls the front class itself")
 }
 
-/// The front package is mapped once to IRISLOCALDATA, and the front class holds nothing but the two
+/// The front package is mapped once to IRISLOCALDATA, and the front class holds nothing but the three
 /// route methods: it is readable before a login, so it has no data and no business rule.
 Method TestFrontPackage()
 {
@@ -69,7 +69,7 @@ Method TestFrontPackage()
     return:'$isobject(definition)
     set methods=""
     for i=1:1:definition.Methods.Count() set methods=methods_$listbuild(definition.Methods.GetAt(i).Name)
-    do $$$AssertEquals($listtostring(methods),"Data,Index","only the two route methods")
+    do $$$AssertEquals($listtostring(methods),"Data,History,Index","only the three route methods")
     do $$$AssertEquals(definition.Properties.Count(),0,"no property")
 }
 
