@@ -1,4 +1,4 @@
-# Basket Risk Board: rules and operation
+# Basket Radar: rules and operation
 
 The detailed rules behind the [README](../README.md): [Humidity pipeline](#humidity-pipeline), [Zones and impact](#zones-and-impact), [Lot API](#lot-api), [Monday briefing](#monday-briefing) and [Power BI](#power-bi).
 
@@ -332,7 +332,7 @@ To look at the page with sample figures and no IRIS, use "Preview states" below.
 | Humidity board | The last hour the humidity pipeline evaluated. A banner appears when the board is incomplete or cannot be read: check again before shipping. |
 | Who to chase | Every supplier with its overdue and promised late POs and its on-time delivery: most overdue POs first, then most promised late, then supplier code. |
 
-The Basket Risk Board has one row per gift basket: packable today (and the count if the lots held by humidity are cleared), store orders at risk (open, requested before Today + OrderWindowDays, overdue included), late supplier POs of its components (distinct POs and units, each unit once), expiring units of its components, the supplier of its components with the lowest on-time delivery, and units held by humidity. By default the baskets with the fewest packable today come first, then those with the most store orders at risk. Each basket is counted on its own against all good stock, so the basket numbers do not add up.
+The Basket Radar has one row per gift basket: packable today (and the count if the lots held by humidity are cleared), store orders at risk (open, requested before Today + OrderWindowDays, overdue included), late supplier POs of its components (distinct POs and units, each unit once), expiring units of its components, the supplier of its components with the lowest on-time delivery, and units held by humidity. By default the baskets with the fewest packable today come first, then those with the most store orders at risk. Each basket is counted on its own against all good stock, so the basket numbers do not add up.
 
 Show details opens a basket row in place: the packable summary, the components with the lots to use, the lots held by humidity, every late supplier PO of its components, the suppliers of those components and the stores with orders at risk. Several rows can be open, and they stay open after Refresh briefing. Nothing in the detail links out of the page.
 

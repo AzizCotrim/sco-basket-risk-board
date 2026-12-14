@@ -1,18 +1,18 @@
-# Basket Risk Board
+# Basket Radar
 
 Which gift baskets and store orders are at risk this week, and why.
 
 ## TL;DR
 
-Basket Risk Board helps Sam, the warehouse manager of CrunchCo Distribution, see which gift baskets and which store orders are at risk this week, and why, on InterSystems Supply Chain Orchestrator. It follows the bill of materials from three problems (warehouse humidity, expiring lots and late suppliers) to the baskets and the open orders they touch. A humidity production keeps one SCO issue per warehouse zone, a Lot API says which lot to use next and how many baskets can be packed today, and a one page briefing shows four KPIs and one row per basket. It installs from a clean clone with three commands and no API key, and runs on recorded 2025 weather replayed as 2026 with synthetic zone and sensor data.
+Basket Radar helps Sam, the warehouse manager of CrunchCo Distribution, see which gift baskets and which store orders are at risk this week, and why, on InterSystems Supply Chain Orchestrator. It follows the bill of materials from three problems (warehouse humidity, expiring lots and late suppliers) to the baskets and the open orders they touch. A humidity production keeps one SCO issue per warehouse zone, a Lot API says which lot to use next and how many baskets can be packed today, and a one page briefing shows four KPIs and one row per basket. It installs from a clean clone with three commands and no API key, and runs on recorded 2025 weather replayed as 2026 with synthetic zone and sensor data.
 
 ## For judges: two minutes
 
-The online demo is at **https://sco.azizcotrim.tech/basketrisk/index.html**: sign in as `sam` / `parcel-mosaic-sailor-chimney` (a read-only login, public on purpose; use it nowhere else). Or run it from a clone, either installed ([Install](#install): three commands, about 7 minutes plus the first image download) or in [local demo mode](#local-demo-mode) (the same read-only login on http://localhost:8080).
+The online demo at **https://sco.azizcotrim.tech/basketrisk/index.html** opens without a login and serves read requests only. Or run it from a clone, either installed ([Install](#install): three commands, about 7 minutes plus the first image download) or in [local demo mode](#local-demo-mode) (the same open, read-only demo on http://localhost:8080).
 
 Once the board is complete:
 
-1. Open the briefing: http://localhost:52773/basketrisk/index.html as `superuser` / `SYS`, or in local demo mode http://localhost:8080/basketrisk/index.html with the demo login.
+1. Open the briefing: http://localhost:52773/basketrisk/index.html as `superuser` / `SYS`, or in local demo mode http://localhost:8080/basketrisk/index.html (no login).
 2. Read **This week** and the four cards: which baskets cannot be packed today, and which humidity issues are open.
 3. Open the **Peppermint Lovers Basket** row: the limiting component, the lots held by humidity and the store orders at risk.
 4. Look at **Who to chase** for the supplier to call first.
@@ -132,15 +132,15 @@ On an instance started from this repository's `compose.yaml`, which brings the `
 
 ### Local demo mode
 
-The same app in demo mode: replayed weather, a published read-only login and a proxy that forwards only the briefing and the Lot API. From the clone (the host also needs `openssl`):
+The same app in demo mode: replayed weather, no login for the visitor, and a proxy that forwards only read requests for the briefing and the Lot API under a read-only IRIS account. From the clone (the host also needs `openssl`):
 
 ```bash
 bash scripts/demo_up.sh --local
 ```
 
-Then open **http://localhost:8080/basketrisk/index.html** and sign in as `sam` / `parcel-mosaic-sailor-chimney`. This login is in [`deploy/demo.env`](deploy/demo.env) and is public on purpose; use it nowhere else.
+Then open **http://localhost:8080/basketrisk/index.html**; no login is asked.
 
-It starts a **separate demo instance**: Compose project `basket-risk-demo` with its own volumes, on http://localhost:8080 (`DEMO_HTTP_PORT` picks another port; the port is published on all host interfaces). It needs memory of its own next to an installed instance: its four containers used about 0.8 GiB with the board built, under a small test load; the peak while it installs was not measured. The installed instance (project `basket-risk-board`) and its data are not changed. To remove the demo and its data:
+It starts a **separate demo instance**: Compose project `basket-risk-demo` with its own volumes, on http://localhost:8080 (`DEMO_HTTP_PORT` picks another port; the port is published on all host interfaces, so anyone who can reach it reads the demo). It needs memory of its own next to an installed instance: its four containers used about 0.8 GiB with the board built, under a small test load; the peak while it installs was not measured. The installed instance (project `basket-risk-board`) and its data are not changed. To remove the demo and its data:
 
 ```bash
 docker compose -p basket-risk-demo -f compose.yaml -f compose.demo.yaml down -v
@@ -219,7 +219,7 @@ The same clean clone also passed the replay check (`CHECK-HUMIDITY-OK`, 19 trans
 | BI Visualization | 3 | Claimed | Power BI report on which supplier to chase: [template](powerbi/basket-risk-board.pbit), [ranking](powerbi/screenshots/supplier-ranking.png), [supplier selected](powerbi/screenshots/supplier-selected.png), [how to build it](docs/guide.md#power-bi) |
 | Docker | 2 | Claimed | [`compose.yaml`](compose.yaml) and [`scripts/bootstrap.sh`](scripts/bootstrap.sh); a warehouse task to try is the `curl` of the [demo script](#demo-script) |
 | IPM | 2 | Claimed (not published to the registry) | [`module.xml`](module.xml), [Install with IPM](#install-with-ipm), [`scripts/check_ipm.sh`](scripts/check_ipm.sh) |
-| Online Demo | 2 | Not claimed | Not deployed |
+| Online Demo | 2 | Claimed | [Online demo](https://sco.azizcotrim.tech/basketrisk/index.html), no login, read requests only; [how it is deployed](docs/deploy.md) |
 | Community Idea | 4 | Claimed | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767): interactive API documentation at /docs for a %CSP.REST class in namespace SC that changes its Extends (prerequisites in the guide); on the Lot API: [API documentation](docs/guide.md#api-documentation), [component](src/BasketRisk/Docs/REST.cls), [check](scripts/check_docs.sh) |
 | Find a Bug in SCO | 2 + 1 | Not claimed | |
 | Video | 3 | Not claimed | |
@@ -291,6 +291,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), used without an API k
 
 ## More documentation
 
+- [Basket Radar on Open Exchange](https://openexchange.intersystems.com/package/sco-basket-risk-board): the app's page.
 - [docs/guide.md](docs/guide.md): rules of the humidity pipeline, zones and impact, Lot API, Monday briefing and Power BI.
 - [docs/evaluation.md](docs/evaluation.md): the humidity scenarios, hour by hour.
 - [docs/openapi.json](docs/openapi.json): the REST routes (OpenAPI 3.0.3).

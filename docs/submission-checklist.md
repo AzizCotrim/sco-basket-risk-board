@@ -61,11 +61,13 @@ The scan reads HEAD and the full history of every branch. It prints the rule, th
 - A finding you accept goes into `docs/scan-accepted.txt` as `rule<TAB>file<TAB>reason`. Items you fix in HEAD disappear from the tree list on the next run, but stay in the history list until you accept them.
 - The patterns are written for this repository and can miss an unknown secret format, so your look at the list is part of the gate.
 
-Known and expected by D-28: `.planning/` becomes public, the past commit of the CrunchCo CSVs stays in history, the documented local login `superuser` / `SYS` and the published demo login appear in text.
+Known and expected by D-28: `.planning/` becomes public, the past commit of the CrunchCo CSVs stays in history, the documented local login `superuser` / `SYS` appears in text, and the retired demo password stays in history; it only ever opened the proxy, never an IRIS account.
 
 ## 2. Final run and redeploy (06-15)
 
 Do these before step 3 when you can. If they are late, publish anyway and finish them afterwards; record in the README what was last verified.
+
+Push the README that claims the open online demo to `main` together with or after the redeploy.
 
 ## 3. Make the repo public
 
@@ -78,10 +80,10 @@ Create the app from the Open Exchange site, signed in with your account. Every t
 | Open Exchange field | Value |
 |---------------------|-------|
 | Repository URL | https://github.com/AzizCotrim/sco-basket-risk-board |
-| Title | the title line of `docs/openexchange.md` (Basket Risk Board) |
+| Title | the title line of `docs/openexchange.md` (Basket Radar) |
 | Short description | the line under the title in `docs/openexchange.md` |
 | Description / TL;DR | the text of the **TL;DR** section of `docs/openexchange.md`, identical to the README TL;DR |
-| Demo URL | https://sco.azizcotrim.tech (the login is in the README, [Local demo mode](../README.md#local-demo-mode), and in `deploy/demo.env`) |
+| Demo URL | https://sco.azizcotrim.tech (opens without a login) |
 | Tags | your choice; suggestions: InterSystems Supply Chain Orchestrator, Interoperability, Embedded Python, IPM, Docker |
 | Publish in Package manager | **tick the box** (D-27); the package is `basket-risk-board`, version from `module.xml` |
 

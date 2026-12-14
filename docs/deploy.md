@@ -9,12 +9,14 @@ login, typed at run time.
 
 ## What the demo exposes and what it blocks
 
-- Reachable from the internet: the briefing page and the Lot API, read requests only, with the published
-  login of `deploy/demo.env` (public on purpose). The proxy (Caddy) checks that password; IRIS is reached
-  with a read-only account whose password is generated on the server.
+- Reachable from the internet, without a login: the briefing page and the Lot API, read requests only. The
+  proxy (Caddy) forwards each request with the login of a read-only IRIS account whose password is generated
+  on the server, and never passes on a visitor's login: the Authorization header is replaced, login
+  parameters in the query string are refused, and a request body is never read as a form.
 - Not reachable: the Management Portal, the SCO and Atelier APIs, the IRIS superserver (1972), the web port
   of the instance (52773) and the Workbench, which is not installed. Only ports 80 and 443 are published.
-- No enabled account keeps the shipped password; the deploy stops if the instance cannot show that.
+- No enabled account keeps the shipped password; the deploy stops and takes the proxy down if the instance
+  cannot show that.
 - The board is frozen: replayed weather up to `2026-11-26T17:00`, "today" `2026-12-11`.
 
 The last step of every deploy checks this from outside (`scripts/check_demo.sh --external`).
@@ -132,7 +134,7 @@ for web requests is not known.
 ## Reboot and restart
 
 The demo containers restart on their own (`restart: unless-stopped`), as long as the Docker service starts at
-boot. The published login stays the same.
+boot.
 
 After a restart of the `sco` container the replay rebuilds the board. That took 338 s (about 6 minutes) on the
 author's machine, and a smaller server may take longer. Meanwhile the page is served with a board marked as
@@ -159,9 +161,10 @@ What a deploy over a running demo does **not** do:
 - It keeps tables that are already filled and does not reload changed data files.
 - It does not delete anything an older commit does not know about, in IRIS or among the old releases.
 
-The outside check runs from this machine with the files of your working tree (expected figures, published
-login, staging roots), not those of `--ref`. After a rollback to a commit with other figures it fails even
-though the server runs that commit.
+The outside check runs from this machine with the files of your working tree (expected figures, staging
+roots), not those of `--ref`. After a rollback to a commit with other figures it fails even though the server
+runs that commit. A rollback to a commit from before 2026-12-14, whose demo asks for a login, also fails this
+check.
 
 ## Secrets
 

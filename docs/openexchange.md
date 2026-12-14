@@ -1,18 +1,18 @@
-# Basket Risk Board
+# Basket Radar
 
 Which gift baskets and store orders are at risk this week, and why.
 
 ## TL;DR
 
-Basket Risk Board helps Sam, the warehouse manager of CrunchCo Distribution, see which gift baskets and which store orders are at risk this week, and why, on InterSystems Supply Chain Orchestrator. It follows the bill of materials from three problems (warehouse humidity, expiring lots and late suppliers) to the baskets and the open orders they touch. A humidity production keeps one SCO issue per warehouse zone, a Lot API says which lot to use next and how many baskets can be packed today, and a one page briefing shows four KPIs and one row per basket. It installs from a clean clone with three commands and no API key, and runs on recorded 2025 weather replayed as 2026 with synthetic zone and sensor data.
+Basket Radar helps Sam, the warehouse manager of CrunchCo Distribution, see which gift baskets and which store orders are at risk this week, and why, on InterSystems Supply Chain Orchestrator. It follows the bill of materials from three problems (warehouse humidity, expiring lots and late suppliers) to the baskets and the open orders they touch. A humidity production keeps one SCO issue per warehouse zone, a Lot API says which lot to use next and how many baskets can be packed today, and a one page briefing shows four KPIs and one row per basket. It installs from a clean clone with three commands and no API key, and runs on recorded 2025 weather replayed as 2026 with synthetic zone and sensor data.
 
 ## Demo
 
-The online demo is at https://sco.azizcotrim.tech/basketrisk/index.html. Sign in as `sam` / `parcel-mosaic-sailor-chimney`: a read-only login, public on purpose. To run the same read-only demo on your machine, `bash scripts/demo_up.sh --local` starts it at http://localhost:8080 (details in the [README, Local demo mode](https://github.com/AzizCotrim/sco-basket-risk-board#local-demo-mode)).
+The online demo is at https://sco.azizcotrim.tech/basketrisk/index.html. It opens without a login and serves read requests only. To run the same read-only demo on your machine, `bash scripts/demo_up.sh --local` starts it at http://localhost:8080 (details in the [README, Local demo mode](https://github.com/AzizCotrim/sco-basket-risk-board#local-demo-mode)).
 
 ## Install
 
-Three commands from a clean clone on Linux or WSL2: [README, Install](https://github.com/AzizCotrim/sco-basket-risk-board#install).
+Three commands from a clean clone on Linux or WSL2: [README, Install](https://github.com/AzizCotrim/sco-basket-risk-board#install). The app's page on Open Exchange: https://openexchange.intersystems.com/package/sco-basket-risk-board
 
 ## IPM
 
