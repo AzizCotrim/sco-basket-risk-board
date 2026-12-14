@@ -55,11 +55,13 @@ HISTORY_REFS=(--branches --remotes=origin --tags)
 FINDINGS=0
 ACCEPTED=0
 
-# Published values that are allowed to appear anywhere: the demo password of deploy/demo.env (public on
-# purpose, README and Open Exchange). It is read from the scanned repository, so it is not repeated here.
+# Published values that are allowed to appear anywhere: the retired demo password of deploy/demo.env, public
+# on purpose until 2026-12-14 (README and Open Exchange) and still in history (D-28). Every value its line ever
+# held is read from the history of the scanned repository, so none is repeated here.
 ALLOW_FIXED=$(mktemp)
 trap 'rm -f "$ALLOW_FIXED"' EXIT
-G show HEAD:deploy/demo.env 2> /dev/null | sed -n 's/^BASKETRISK_DEMO_PASSWORD=//p' | grep . > "$ALLOW_FIXED"
+G log "${HISTORY_REFS[@]}" -p --no-color --no-ext-diff --format= -- deploy/demo.env 2> /dev/null \
+  | sed -n 's/^[+-]BASKETRISK_DEMO_PASSWORD=//p' | grep . | sort -u > "$ALLOW_FIXED"
 
 # Accepted findings: rule<TAB>file<TAB>reason, written by the author's decision (D-28, T-06-42).
 ACCEPTED_FILE="$REPO/docs/scan-accepted.txt"
@@ -155,7 +157,7 @@ scan_content token-generic 1 "(api[_-]?key|secret|token)[A-Za-z0-9_-]*[\"']?[[:s
 
 # A password, passwd or pwd name followed by an assignment of a literal of 4 or more characters. A value
 # that starts with $, <, { or ( is a variable or a placeholder, and one that is followed by ( is a call.
-# The demo password of deploy/demo.env is allowed through ALLOW_FIXED.
+# The retired demo password is allowed through ALLOW_FIXED.
 scan_content password 1 "(password|passwd|pwd)[A-Za-z0-9_]*[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[^][:space:]\"'\$<{(,;)}]{4,}([\"'[:space:];,)}]|$)" "$NOT_LITERAL"
 
 # IPv4 addresses other than loopback and 0.0.0.0.
@@ -171,8 +173,9 @@ scan_content home-path 0 '(/home/[A-Za-z0-9_.-]+|[A-Za-z]:\\Users\\[A-Za-z0-9_.-
 scan_content email 1 '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}' \
   '@(example[.](com|org|net)|localhost)|@[A-Za-z0-9-]+[.]invalid'
 
-# Files that .gitignore says must never be tracked, anywhere in HEAD or in history. deploy/demo.env is
-# the published demo login and the only .env-like file that is meant to be tracked.
+# Files that .gitignore says must never be tracked, anywhere in HEAD or in history. deploy/demo.env names
+# the demo account (history also holds the retired published password) and is the only .env-like file that is
+# meant to be tracked.
 IGNORED_RE='^(build/|dataset/|data/sensor-readings[.]csv$|[.]claude/settings[.]local[.]json$|[.]planning/state[.]json$)|[.]pbix$|(^|/)[.]env$|(^|/)[^/]*[.]env$'
 
 scan_ignored() {
