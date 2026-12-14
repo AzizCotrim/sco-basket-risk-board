@@ -186,7 +186,7 @@ CODE-COMMITS 07-02: e0a8450c1fde60a5b4e06c9c0719ca37fc20256e 5287a67cb89deb16bdb
 CODE-COMMITS 07-03: 3504de4e9a6e36bcd8c80248486398c26f025448 fa837b36fe5f2a319a43546f21d043b9978d413c
 CODE-COMMITS 07-04: 0ee66d210b7e2ca1ad7c4eacb608e2458c945cd3 83376abb6923581239fe166459f7a5a1bb494a00 85eb3fc9a819c4181e2ead5defaf7170d036f53d 88bf4782204518d8e44085d1e4a45315b5cfb860 c4de8fbe1627c25ab79f01b3116287f43aa26f37
 CODE-COMMITS 07-05: 31ce8284b28cf70b7915eadc58e85354cf9bef23 8e284499702531e39f29e91fa6c1181eea89ed2e 71fc1ca238935e4b36bdab470df695cc36faf074
-CODE-COMMITS 07-06: a7c7ab058b0331181f6a6204d427acc9c3cff0fa
+CODE-COMMITS 07-06: a7c7ab058b0331181f6a6204d427acc9c3cff0fa e70ee51d719f32435239698447b1418aa0ad6706
 
 ## Removal (D-13, D-18)
 
@@ -246,3 +246,11 @@ D13-GREEN 07-05: 2026-12-14T06:26:09-03:00 et=2026-12-14
 The author approved moving the D-13 deadline from the end of 2026-12-11 to the end of 2026-12-14 (feature freeze).
 Plans 07-04 and 07-05 gates (`D13-GREEN ... et=2026-12-(0[1-9]|1[0-4])`) and the 07-06 date reading follow it.
 07-04 was first dispatched on 2026-12-14 and stopped at the original guard; it is re-dispatched after this change.
+
+## README gate (07-06)
+
+IDEA-STATUS-RECHECK: not reported. The author chose `claim` without giving the portal status today; the status recorded at 07-01 is `IDEA-STATUS: Community Opportunity 2026-12-09`. The orchestrator had no network to re-read it.
+BROWSER-CHECK: not reported. The author chose `claim` without describing the browser result. A10 (Console read for Content-Security-Policy errors) stays NOT confirmed by a Console read; the headless render check (DOCS-RENDER-OK operations=2, CSP forwarded) is the only evidence.
+D13-DATE-CHECK: D13-GREEN 07-03 (et=2026-12-10), 07-04 and 07-05 (et=2026-12-14) shown in the question; no D13-LATE line; the author chose `claim` under the extended deadline of 2026-12-14.
+README-DECISION: claim 2026-12-14 (the author's answer to the dialog was the option "claim (Recomendado)", wording unchanged)
+APPLIED: claim 2026-12-14

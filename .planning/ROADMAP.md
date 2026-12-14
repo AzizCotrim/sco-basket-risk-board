@@ -380,7 +380,7 @@ Author decisions (2026-12-08): approved as Phase 7; the author states the "Commu
 Open points for discuss: how routes are added (UrlMap is not assumed to be inherited), use of the hand-written docs/openapi.json versus a generated spec, offline swagger-ui assets and their license, the demo proxy allow-list, and an honest "how it helps Sam" text.
 **Requirements**: BON-01
 **Depends on:** Phase 4
-**Plans:** 5/6 plans executed
+**Plans:** 6/6 plans executed
 
 Plans:
 **Wave 1**
@@ -399,4 +399,4 @@ Plans:
 - [x] 07-05-PLAN.md — wave 5: IPM module, generic probe class, bootstrap check, fresh install and demo upgrade with check_demo.sh coverage (D-10, D-12); PHASE7-GREEN
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 07-06-PLAN.md — wave 6: guide with prerequisites, author's README decision with status re-check, browser and D-13 date check (claim, keep or remove)
+- [x] 07-06-PLAN.md — wave 6: guide with prerequisites, author's README decision with status re-check, browser and D-13 date check (claim, keep or remove)
