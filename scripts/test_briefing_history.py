@@ -3,7 +3,7 @@
 
 The rules are the ones of the task CONTEXT as the author changed them later on 2026-12-14: the button and its
 note stand in the page header next to Refresh briefing, the section between This week and the KPI cards is
-shown only after the click. As before, the page shows exactly the author's texts,
+shown only after the click, and an alert bar is amber. As before, the page shows exactly the author's texts,
 builds the DOM through nodes only, fetches the history on a click only, stays apart from Refresh briefing and
 from the announced count of unavailable blocks, and has a phone rule. The playback lives in one marked region
 of the script. Each check is a function of the page text, so that the
@@ -11,6 +11,7 @@ last tests can show it failing on a broken in-memory copy. The behaviour itself 
 
 Usage: python3 -I scripts/test_briefing_history.py
 """
+import colorsys
 import re
 import unittest
 from html.parser import HTMLParser
@@ -164,6 +165,28 @@ def check_revealed(page):
         raise AssertionError("expected three reveals outside the steps, found %d" % calls)
 
 
+def luminance(colour):
+    channels = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def check_amber(page):
+    css = style(page)
+    name = one(css, r"\n\.history-alert \{[^}]*?background: var\((--[a-z-]+)\);", "alert bar colour")
+    colour = one(css, r"\s%s: (#[0-9A-Fa-f]{6});" % name, "value of %s" % name)
+    hue, light, _ = colorsys.rgb_to_hls(*(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    if not (28 <= hue * 360 <= 50 and light >= 0.40):
+        raise AssertionError("%s is not an amber" % colour)
+    if 1.05 / (luminance(colour) + 0.05) < 3:
+        raise AssertionError("%s has less than 3:1 contrast on the white card" % colour)
+    critical = one(css, r"\n\.history-critical \{[^}]*?background: var\((--[a-z-]+)\);", "critical bar colour")
+    if critical != "--high-ink" or name == critical:
+        raise AssertionError("the critical bar keeps its colour, apart from the alert bar")
+    if 'chip: "chip chip-mid"' not in region(page):
+        raise AssertionError("the Alert label keeps the chip of the page")
+
+
 def check_texts(page):
     for block, wanted in ((section(page), MARKUP_TEXTS), (controls(page), CONTROL_TEXTS)):
         markup = words(block)
@@ -256,7 +279,7 @@ def check_phone(page):
         raise AssertionError("no history rule inside a phone media block")
 
 
-CHECKS = (check_place, check_header, check_shown_on_click, check_revealed, check_texts, check_no_other_text, check_dom,
+CHECKS = (check_place, check_header, check_shown_on_click, check_revealed, check_amber, check_texts, check_no_other_text, check_dom,
           check_fetch, check_independent, check_phone)
 
 
@@ -278,6 +301,9 @@ class History(Loaded):
 
     def test_result_brought_on_screen(self):
         check_revealed(self.page)
+
+    def test_alert_is_amber(self):
+        check_amber(self.page)
 
     def test_texts(self):
         check_texts(self.page)
@@ -376,6 +402,12 @@ class TestCheckersDiscriminate(Loaded):
         self.broken(check_revealed, "      historyNext += 1;\n", "      historyNext += 1;\n      historyReveal();\n")
         self.broken(check_revealed, 'block: "start"', 'block: "end"')
         self.broken(check_revealed, ".bottom > window.innerHeight", ".bottom > 0")
+
+    def test_an_alert_colour_that_will_not_do(self):
+        name = re.search(r"\n\.history-alert \{[^}]*?var\((--[a-z-]+)\)", self.page).group(1)
+        value = re.search(r"\s%s: (#[0-9A-Fa-f]{6});" % name, self.page).group(1)
+        for other in ("#78350F", "#991B1B", "#F59E0B"):
+            self.broken(check_amber, "%s: %s;" % (name, value), "%s: %s;" % (name, other))
 
     def test_no_phone_rule(self):
         copy = re.sub(r"(@media \(max-width: 639px\) \{\n  \.detail-box.*?)(?=</style>)",
