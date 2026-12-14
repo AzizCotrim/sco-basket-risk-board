@@ -53,24 +53,24 @@ Requirements for the contest submission (last commit 2026-12-20 23:59 ET). Each 
 
 ### Evaluation
 
-- [x] **EVAL-01**: About 10 humidity scenarios have the expected result recorded before running and are checked by independent SQL
+- [ ] **EVAL-01**: About 10 humidity scenarios have the expected result recorded before running and are checked by independent SQL
 - [x] **EVAL-02**: About 10 lot queries have the expected result recorded before running and are checked by independent SQL
-- [x] **EVAL-03**: Evaluation results are published in the README
+- [ ] **EVAL-03**: Evaluation results are published in the README
 
 ### Packaging and Delivery
 
 - [ ] **PKG-01**: A clean clone on a new container runs end to end with `docker compose up` in at most 3 commands, with no API key. The setup script downloads the CrunchCo dataset from the `sc-developer-contest-setup` GitHub repository at a pinned commit or release (no CSVs in the repo), fixes folder ownership and password expiry, remaps the CSV headers and loads them, generates the own dataset (not versioned) and brings up `weather-mock`; sudo steps and platform requirements are highlighted in the README
-- [x] **PKG-02**: README opens with tagline, TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes" and a demo script
-- [x] **PKG-03**: README has the criteria → evidence table and the mandatory Bonus Table
-- [x] **PKG-04**: README declares all new data as synthetic and cites that Open-Meteo free use is non-commercial
-- [x] **PKG-05**: The app is published on Open Exchange and submitted by 2026-12-18 (internal delivery), with a demo video by 2026-12-19 (up to 5 minutes, app working on a Monday morning: Sam's question → what Sam checks → decision)
-- [x] **PKG-06**: The app or its SCO components are packaged with IPM (`module.xml`), with a verifiable install
+- [ ] **PKG-02**: README opens with tagline, TL;DR (identical on GitHub and Open Exchange), "For judges: two minutes" and a demo script
+- [ ] **PKG-03**: README has the criteria → evidence table and the mandatory Bonus Table
+- [ ] **PKG-04**: README declares all new data as synthetic and cites that Open-Meteo free use is non-commercial
+- [ ] **PKG-05**: The app is published on Open Exchange and submitted by 2026-12-18 (internal delivery), with a demo video by 2026-12-19 (up to 5 minutes, app working on a Monday morning: Sam's question → what Sam checks → decision)
+- [ ] **PKG-06**: The app or its SCO components are packaged with IPM (`module.xml`), with a verifiable install
 
 ### Online Demo
 
 Mandatory: apps without an online demo are not approved by the experts. Built and tested locally first (not public yet), then moved to a VPS or to InterSystems Developer Cloud.
 
-- [x] **DEMO-01**: The app runs locally in demo mode (read-only user, replay mode, "today" fixed) and is packaged so it can be moved to a server unchanged
+- [ ] **DEMO-01**: The app runs locally in demo mode (read-only user, replay mode, "today" fixed) and is packaged so it can be moved to a server unchanged
 - [ ] **DEMO-02**: The demo is deployed to a VPS with its own domain or to InterSystems Developer Cloud, with a read-only user and URL and credentials in the README, sized from `docker stats` measured locally
 
 ### Official Bonuses (outside the phases)
@@ -134,15 +134,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BRF-04 | Phase 5 | Complete |
 | BRF-05 | Phase 5 | Complete |
 | BRF-06 | Phase 5 | Complete |
-| EVAL-01 | Phase 6 | Complete |
-| EVAL-03 | Phase 6 | Complete |
+| EVAL-01 | Phase 6 | Gaps Found |
+| EVAL-03 | Phase 6 | Gaps Found |
 | PKG-01 | Phase 6 | Pending |
-| PKG-02 | Phase 6 | Complete |
-| PKG-03 | Phase 6 | Complete |
-| PKG-04 | Phase 6 | Complete |
-| PKG-05 | Phase 6 | Complete |
-| PKG-06 | Phase 6 | Complete |
-| DEMO-01 | Phase 6 | Complete |
+| PKG-02 | Phase 6 | Gaps Found |
+| PKG-03 | Phase 6 | Gaps Found |
+| PKG-04 | Phase 6 | Gaps Found |
+| PKG-05 | Phase 6 | Gaps Found |
+| PKG-06 | Phase 6 | Gaps Found |
+| DEMO-01 | Phase 6 | Gaps Found |
 | DEMO-02 | Phase 6 | Pending |
 | BON-01 | Outside phases | Complete |
 | BON-02 | Outside phases | Pending |
