@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "README says the online demo is not deployed and also links to it"
   - id: WR-02
     severity: warning
@@ -13,7 +13,7 @@ findings:
     title: "The publication gate fails at HEAD while the checklist records it as passed"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A failed account proof leaves the public proxy running"
   - id: WR-04
     severity: warning
@@ -39,4 +39,13 @@ findings:
 
 # Phase 06 review disposition
 
-All findings are open: none has been triaged yet.
+| Finding | Severity | Disposition | Source |
+|---------|----------|-------------|--------|
+| WR-01 | warning | fixed | Quick task 261214-nc7: the README Bonus Table claims Online Demo with the demo link and says it needs no login, which is true after the redeploy. |
+| WR-02 | warning | open | The absolute path in `02-REVIEW-FIX.md` is fixed in quick task 261214-nc7; the 13 remaining scan findings wait for the author's decision. |
+| WR-03 | warning | fixed | Quick task 261214-nc7: a failed staging or account step of `scripts/demo_up.sh` stops the caddy service before `DEMO-UP-FAIL`; covered by `scripts/test_demo_up.py`. |
+| WR-04 | warning | open | - |
+| WR-05 | warning | open | - |
+| IN-01 | info | open | - |
+| IN-02 | info | open | - |
+| IN-03 | info | open | - |

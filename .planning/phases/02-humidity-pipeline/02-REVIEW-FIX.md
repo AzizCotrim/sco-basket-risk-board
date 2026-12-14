@@ -1,7 +1,7 @@
 ---
 phase: 02-humidity-pipeline
 fixed_at: 2026-12-10T21:05:23Z
-review_path: /home/aziz/projects/sco-basket-risk-board/.planning/phases/02-humidity-pipeline/02-REVIEW.md
+review_path: .planning/phases/02-humidity-pipeline/02-REVIEW.md
 iteration: 1
 findings_in_scope: 3
 fixed: 3
@@ -12,7 +12,7 @@ status: all_fixed
 # Phase 02: Code Review Fix Report
 
 **Fixed at:** 2026-12-10T21:05:23Z
-**Source review:** /home/aziz/projects/sco-basket-risk-board/.planning/phases/02-humidity-pipeline/02-REVIEW.md
+**Source review:** .planning/phases/02-humidity-pipeline/02-REVIEW.md
 **Iteration:** 1
 
 **Summary:**

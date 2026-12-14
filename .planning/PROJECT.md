@@ -109,6 +109,8 @@ Claimed only in the README Bonus Table (model in the comments of the post). Code
 | Online demo is mandatory, not optional: built locally first, deployed later to a VPS (own domain) or to InterSystems Developer Cloud (free alternative, decide by 12-05), sized with `docker stats` locally | Apps without a demo are not approved by the experts; demo is allowed on the CE image | — Pending |
 | Both lot answers carry `humidityBoard` (`complete`, `lastHour`); a live board is complete only after `ConsecutiveHours` evaluated samples with nothing pending | An incomplete board must not be read silently as free stock | ✓ Phase 4 |
 | New review or verification findings: a code error that can show a lot as good is fixed now; README wording goes to Phase 6; other warnings and infos are accepted or deferred in the review disposition (2026-12-05) | Stops repeated text-only gap rounds; accepted cost: some wording may reach the judges imperfect | — Active |
+| The public demo opens without a login. The proxy keeps GET/HEAD only, the path allow-list, the query filter against IRIS/Cache/CSP login parameters and the replaced Authorization of the read-only IRIS account; the local install keeps its IRIS login dialog. This supersedes the published-password part of Phase 6 D-26, and DEMO-02's "credentials in the README" now reads as "no credentials needed" (2026-12-14) | Author's decision at feature freeze (2026-12-14) | ✓ quick 261214-nc7 (server redeploy pending) |
+| Display name Basket Radar; identifiers unchanged: package `BasketRisk`, IPM module `basket-risk-board`, `/basketrisk`, repository and Compose project names (2026-12-14) | Author's decision at feature freeze (2026-12-14) | ✓ quick 261214-nc7 |
 
 ## Evolution
 
