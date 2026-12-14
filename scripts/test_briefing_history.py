@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Static checks of "Play the week", the Humidity history section of web/index.html (quick 261214-ont).
 
-The rules are the ones of the task CONTEXT: the section stands between This week and the KPI cards, shows
-exactly the author's texts, builds the DOM through nodes only, fetches the history on a click only, stays
-apart from Refresh briefing and from the announced count of unavailable blocks, and has a phone rule. The
-playback lives in one marked region of the script. Each check is a function of the page text, so that the
+The rules are the ones of the task CONTEXT as the author changed them later on 2026-12-14: the button and its
+note stand in the page header next to Refresh briefing, the section between This week and the KPI cards is
+shown only after the click. As before, the page shows exactly the author's texts,
+builds the DOM through nodes only, fetches the history on a click only, stays apart from Refresh briefing and
+from the announced count of unavailable blocks, and has a phone rule. The playback lives in one marked region
+of the script. Each check is a function of the page text, so that the
 last tests can show it failing on a broken in-memory copy. The behaviour itself needs a browser.
 
 Usage: python3 -I scripts/test_briefing_history.py
@@ -31,8 +33,12 @@ ENDED = "End of history: "              # followed by the end hour and a period
 EMPTY = "No humidity changes recorded since the last replay start."
 ERROR = "The history could not be loaded. Press Play the week to try again."
 
-# the words of the section as written in the HTML, in order
-MARKUP_TEXTS = [TITLE, PLAY, NOTE] + STATES
+# the words of the header controls and of the section as written in the HTML, in order
+CONTROL_TEXTS = [PLAY, NOTE]
+MARKUP_TEXTS = [TITLE] + STATES
+HEADER = (r'<div class="header-actions">\s*<button type="button" id="refresh">Refresh briefing</button>\s*'
+          r'<div class="history-controls">\s*<button type="button" id="history-play">Play the week</button>\s*'
+          r'<p class="note" id="history-note">[^<]*</p>\s*</div>\s*</div>\s*</header>')
 # the words the script writes
 SCRIPT_TEXTS = [PLAY, STOP, AGAIN, LOADING, ENDED, EMPTY, ERROR] + STATES
 # ids, classes, keys, options and event names
@@ -60,6 +66,14 @@ def script(page):
 
 def section(page):
     return one(page, r'( *<section class="block" id="sec-history".*?</section>\n)', "history section")
+
+
+def controls(page):
+    return one(page, r'( *<div class="history-controls">.*?</div>\n)', "history controls block")
+
+
+def style(page):
+    return one(page, r"<style>(.*?)</style>", "style block")
 
 
 def region(page):
@@ -107,16 +121,56 @@ def check_place(page):
     if between != section(page) or between.count("<section") != 1:
         raise AssertionError("the history section does not stand alone between This week and the KPI cards")
     for name in ("data-area", "data-unavailable"):
-        if name in section(page) or name in region(page):
+        if name in section(page) or name in controls(page) or name in region(page):
             raise AssertionError("%s is read by the announcement of the page" % name)
 
 
+def check_header(page):
+    header = one(page, r'<header class="top".*?</header>', "page header")
+    if not re.search(HEADER, header, re.S):
+        raise AssertionError("the button and its note do not stand next to Refresh briefing, the note below")
+    if "hidden" in words(controls(page)).attributes:
+        raise AssertionError("the button and the note are always visible")
+    for name in ('id="history-play"', 'id="history-note"'):
+        if page.count(name) != 1:
+            raise AssertionError("%s must appear once" % name)
+
+
+def check_shown_on_click(page):
+    if "hidden" not in words(section(page).split(">", 1)[0] + ">").attributes:
+        raise AssertionError("the section is not hidden when the page loads")
+    body = code(region(page))
+    inside = one(body, r"\n  function historyLoad\(\) \{(.*?)\n  \}", "historyLoad function")
+    shown = r"\bhistorySection\s*\.\s*hidden\s*=\s*(\w+)"
+    if re.findall(shown, body) != ["false"] or re.findall(shown, inside) != ["false"]:
+        raise AssertionError("the section is not shown by the click alone")
+    css = re.sub(r"/\*.*?\*/", "", style(page), flags=re.S)
+    if "sec-history" in css:
+        raise AssertionError("a style rule on the section could undo its hidden attribute")
+
+
+def check_revealed(page):
+    """The button is away from the section: what a click brings must come on screen, and only then."""
+    body = region(page)
+    inside = one(body, r"\n  function historyReveal\(\) \{(.*?)\n  \}", "historyReveal function")
+    if 'historySection.scrollIntoView({ block: "start" })' not in inside or code(body).count("scrollIntoView") != 1:
+        raise AssertionError("the section is not brought on screen")
+    if not re.search(r"if \([^)]*\.top < 0 \|\| [^{]*\.bottom > window\.innerHeight\) \{", inside):
+        raise AssertionError("a section that is on screen must not move")
+    # the empty answer, the failed request and the start of a playback; never a step of the playback
+    calls = len(re.findall(r"\bhistoryReveal\(\);", code(body)))
+    step = one(body, r"\n    function historyStep\(\) \{(.*?)\n    \}", "historyStep function")
+    if calls != 3 or "historyReveal" in step:
+        raise AssertionError("expected three reveals outside the steps, found %d" % calls)
+
+
 def check_texts(page):
-    markup = words(section(page))
-    if markup.texts != MARKUP_TEXTS:
-        raise AssertionError("the section shows %r" % markup.texts)
-    if SHOWN_ATTRIBUTES & set(markup.attributes):
-        raise AssertionError("the section has a text attribute")
+    for block, wanted in ((section(page), MARKUP_TEXTS), (controls(page), CONTROL_TEXTS)):
+        markup = words(block)
+        if markup.texts != wanted:
+            raise AssertionError("the page shows %r instead of %r" % (markup.texts, wanted))
+        if SHOWN_ATTRIBUTES & set(markup.attributes):
+            raise AssertionError("a text attribute in %r" % wanted)
     body = region(page)
     written = literals(body)
     missing = [text for text in SCRIPT_TEXTS if text not in written]
@@ -140,7 +194,7 @@ def check_no_other_text(page):
             continue
         if text not in SCRIPT_TEXTS and not NAME.match(text) and text not in TECHNICAL:
             raise AssertionError("another visible text: %r" % text)
-    for text in SCRIPT_TEXTS + words(section(page)).texts:
+    for text in SCRIPT_TEXTS + words(section(page)).texts + words(controls(page)).texts:
         if re.search(r"[0-9%]", text):
             raise AssertionError("a figure or a percent sign in %r" % text)
 
@@ -190,7 +244,7 @@ def check_independent(page):
 
 
 def check_phone(page):
-    css = one(page, r"<style>(.*?)</style>", "style block")
+    css = style(page)
     blocks = []
     for start in re.finditer(re.escape(PHONE) + r"\s*\{", css):
         depth, end = 1, start.end()
@@ -202,7 +256,8 @@ def check_phone(page):
         raise AssertionError("no history rule inside a phone media block")
 
 
-CHECKS = (check_place, check_texts, check_no_other_text, check_dom, check_fetch, check_independent, check_phone)
+CHECKS = (check_place, check_header, check_shown_on_click, check_revealed, check_texts, check_no_other_text, check_dom,
+          check_fetch, check_independent, check_phone)
 
 
 class Loaded(unittest.TestCase):
@@ -214,6 +269,15 @@ class Loaded(unittest.TestCase):
 class History(Loaded):
     def test_place(self):
         check_place(self.page)
+
+    def test_button_and_note_in_the_header(self):
+        check_header(self.page)
+
+    def test_section_shown_on_click_only(self):
+        check_shown_on_click(self.page)
+
+    def test_result_brought_on_screen(self):
+        check_revealed(self.page)
 
     def test_texts(self):
         check_texts(self.page)
@@ -254,8 +318,8 @@ class TestCheckersDiscriminate(Loaded):
         self.in_region(check_no_other_text, 'historyStatus.textContent = "Replay running";')
 
     def test_an_extra_visible_word_in_the_markup(self):
-        self.broken(check_texts, "</h2>\n      <div class=\"history-controls\">",
-                    "</h2>\n      <p>Threshold</p>\n      <div class=\"history-controls\">")
+        self.broken(check_texts, '<h2 id="h-history">Humidity history</h2>\n',
+                    '<h2 id="h-history">Humidity history</h2>\n      <p>Threshold</p>\n')
 
     def test_a_percentage(self):
         self.in_region(check_no_other_text, 'historyStatus.textContent = "50%";')
@@ -291,6 +355,27 @@ class TestCheckersDiscriminate(Loaded):
 
     def test_the_section_as_a_page_area(self):
         self.broken(check_place, 'id="sec-history"', 'id="sec-history" data-area="history"')
+
+    def test_the_button_back_in_the_section(self):
+        block = controls(self.page)
+        copy = self.page.replace(block, "").replace('<h2 id="h-history">Humidity history</h2>\n',
+                                                    '<h2 id="h-history">Humidity history</h2>\n' + block)
+        self.assertNotEqual(copy, self.page)
+        with self.assertRaises(AssertionError):
+            check_header(copy)
+
+    def test_a_hidden_note(self):
+        self.broken(check_header, 'id="history-note"', 'id="history-note" hidden')
+
+    def test_a_section_shown_before_the_click(self):
+        self.broken(check_shown_on_click, 'aria-labelledby="h-history" hidden>', 'aria-labelledby="h-history">')
+        self.in_region(check_shown_on_click, "historySection.hidden = false;")
+        self.broken(check_shown_on_click, "    historySection.hidden = false;\n", "")
+
+    def test_a_scroll_on_every_step(self):
+        self.broken(check_revealed, "      historyNext += 1;\n", "      historyNext += 1;\n      historyReveal();\n")
+        self.broken(check_revealed, 'block: "start"', 'block: "end"')
+        self.broken(check_revealed, ".bottom > window.innerHeight", ".bottom > 0")
 
     def test_no_phone_rule(self):
         copy = re.sub(r"(@media \(max-width: 639px\) \{\n  \.detail-box.*?)(?=</style>)",

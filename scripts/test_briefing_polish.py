@@ -6,8 +6,8 @@ aria attribute of the page changes. The script and the markup are compared with 
 ee47da6, the last one before the polish. The measured criteria are in scripts/briefing_layout_check.py.
 The author changed the display name on 2026-12-14, so the markup may differ by the three headings of RENAMED.
 The author's exception of 2026-12-14 (quick 261214-ont) adds "Play the week": the markup may also differ by the
-history section of HISTORY_MARKUP, and the script by one marked region. scripts/test_briefing_history.py holds
-the rules of both.
+header actions of HEADER_ACTIONS and the history section of HISTORY_MARKUP, and the script by one marked region.
+scripts/test_briefing_history.py holds the rules of all three.
 
 Usage: python3 -I scripts/test_briefing_polish.py
 """
@@ -79,18 +79,23 @@ RENAMED = (
     ('<h2 id="h-board">Basket Risk Board</h2>', '<h2 id="h-board">Basket Radar</h2>'),
 )
 
-# "Play the week" (quick 261214-ont): the marked script region, the line it stands before, the section of the
-# markup and the line that section stands before
+# "Play the week" (quick 261214-ont): the marked script region and the line it stands before; the header line of
+# the Refresh button and what takes its place; the section of the markup and the line that section stands before
 HISTORY_START = "  /* ---------- humidity history (quick 261214-ont) ---------- */\n"
 HISTORY_END = "  /* ---------- end of humidity history ---------- */\n"
 REFRESH_LISTENER = '  button.addEventListener("click", load);\n'
 CARDS_SECTION = '    <section class="block" aria-labelledby="h-cards">\n'
-HISTORY_MARKUP = """    <section class="block" id="sec-history" aria-labelledby="h-history">
-      <h2 id="h-history">Humidity history</h2>
+REFRESH_BUTTON = '    <button type="button" id="refresh">Refresh briefing</button>\n'
+HEADER_ACTIONS = """    <div class="header-actions">
+      <button type="button" id="refresh">Refresh briefing</button>
       <div class="history-controls">
         <button type="button" id="history-play">Play the week</button>
         <p class="note" id="history-note">Playback of recorded history, not a live calculation.</p>
       </div>
+    </div>
+"""
+HISTORY_MARKUP = """    <section class="block" id="sec-history" aria-labelledby="h-history" hidden>
+      <h2 id="h-history">Humidity history</h2>
       <p id="history-status" class="history-status" role="status" hidden></p>
       <div id="history-view" class="history-view" hidden>
         <p id="history-readout" class="history-readout"></p>
@@ -196,9 +201,9 @@ def strip_history(script):
 
 
 def expected_markup(base):
-    """The markup the page must have: the one of the base page, renamed, with the history section."""
+    """The markup the page must have: the one of the base page, renamed, with the history additions."""
     expected = markup(base)
-    for old, new in RENAMED + ((CARDS_SECTION, HISTORY_MARKUP + CARDS_SECTION),):
+    for old, new in RENAMED + ((REFRESH_BUTTON, HEADER_ACTIONS), (CARDS_SECTION, HISTORY_MARKUP + CARDS_SECTION)):
         if expected.count(old) != 1:
             raise AssertionError("the base markup does not hold %r once" % old)
         expected = expected.replace(old, new)

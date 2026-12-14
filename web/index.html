@@ -229,7 +229,8 @@ tr.detail-row > td { position: static; }
 .short-id { position: relative; white-space: nowrap; }
 /* Humidity history, "Play the week" (quick 261214-ont). A state is told by the height of its bar and by
    its word, the colour only repeats it. */
-.history-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--md); }
+.header-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--md); }
+.history-controls { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sm); }
 .history-controls .note { margin: 0; }
 .history-status { margin-top: var(--sm); }
 .history-view {
@@ -302,7 +303,13 @@ tr.detail-row > td { position: static; }
         <li id="loaded-at">Loaded: not yet</li>
       </ul>
     </div>
-    <button type="button" id="refresh">Refresh briefing</button>
+    <div class="header-actions">
+      <button type="button" id="refresh">Refresh briefing</button>
+      <div class="history-controls">
+        <button type="button" id="history-play">Play the week</button>
+        <p class="note" id="history-note">Playback of recorded history, not a live calculation.</p>
+      </div>
+    </div>
   </header>
   <p id="message" class="message" role="status" hidden></p>
   <div id="banner" class="message" role="status" data-area="banner" hidden></div>
@@ -311,12 +318,8 @@ tr.detail-row > td { position: static; }
       <h2 id="h-week">This week</h2>
       <div id="week"></div>
     </section>
-    <section class="block" id="sec-history" aria-labelledby="h-history">
+    <section class="block" id="sec-history" aria-labelledby="h-history" hidden>
       <h2 id="h-history">Humidity history</h2>
-      <div class="history-controls">
-        <button type="button" id="history-play">Play the week</button>
-        <p class="note" id="history-note">Playback of recorded history, not a live calculation.</p>
-      </div>
       <p id="history-status" class="history-status" role="status" hidden></p>
       <div id="history-view" class="history-view" hidden>
         <p id="history-readout" class="history-readout"></p>
@@ -1990,6 +1993,7 @@ tr.detail-row > td { position: static; }
   var historyTimer = null;
   var historyLoading = false;
   var historyButton = document.getElementById("history-play");
+  var historySection = document.getElementById("sec-history");
   var historyStatus = document.getElementById("history-status");
   var historyView = document.getElementById("history-view");
   var historyReadout = document.getElementById("history-readout");
@@ -2107,6 +2111,16 @@ tr.detail-row > td { position: static; }
     historyStatus.hidden = false;
   }
 
+  /* The button is in the header and the section below This week, off screen on a phone: bring what the click
+     gave into view, its title at the top so the end line has room below. Nothing moves when the whole section
+     is on screen already. */
+  function historyReveal() {
+    var historyBox = historySection.getBoundingClientRect();
+    if (historyBox.top < 0 || historyBox.bottom > window.innerHeight) {
+      historySection.scrollIntoView({ block: "start" });
+    }
+  }
+
   function historyHalt() {
     if (historyTimer !== null) {
       window.clearInterval(historyTimer);
@@ -2137,6 +2151,7 @@ tr.detail-row > td { position: static; }
     historyView.hidden = false;
     historyButton.textContent = historyStopText;
     historyStep();
+    historyReveal();
     if (historyNext < model.hours) {
       historyTimer = window.setInterval(historyStep, historyDurationMs / model.hours);
     }
@@ -2145,6 +2160,7 @@ tr.detail-row > td { position: static; }
   /* Every press asks again: the history is the one of the replay that runs now. */
   function historyLoad() {
     historyLoading = true;
+    historySection.hidden = false;
     historyView.hidden = true;
     clear(historyChart);
     historyReadout.textContent = "";
@@ -2167,6 +2183,7 @@ tr.detail-row > td { position: static; }
         if (historyAnswer.empty) {
           historyButton.textContent = historyPlayText;
           historyShow(historyEmptyText);
+          historyReveal();
           return;
         }
         historyPlay(historyAnswer);
@@ -2178,6 +2195,7 @@ tr.detail-row > td { position: static; }
         historyButton.disabled = false;
         historyButton.textContent = historyPlayText;
         historyShow(historyErrorText);
+        historyReveal();
       });
   }
 
