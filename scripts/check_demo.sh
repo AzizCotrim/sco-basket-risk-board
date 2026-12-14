@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Check the public demo from outside (D-08, D-10, D-11): what the published login may read, what is refused
-# and what is closed. It only sends requests to the given origin and changes nothing.
+# Check the public demo from outside (D-08, D-10, D-11): what a visitor without a login may read, what is
+# refused and what is closed. It only sends requests to the given origin and changes nothing.
 #
 #   bash scripts/check_demo.sh --base URL [--external] [--ca-file FILE] [--wait S]
 #   bash scripts/check_demo.sh --base URL --load N P [--ca-file FILE] [--wait S]
@@ -13,7 +13,7 @@
 #   --wait S        before any check, retry every 10 s for up to S seconds until the briefing page answers 200
 #                   and the briefing data shows the rebuilt board (complete, with the lastHour of
 #                   data/briefing-expected.json), so that no figure is judged on a half-built board
-#   --load N P      instead of the checks, send N GET requests, P at a time and all with the published login,
+#   --load N P      instead of the checks, send N GET requests, P at a time and all without a login,
 #                   alternately for the briefing data and for the Lot API, and count the ones that did not
 #                   end with a 2xx answer within 20 s (a measurement for the server size, DEMO-02)
 #
@@ -21,21 +21,18 @@
 #                   license units in use are read once a second during the load. The reading is itself one
 #                   IRIS session, so it is counted in the number. Unset: the units are not read.
 #
-#   BASKETRISK_DEMO_USER, BASKETRISK_DEMO_PASSWORD   the published login; else read from deploy/demo.env.
-#                   The password is never printed and is in no process list.
-#
 # An https origin is always verified: chain, dates and host name, against the system trust store or, with
 # --ca-file, against the roots of FILE only.
 #
-# Checks, with the published login unless said otherwise:
-#   root-redirect          / redirects to /basketrisk/index.html (no login)
+# Checks, all without a login unless said otherwise:
+#   root-redirect          / redirects to /basketrisk/index.html
 #   page, data, lots       the briefing page, the briefing data and a Lot API request answer 200
 #   docs, docs-spec, docs-bundle
 #                          the interactive documentation of the Lot API, /api/SC/basketrisk/v1/docs (D-10):
 #                          the page answers 200, its specification lists exactly the two Lot paths, and the
 #                          Swagger UI script is byte for byte web/swagger-ui/swagger-ui-bundle.js
-#   *-anonymous, *-wrong-password, data-unknown-user
-#                          401 with a Basic challenge (docs-anonymous and docs-wrong-password included)
+#   header-replaced-*      the page, the briefing data, a Lot API request and the documentation answer 200
+#                          to the login of a user that does not exist, so the proxy replaced the header
 #   blocked-*              the admin and SCO paths of the instance answer 404
 #   traversal-*            traversal, encoding, double slash and semicolon paths, sent as written, answer 404
 #   method-*               POST, PUT, DELETE, PATCH and OPTIONS on the page, the Lot API and its
@@ -46,9 +43,9 @@
 #                          these sections of the briefing data equal data/briefing-expected.json
 #   external-*             only with --external
 #
-# The one password other than the published one is the invented one of the *-wrong-password probes. They are
-# sent only after the origin answered the anonymous request as Caddy, which checks the password itself and
-# never forwards it to IRIS.
+# The only login ever sent is that of a user that does not exist, with an invented password: in the
+# header-replaced-* probes and in the body of body-login-ignored. IRIS would answer 401 to that user, and no
+# existing account can collect failed logins.
 #
 # Output: one line "CHECK-DEMO <name> pass|fail <HTTP status, 000 when there was no answer; open, closed or
 # unresolved for a port>" per check, then "CHECK-DEMO-OK base=<url> checks=<n> ca=<none|system|file>"
@@ -121,30 +118,12 @@ else:
     sys.exit(1)
 ' "$LOT_KEY" 2>/dev/null) || usage "$LOT_KEY has no lots/next case to ask for"
 
-# The value of one NAME=value line of deploy/demo.env, without surrounding quotes. The file is not run.
-from_file() {
-  local value=""
-  [ -f deploy/demo.env ] && value=$(sed -n "s/^$1=//p" deploy/demo.env | head -n 1)
-  value=${value%$'\r'}
-  if [[ "$value" =~ ^\'(.*)\'$ ]] || [[ "$value" =~ ^\"(.*)\"$ ]]; then value=${BASH_REMATCH[1]}; fi
-  printf '%s' "$value"
-}
-DEMO_USER_NAME=${BASKETRISK_DEMO_USER:-$(from_file BASKETRISK_DEMO_USER)}
-DEMO_PASSWORD=${BASKETRISK_DEMO_PASSWORD:-$(from_file BASKETRISK_DEMO_PASSWORD)}
-[ -n "$DEMO_USER_NAME" ] && [[ "$DEMO_USER_NAME" != *:* ]] && [ -n "$DEMO_PASSWORD" ] \
-  || usage "the published login (environment or deploy/demo.env) is missing"
-
 TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP"' EXIT
 chmod 700 "$TMP"
-# every login goes to curl through a file, so it is in no process list
-login_file() {
-  printf 'Authorization: Basic %s\n' "$(printf '%s:%s' "$2" "$3" | base64 -w 0)" >"$TMP/$1"
-}
-login_file login "$DEMO_USER_NAME" "$DEMO_PASSWORD"
-login_file unknown "$NOBODY" "$DEMO_PASSWORD"
-login_file wrong "$DEMO_USER_NAME" "invented-$RANDOM$RANDOM"
-LOGIN=(-H "@$TMP/login")
+# a login nobody has; it goes to curl through a file, so it is in no process list
+INVENTED="invented-$RANDOM$RANDOM"
+printf 'Authorization: Basic %s\n' "$(printf '%s:%s' "$NOBODY" "$INVENTED" | base64 -w 0)" >"$TMP/unknown"
 
 # -q: no curlrc; no proxy and no inherited trust settings, no redirect is followed
 unset CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
@@ -177,23 +156,12 @@ verdict() {
   fi
 }
 
-basic_challenge() { grep -qiE $'^www-authenticate:[ \t]*basic([ \t\r]|$)' "$TMP/headers"; }
-
 # expect NAME STATUS PATH [curl arguments]
 expect() {
   local name=$1 wanted=$2 path=$3
   shift 3
   request "$BASE$path" "$@"
   [ "$CODE" = "$wanted" ]
-  verdict "$name" $? "$CODE"
-}
-
-# refused login: 401 with a Basic challenge
-challenged() {
-  local name=$1 path=$2
-  shift 2
-  request "$BASE$path" "$@"
-  [ "$CODE" = 401 ] && basic_challenge
   verdict "$name" $? "$CODE"
 }
 
@@ -204,9 +172,9 @@ wait_for_board() {
   while :; do
     board=unreadable
     hour=unreadable
-    request "$BASE/basketrisk/index.html" "${LOGIN[@]}"
+    request "$BASE/basketrisk/index.html"
     if [ "$CODE" = 200 ]; then
-      request "$BASE/basketrisk/data" "${LOGIN[@]}"
+      request "$BASE/basketrisk/data"
       if [ "$CODE" = 200 ]; then
         read -r board hour < <(python3 -I -c '
 import json, sys
@@ -237,54 +205,41 @@ check_root() {
   verdict root-redirect $? "$CODE"
 }
 
-check_logins() {
-  local lots="/api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM"
-  expect page 200 /basketrisk/index.html "${LOGIN[@]}"
-  cp "$TMP/body" "$TMP/page"
-  expect data 200 /basketrisk/data "${LOGIN[@]}"
-  expect lots 200 "$lots" "${LOGIN[@]}"
+# The login a visitor sends never reaches IRIS: the proxy replaces it, so even a user that does not exist
+# is answered.
+replaced_header() {
+  expect "header-replaced-$1" 200 "$2" -H "@$TMP/unknown"
+}
 
-  challenged page-anonymous /basketrisk/index.html
-  local caddy=""
-  grep -qiE $'^server:[ \t]*caddy[ \t\r]*$' "$TMP/headers" && caddy=1
-  challenged data-anonymous /basketrisk/data
-  challenged lots-anonymous "$lots"
-  challenged data-unknown-user /basketrisk/data -H "@$TMP/unknown"
-  local pair
-  for pair in "page /basketrisk/index.html" "data /basketrisk/data" "lots $lots"; do
-    if [ -n "$caddy" ]; then
-      challenged "${pair%% *}-wrong-password" "${pair#* }" -H "@$TMP/wrong"
-    else
-      echo "check_demo: wrong password not sent, the origin did not answer as Caddy" >&2
-      verdict "${pair%% *}-wrong-password" 1 000
-    fi
-  done
+check_reads() {
+  local lots="/api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM"
+  expect page 200 /basketrisk/index.html
+  cp "$TMP/body" "$TMP/page"
+  expect data 200 /basketrisk/data
+  expect lots 200 "$lots"
+  request "$BASE/basketrisk/index.html" -H "@$TMP/unknown"
+  [ "$CODE" = 200 ] && cmp -s "$TMP/body" "$TMP/page"
+  verdict header-replaced-page $? "$CODE"
+  replaced_header data /basketrisk/data
+  replaced_header lots "$lots"
 }
 
 # The interactive documentation of the Lot API behind the proxy (D-10): it rides on the rule of the Lot API
-# and needs the same published login.
+# and is as open as the Lot API.
 check_docs() {
   local docs=/api/SC/basketrisk/v1/docs
-  expect docs 200 "$docs" "${LOGIN[@]}"
-  request "$BASE$docs/openapi.json" "${LOGIN[@]}"
+  expect docs 200 "$docs"
+  request "$BASE$docs/openapi.json"
   [ "$CODE" = 200 ] && python3 -I -c '
 import json, sys
 spec = json.load(open(sys.argv[1], encoding="utf-8"))
 sys.exit(0 if sorted(spec["paths"]) == ["/baskets/{id}/packable", "/lots/next"] else 1)
 ' "$TMP/body" 2>/dev/null
   verdict docs-spec $? "$CODE"
-  request "$BASE$docs/swagger-ui-bundle.js" "${LOGIN[@]}"
+  request "$BASE$docs/swagger-ui-bundle.js"
   [ "$CODE" = 200 ] && cmp -s "$TMP/body" web/swagger-ui/swagger-ui-bundle.js
   verdict docs-bundle $? "$CODE"
-  challenged docs-anonymous "$docs"
-  local caddy=""
-  grep -qiE $'^server:[ \t]*caddy[ \t\r]*$' "$TMP/headers" && caddy=1
-  if [ -n "$caddy" ]; then
-    challenged docs-wrong-password "$docs" -H "@$TMP/wrong"
-  else
-    echo "check_demo: wrong password not sent, the origin did not answer as Caddy" >&2
-    verdict docs-wrong-password 1 000
-  fi
+  replaced_header docs "$docs"
 }
 
 check_blocked() {
@@ -292,14 +247,14 @@ check_blocked() {
   for entry in portal:/csp/sys/UtilHome.csp atelier:/api/atelier/ mgmnt:/api/mgmnt/ \
     monitor:/api/monitor/metrics scdata:/api/SC/scdata/v1/ scbi:/api/SC/scbi/v1/ \
     scmodel:/api/SC/scmodel/v1/ gateway-management:/csp/bin/Systems/Module.cxw; do
-    expect "blocked-${entry%%:*}" 404 "${entry#*:}" "${LOGIN[@]}"
+    expect "blocked-${entry%%:*}" 404 "${entry#*:}"
   done
   for entry in 'dot-dot:/basketrisk/../csp/sys/UtilHome.csp' \
     'encoded-dots:/basketrisk/%2e%2e/csp/sys/UtilHome.csp' \
     'encoded-slash:/basketrisk%2F..%2Fcsp/sys/UtilHome.csp' \
     'double-slash://csp/sys/UtilHome.csp' \
     'semicolon:/basketrisk/;/../csp/sys/UtilHome.csp'; do
-    expect "traversal-${entry%%:*}" 404 "${entry#*:}" "${LOGIN[@]}" --path-as-is
+    expect "traversal-${entry%%:*}" 404 "${entry#*:}" --path-as-is
   done
 }
 
@@ -308,7 +263,7 @@ check_methods() {
   for method in POST PUT DELETE PATCH OPTIONS; do
     for pair in "page /basketrisk/index.html" "lots /api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM" \
       "docs /api/SC/basketrisk/v1/docs"; do
-      request "$BASE${pair#* }" "${LOGIN[@]}" -X "$method"
+      request "$BASE${pair#* }" -X "$method"
       [[ "$CODE" =~ ^4[0-9][0-9]$ ]]
       verdict "method-${method,,}-${pair%% *}" $? "$CODE"
     done
@@ -317,15 +272,15 @@ check_methods() {
 
 # IRIS also takes a login from the query string or a form body, ahead of the one the proxy sets
 check_other_logins() {
-  expect query-login-iris 404 "/basketrisk/index.html?IRISUsername=$NOBODY" "${LOGIN[@]}"
-  expect query-login-cache 404 "/basketrisk/index.html?CacheUsername=$NOBODY" "${LOGIN[@]}"
-  expect query-login-encoded 404 "/basketrisk/index.html?%49RISUsername=$NOBODY" "${LOGIN[@]}"
-  expect query-login-lots 404 "/api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM&IRISUsername=$NOBODY" "${LOGIN[@]}"
-  printf '%s' "$DEMO_PASSWORD" | python3 -I -c '
+  expect query-login-iris 404 "/basketrisk/index.html?IRISUsername=$NOBODY"
+  expect query-login-cache 404 "/basketrisk/index.html?CacheUsername=$NOBODY"
+  expect query-login-encoded 404 "/basketrisk/index.html?%49RISUsername=$NOBODY"
+  expect query-login-lots 404 "/api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM&IRISUsername=$NOBODY"
+  printf '%s' "$INVENTED" | python3 -I -c '
 import sys, urllib.parse
 print(urllib.parse.urlencode({"IRISUsername": sys.argv[1], "IRISPassword": sys.stdin.read()}), end="")
 ' "$NOBODY" >"$TMP/form"
-  request "$BASE/basketrisk/index.html" "${LOGIN[@]}" -X GET --data-binary "@$TMP/form" \
+  request "$BASE/basketrisk/index.html" -X GET --data-binary "@$TMP/form" \
     -H 'Content-Type: application/x-www-form-urlencoded'
   [ "$CODE" = 200 ] && cmp -s "$TMP/body" "$TMP/page"
   verdict body-login-ignored $? "$CODE"
@@ -333,7 +288,7 @@ print(urllib.parse.urlencode({"IRISUsername": sys.argv[1], "IRISPassword": sys.s
 
 # meta, board and cards of the live briefing data equal the committed key, types included (D-10)
 check_figures() {
-  request "$BASE/basketrisk/data" "${LOGIN[@]}"
+  request "$BASE/basketrisk/data"
   local section
   for section in meta board cards; do
     [ "$CODE" = 200 ] && python3 -I -c '
@@ -408,7 +363,7 @@ run_load() {
     fi
   done >"$TMP/urls"
   : >"$TMP/license"
-  xargs -n 1 -P "$LOAD_P" "${CURL[@]}" "${LOGIN[@]}" -o /dev/null -w '%{http_code} %{exitcode}\n' \
+  xargs -n 1 -P "$LOAD_P" "${CURL[@]}" -o /dev/null -w '%{http_code} %{exitcode}\n' \
     <"$TMP/urls" >"$TMP/answers" 2>"$TMP/error" &
   pid=$!
   if [ -n "${SCO_CONTAINER:-}" ]; then
@@ -445,7 +400,7 @@ run_load() {
 [ -z "$LOAD_N" ] || run_load
 
 check_root
-check_logins
+check_reads
 check_docs
 check_blocked
 check_methods

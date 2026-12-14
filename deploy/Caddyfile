@@ -1,8 +1,9 @@
-# Proxy of demo mode (D-08, D-26). Every value in {$...} comes from the env file scripts/demo_up.sh renders.
+# Proxy of demo mode (D-08 and D-26, both changed by the author on 2026-12-14). Every value in {$...} comes
+# from the env file scripts/demo_up.sh renders.
 #
-# Only GET and HEAD of the briefing and the Lot API are forwarded, everything else is 404. The published
-# password is checked here, so a wrong one never reaches IRIS; the request is forwarded with the login of
-# the read-only IRIS account instead of the visitor's.
+# Visitors do not sign in. Only GET and HEAD of the briefing and the Lot API are forwarded, everything else
+# is 404. Every forwarded request carries the login of the read-only IRIS account in place of any
+# Authorization header the visitor sent.
 {
 	admin off
 	# no default: an empty value is a parse error, so Caddy never picks a certificate authority by itself
@@ -21,9 +22,6 @@
 		not expression `{query}.matches("(?i)(^|&|;)(iris|cache|csp|[^=&;]*%)")`
 	}
 	handle @app {
-		basic_auth {
-			{$DEMO_USER} {$DEMO_HASH}
-		}
 		reverse_proxy webgateway:80 {
 			header_up Authorization "{$DEMO_UPSTREAM_AUTH}"
 			# an opaque type, so a request body is never read as a form (without any type it still is)

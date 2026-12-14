@@ -3,10 +3,14 @@
 # ways: the service classes, REST and independent SQL (EVAL-02, D-25 to D-27). Read only: it reads
 # the production context, the tables and the two GET endpoints and changes nothing.
 #
-#   bash scripts/check_lots.sh [--key FILE] [--base URL]
+#   bash scripts/check_lots.sh [--key FILE] [--base URL] [--no-auth-check]
 #
 #   --key FILE    the answer key (default data/lot-expected.json)
 #   --base URL    the base URL of the API (default http://localhost:52773/api/SC/basketrisk/v1)
+#   --no-auth-check
+#                 leave out the auth step only, for a base behind the open demo proxy, which answers every
+#                 visitor with the read-only account; the proxy's login rules are checked by
+#                 scripts/check_demo.sh
 #
 #   BASKETRISK_API_USER, BASKETRISK_API_PASSWORD   the REST login; they default to the documented
 #                 login of the local development container. The password is never printed.
@@ -38,12 +42,14 @@ cd "$(dirname "$0")/.."
 
 KEY=data/lot-expected.json
 BASE=http://localhost:52773/api/SC/basketrisk/v1
+AUTH_CHECK=1
 
-usage() { echo "usage: $0 [--key FILE] [--base URL]" >&2; exit 2; }
+usage() { echo "usage: $0 [--key FILE] [--base URL] [--no-auth-check]" >&2; exit 2; }
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --key)  [ "$#" -ge 2 ] || usage; KEY="$2"; shift 2 ;;
+    --no-auth-check) AUTH_CHECK=0; shift ;;
     --base) [ "$#" -ge 2 ] || usage
             [[ "$2" =~ ^https?://[^[:space:]]+$ ]] || usage
             BASE="${2%/}"; shift 2 ;;
@@ -58,10 +64,11 @@ trap 'rm -rf "$TMP"' EXIT
 export BASKETRISK_API_USER="${BASKETRISK_API_USER:-superuser}"
 export BASKETRISK_API_PASSWORD="${BASKETRISK_API_PASSWORD:-SYS}"
 
-python3 -I - "$KEY" "$BASE" "$TMP" <<'PY'
+python3 -I - "$KEY" "$BASE" "$TMP" "$AUTH_CHECK" <<'PY'
 import datetime, json, os, re, subprocess, sys, urllib.parse
 
 key_path, base, tmp = sys.argv[1:4]
+AUTH_CHECK = sys.argv[4] == "1"
 
 REAL_PREFIX = "BasketRisk-humidity-"
 NO_ISSUE_PREFIX = "BasketRisk-test-lots-none-"   # state B: no issue ever exists under it
@@ -398,8 +405,8 @@ def main():
             diff("holds", zone, holds["A"].get(zone, "none"), holding.get(zone, "none"))
 
     # authentication: anonymous and an unknown user
-    for name, path, params in (("next", "/lots/next", ["item=PART001"]),
-                               ("packable", packable_path("PROD002"), None)):
+    routes = (("next", "/lots/next", ["item=PART001"]), ("packable", packable_path("PROD002"), None))
+    for name, path, params in routes if AUTH_CHECK else ():
         for who, credentials in (("anonymous", None), ("unknownUser", (NO_SUCH_USER, "x"))):
             status, _ = http(path, params, credentials)
             if status != 401:

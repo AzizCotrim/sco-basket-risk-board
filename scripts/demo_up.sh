@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Demo mode (D-08, D-10, D-26): the unchanged app on replayed weather behind a proxy that forwards only the
-# briefing and the Lot API, to a read-only IRIS account. Today is 2026-12-11 and the board stays at
-# 2026-11-26T17:00.
+# briefing and the Lot API, to a read-only IRIS account. Visitors need no login (the author's change of D-26,
+# 2026-12-14). Today is 2026-12-11 and the board stays at 2026-11-26T17:00.
 #
 # Usage:
 #   bash scripts/demo_up.sh [--local]            this machine, http://localhost:8080 (default)
@@ -14,19 +14,21 @@
 #   docker compose -p basket-risk-demo down -v
 #
 # Environment:
-#   BASKETRISK_DEMO_USER, BASKETRISK_DEMO_PASSWORD  the published login; else read from deploy/demo.env
+#   BASKETRISK_DEMO_USER     name of the read-only IRIS account; else read from deploy/demo.env
 #   DEMO_HTTP_PORT           host port of the proxy; default 8080 (--local) or 80 (--server)
 #   BASKETRISK_DEMO_ADDRESS  --server only, required: the host name of the demo
 #   DEMO_ACME_CA             --server only, required: the ACME directory URL of the certificate authority
 #   BASKETRISK_DEMO_SECRETS  directory of the generated passwords, default build/demo/secrets
 #
 # The passwords of the IRIS accounts are generated once on this machine, kept in the secrets directory
-# (mode 700, never in git, never printed) and reused. The published password is checked by the proxy only.
+# (mode 700, never in git, never printed) and reused. The proxy replaces the Authorization header of every
+# request it forwards with the login of the read-only account.
 #
 # Demo mode also keeps the Analytics result cache of namespace SC in the temporary database IRISTEMP, so
 # that the read-only account can compute the supplier KPI (DemoUser.EnsureCacheMapping). It gives
 # UnknownUser a random password that is not stored, and stops unless the instance proves that the account
-# only reads (DemoUser.Verify) and that no enabled account has the shipped password (CheckDefaults).
+# only reads (DemoUser.Verify) and that no enabled account has the shipped password (CheckDefaults). When
+# any account step fails, the proxy is stopped before the run ends.
 #
 # Output: "DEMO-UP target container=<name>", the BOOTSTRAP and check lines, and last
 # "DEMO-UP-OK address=<url> user=<name>" (exit 0). --server also prints
@@ -111,13 +113,8 @@ from_file() {
   printf '%s' "$value"
 }
 DEMO_USER_NAME=${BASKETRISK_DEMO_USER:-$(from_file BASKETRISK_DEMO_USER)}
-DEMO_PASSWORD=${BASKETRISK_DEMO_PASSWORD:-$(from_file BASKETRISK_DEMO_PASSWORD)}
 [[ "$DEMO_USER_NAME" =~ $NAME_PATTERN ]] \
   || usage "BASKETRISK_DEMO_USER (environment or deploy/demo.env) is missing or not an accepted account name"
-# printable ASCII only; 72 bytes is the limit of bcrypt
-printable() { local LC_ALL=C pattern='^[ -~]{1,72}$'; [[ "$1" =~ $pattern ]]; }
-printable "$DEMO_PASSWORD" \
-  || usage "BASKETRISK_DEMO_PASSWORD (environment or deploy/demo.env) is missing or not 1 to 72 printable characters"
 
 for tool in docker openssl python3; do
   command -v "$tool" >/dev/null || fail "tools $tool is required"
@@ -153,12 +150,7 @@ for file in "$ADMIN_FILE" "$INTERNAL_FILE"; do
   chmod 600 "$file" || fail "render could not close $file"
 done
 
-# on stdin, so the password is in no process list
-HASH=$(printf '%s\n' "$DEMO_PASSWORD" | docker run --rm -i --network none "$CADDY_IMAGE" caddy hash-password) \
-  || fail "render caddy hash-password failed"
-[[ "$HASH" == \$2* ]] || fail "render caddy hash-password gave no bcrypt hash"
-
-DEMO_HASH="$HASH" DEMO_USER_NAME="$DEMO_USER_NAME" DEMO_SITE="$SITE" DEMO_CA="$ACME_CA" \
+DEMO_USER_NAME="$DEMO_USER_NAME" DEMO_SITE="$SITE" DEMO_CA="$ACME_CA" \
 python3 -I - "$DEMO_RENDER_DIR" "$ADMIN_FILE" "$INTERNAL_FILE" <<'PY' || fail "render could not write the files"
 import base64, os, sys
 
@@ -200,11 +192,9 @@ login = "%s:%s" % (os.environ["DEMO_USER_NAME"], first_line(internal_file))
 values = (
     ("DEMO_ADDRESS", os.environ["DEMO_SITE"]),
     ("DEMO_ACME_CA", os.environ["DEMO_CA"]),
-    ("DEMO_USER", os.environ["DEMO_USER_NAME"]),
-    ("DEMO_HASH", os.environ["DEMO_HASH"]),
     ("DEMO_UPSTREAM_AUTH", "Basic " + base64.b64encode(login.encode("ascii")).decode("ascii")),
 )
-# single quotes: Compose then takes each value literally (the bcrypt hash holds $)
+# single quotes: Compose then takes each value literally
 if any("'" in value or "\n" in value for _, value in values):
     sys.exit("demo_up: a value of caddy.env holds a quote or a newline")
 write(os.path.join(out, "caddy.env"), "".join("%s='%s'\n" % pair for pair in values), 0o600)
@@ -294,12 +284,18 @@ bash scripts/bootstrap.sh --no-http-checks || fail "bootstrap see the BOOTSTRAP-
 # --- the read-only account ----------------------------------------------------------------------------
 
 unstage() { docker exec -u root "$SCO_CONTAINER" rm -rf "$STAGE" >/dev/null 2>&1; }
+# The proxy already serves at this point, so a failed account step stops it (review WR-03). A transient
+# error then takes the demo down too, which is the safe direction.
+fail_closed() {
+  docker compose stop caddy >&2 || echo "DEMO-UP note the proxy could not be stopped" >&2
+  fail "$@"
+}
 trap unstage EXIT
 unstage
 docker exec -u root "$SCO_CONTAINER" mkdir -p -m 700 "$STAGE" \
   && docker cp "$INTERNAL_FILE" "$SCO_CONTAINER:$STAGE/password" >/dev/null \
   && docker exec -u root "$SCO_CONTAINER" chown -R 51773:51773 "$STAGE" \
-  || fail "account could not stage the password file"
+  || fail_closed "account could not stage the password file"
 
 # one ObjectScript call that must print the given marker; the transcript is shown only on failure
 account() {
@@ -307,7 +303,7 @@ account() {
   out=$(bash scripts/iris.sh "$call" 2>&1) || rc=$?
   if [ "$rc" -ne 0 ] || ! grep -q "^$marker " <<<"$out"; then
     printf '%s\n' "$out" >&2
-    fail "account $(grep -m 1 '^@@DEMO-' <<<"$out" || echo "no $marker line (iris.sh exit $rc)")"
+    fail_closed "account $(grep -m 1 '^@@DEMO-' <<<"$out" || echo "no $marker line (iris.sh exit $rc)")"
   fi
   grep "^$marker " <<<"$out"
 }
@@ -323,8 +319,6 @@ account @@DEMO-DEFAULTS-OK "do ##class(BasketRisk.Setup.DemoUser).CheckDefaults(
 
 # --- checks -------------------------------------------------------------------------------------------
 
-export BASKETRISK_API_USER="$DEMO_USER_NAME" BASKETRISK_API_PASSWORD="$DEMO_PASSWORD"
-
 # Runs a check script; shows its OK line, or its whole output and fails.
 check() {
   local script=$1 marker=$2 out rc=0
@@ -338,10 +332,15 @@ check() {
 }
 
 if [ "$MODE" = local ]; then
-  # through the proxy, with the published login. The KPI check is left out: the SCO KPI endpoint is outside
-  # what the proxy forwards; the KPI definition and the counts behind it are checked inside the instance.
-  check check_lots.sh CHECK-LOTS --base "$ORIGIN/api/SC/basketrisk/v1"
-  check check_briefing.sh CHECK-BRIEFING --base "$ORIGIN/basketrisk" --only oracle,service,rest,sql,auth,page,openapi,bi
+  # Through the open proxy. The login sent is that of a user that does not exist, so each 200 also shows
+  # that the proxy replaced it, and no existing account can collect failed logins. The auth steps are left
+  # out, they are a property of the local install; check_demo.sh covers the proxy's login rules. The KPI
+  # check is left out too: the SCO KPI endpoint is outside what the proxy forwards; the KPI definition and
+  # the counts behind it are checked inside the instance.
+  invented="invented-$RANDOM$RANDOM"
+  export BASKETRISK_API_USER=basketrisk-no-such-user BASKETRISK_API_PASSWORD="$invented"
+  check check_lots.sh CHECK-LOTS --base "$ORIGIN/api/SC/basketrisk/v1" --no-auth-check
+  check check_briefing.sh CHECK-BRIEFING --base "$ORIGIN/basketrisk" --only oracle,service,rest,sql,page,openapi,bi
   # the demo as a visitor sees it: what is served, refused and blocked (D-08, D-11)
   check check_demo.sh CHECK-DEMO --base "$ORIGIN"
 else
