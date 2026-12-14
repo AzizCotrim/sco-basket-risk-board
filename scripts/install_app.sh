@@ -6,9 +6,10 @@
 #   bash scripts/install_app.sh
 #   SCO_CONTAINER=<name> bash scripts/install_app.sh
 #
-# module.xml, src/ and web/ are copied to /tmp/basketrisk-module/ in the container (only that
-# directory is removed first) and loaded with zpm "load". The load compiles the app classes and runs
-# BasketRisk.Setup.Install.App. It runs without a transaction (a default of module.xml), so a load that
+# module.xml, src/, web/ and docs/openapi.json are copied to /tmp/basketrisk-module/ in the container (only
+# that directory is removed first) and loaded with zpm "load". The load compiles the app classes, the Lot API
+# documentation classes included, and runs BasketRisk.Setup.Install.App, whose step apidocs installs the
+# Lot API documentation (front class, vendored files, specification) before the Lot API application. It runs without a transaction (a default of module.xml), so a load that
 # stops half way keeps what it did; running the script again completes it. Safe to rerun. A host lock
 # serializes the work on the one container.
 #
@@ -37,6 +38,8 @@ docker exec -u root "$SCO_CONTAINER" mkdir -p "$STAGE" || fail "could not create
 docker cp module.xml "$SCO_CONTAINER:$STAGE/module.xml" || fail "docker cp of module.xml failed"
 docker cp src "$SCO_CONTAINER:$STAGE/src" || fail "docker cp of src/ failed"
 docker cp web "$SCO_CONTAINER:$STAGE/web" || fail "docker cp of web/ failed"
+docker exec -u root "$SCO_CONTAINER" mkdir -p "$STAGE/docs" || fail "could not create $STAGE/docs"
+docker cp docs/openapi.json "$SCO_CONTAINER:$STAGE/docs/openapi.json" || fail "docker cp of docs/openapi.json failed"
 docker exec -u root "$SCO_CONTAINER" chmod -R a+rX "$STAGE" || fail "could not open $STAGE to IRIS"
 
 rc=0

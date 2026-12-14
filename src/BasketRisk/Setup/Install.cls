@@ -10,16 +10,17 @@ Class BasketRisk.Setup.Install Extends %RegisteredObject
 {
 
 /// The app setup that needs no loaded data, in this order: data model, briefing role, front class,
-/// briefing web application, page file, KPI definition, Lot API web application, production hosts.
-/// dir is the directory the package copies its files to. Each step prints
-/// "@@INSTALL-STEP <name> <created, kept, recompiled or copied>"; after the last one comes
+/// briefing web application, page file, KPI definition, Lot API documentation (documentation classes, front
+/// class and vendored files, which the Lot API application points at), Lot API web application, production
+/// hosts. dir is the directory the package copies its files to. Each step prints
+/// "@@INSTALL-STEP <name> <created, kept, recompiled, copied or upgraded>"; after the last one comes
 /// "@@INSTALL-APP-OK steps=<list>". The first failure prints "@@INSTALL-APP-ERROR step=<name> <text>"
 /// and returns an error that names the step.
 ClassMethod App(dir As %String) As %Status
 {
     if dir="" quit ..Failed("APP","arguments",$$$ERROR($$$GeneralError,"no package file directory"))
     set root=##class(%File).NormalizeDirectory(dir)
-    set steps="datamodel,role,front,briefingapp,page,kpi,apiapp,production"
+    set steps="datamodel,role,front,briefingapp,page,kpi,apidocs,apiapp,production"
     set sc=$$$OK
     for i=1:1:$length(steps,",") {
         set step=$piece(steps,",",i),state=""
@@ -103,9 +104,17 @@ ClassMethod Step(step As %String, root As %String, Output state As %String) As %
         set state=..Found($isobject(have))
         quit ##class(BasketRisk.Setup.Briefing).EnsureKpi()
     }
+    if step="apidocs" {
+        // before apiapp: the application points at the front class compiled here
+        set state=$select(##class(%Dictionary.CompiledClass).%ExistsId("BasketRiskFront.Lots"):"recompiled",1:"created")
+        quit ##class(BasketRisk.Setup.WebApp).InstallDocs(root)
+    }
     if step="apiapp" {
         set state=..Found(..SecurityHas("Security.Applications",$parameter("BasketRisk.Setup.WebApp","NAME")))
-        quit ##class(BasketRisk.Setup.WebApp).Install()
+        set sc=##class(BasketRisk.Setup.WebApp).Install(.upgraded)
+        // an application of the former dispatch class was upgraded (D-15), announced by @@WEBAPP-UPGRADED
+        if $$$ISOK(sc),upgraded set state="upgraded"
+        quit sc
     }
     if step="production" {
         set sc=..CheckHosts(.present)

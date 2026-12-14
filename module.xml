@@ -3,8 +3,13 @@
   IPM manifest of Basket Risk Board (PKG-06). It carries the app classes and one setup call.
   The dataset download, the weather mock and the replay stay in scripts, outside the package.
   Web applications are not declared here: IPM would change one that already exists, while the setup
-  classes refuse to rewrite it. The tests and their doubles are not part of the package, and neither is
-  the front class: its package must be mapped to another database before it is compiled.
+  classes refuse to rewrite it. The tests and their doubles are not part of the package.
+  The front classes (BasketRiskFront.Briefing and BasketRiskFront.Lots) are not resources either: their
+  package must be mapped to another database before it is compiled, so they travel as files and the setup
+  step compiles them after the mapping. The Lot API documentation classes (BasketRisk.Docs, DOCS-STORAGE SC
+  in 07-NOTES.md) are an ordinary resource, stored in the SC database like the other packages; the vendored
+  Swagger UI files (web/) and the hand-written specification (docs/openapi.json) travel as files and the
+  step apidocs of BasketRisk.Setup.Install copies them to where the documentation component reads them.
 -->
 <Export generator="Cache" version="25">
   <Document name="basket-risk-board.ZPM">
@@ -23,12 +28,14 @@
       </Defaults>
       <Resource Name="BasketRisk.API.PKG" />
       <Resource Name="BasketRisk.Briefing.PKG" />
+      <Resource Name="BasketRisk.Docs.PKG" />
       <Resource Name="BasketRisk.Humidity.PKG" />
       <Resource Name="BasketRisk.Issue.PKG" />
       <Resource Name="BasketRisk.Lot.PKG" />
       <Resource Name="BasketRisk.Setup.PKG" />
       <FileCopy Name="web/" InstallDirectory="${dataDir}basketrisk-module/web/" />
       <FileCopy Name="src/BasketRiskFront/" InstallDirectory="${dataDir}basketrisk-module/front/" />
+      <FileCopy Name="docs/openapi.json" InstallDirectory="${dataDir}basketrisk-module/spec/openapi.json" />
       <Invoke Class="BasketRisk.Setup.Install" Method="App" CheckStatus="true">
         <Arg>${dataDir}basketrisk-module/</Arg>
       </Invoke>
