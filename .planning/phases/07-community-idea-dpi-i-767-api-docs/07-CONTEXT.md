@@ -34,7 +34,7 @@ no change to the answers of the Lot API.
 - **D-12:** Plan 06-12 (first deploy) does not wait for Phase 7: it runs as soon as the author has the server ready. The 06-15 redeploy carries `/docs`.
 
 ### Cut rule and evidence
-- **D-13:** Two-hour spike on 2026-12-09 (it includes D-09). If it fails, drop the idea at once. If `/docs` is not working and tested by the end of 2026-12-11, remove it from the code and leave the bonus "Not claimed".
+- **D-13:** Two-hour spike on 2026-12-09 (it includes D-09). If it fails, drop the idea at once. If `/docs` is not working and tested by the end of 2026-12-11 (extended by the author to 2026-12-14, the feature freeze, on 2026-12-14), remove it from the code and leave the bonus "Not claimed".
 - **D-14:** README text is honest: Sam does not open `/docs`; whoever connects a scanner or warehouse system to the Lot API tries the calls there. Claude proposes the English wording and the author approves before it is published.
 
 ### Decided at planning, after research (2026-12-08)

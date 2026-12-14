@@ -209,3 +209,9 @@ N=.planning/phases/07-community-idea-dpi-i-767-api-docs/07-NOTES.md; T='feat|fix
 ## D-13 date trail
 
 D13-GREEN 07-03: 2026-12-10T06:20:13-03:00 et=2026-12-10
+
+## D-13 deadline extension (author decision, 2026-12-14)
+
+The author approved moving the D-13 deadline from the end of 2026-12-11 to the end of 2026-12-14 (feature freeze).
+Plans 07-04 and 07-05 gates (`D13-GREEN ... et=2026-12-(0[1-9]|1[0-4])`) and the 07-06 date reading follow it.
+07-04 was first dispatched on 2026-12-14 and stopped at the original guard; it is re-dispatched after this change.
