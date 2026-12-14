@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks of the judge-facing README: section order, install commands, IPM path, links, data names and
-their nature, the TL;DR shared with Open Exchange, the Bonus Table and the local demo command.
+their nature, the title and TL;DR shared with Open Exchange, the Open Exchange link, the Bonus Table and the
+local demo command.
 
 Each check is a function over text, so it is also run on deliberately broken in-memory copies, where it
 must fail. Stdlib only; the list of data files comes from git.
@@ -20,7 +21,8 @@ DEMO_COMMAND = "bash scripts/demo_up.sh --local"
 # an environment assignment in front of the demo script, with or without "bash"
 PREFIXED_DEMO = re.compile(r"\b[A-Za-z_]\w*=\S*\s+(?:(?:bash|sh|env)\s+)*(?:\./)?scripts/demo_up\.sh")
 
-TITLE = "# Basket Risk Board"
+TITLE = "# Basket Radar"
+OPEN_EXCHANGE_URL = "https://openexchange.intersystems.com/package/sco-basket-risk-board"
 SECTIONS = [
     "TL;DR",
     "For judges: two minutes",
@@ -139,6 +141,15 @@ def check_tldr(readme, open_exchange):
     assert mine == theirs, "the TL;DR differs between the README and docs/openexchange.md"
 
 
+def check_open_exchange_title(text):
+    first = text.split("\n", 1)[0]
+    assert first == TITLE, "docs/openexchange.md starts with %r, not %r" % (first, TITLE)
+
+
+def check_open_exchange_link(text):
+    assert OPEN_EXCHANGE_URL in prose(text), "no link to %s outside code blocks" % OPEN_EXCHANGE_URL
+
+
 def check_data_nature(text, names):
     """weather-replay.json is the one recorded file; every other one is synthetic or derived."""
     assert RECORDED in names, "git does not list %s" % RECORDED
@@ -217,6 +228,14 @@ class TestReadme(unittest.TestCase):
     def test_tldr_is_the_open_exchange_one(self):
         check_tldr(self.text, read(OPEN_EXCHANGE))
 
+    def test_open_exchange_title(self):
+        check_open_exchange_title(read(OPEN_EXCHANGE))
+
+    def test_open_exchange_link(self):
+        for page in (README, OPEN_EXCHANGE):
+            with self.subTest(page=page.name):
+                check_open_exchange_link(read(page))
+
     def test_data_nature(self):
         check_data_nature(self.text, tracked_data_files())
 
@@ -283,6 +302,20 @@ class TestCheckersDiscriminate(unittest.TestCase):
         with self.assertRaises(AssertionError):
             check_tldr(self.text, other.replace("four KPIs", "five KPIs"))
 
+    def test_open_exchange_title_fails_on_another_title(self):
+        other = read(OPEN_EXCHANGE)
+        self.assertIn(TITLE, other)
+        with self.assertRaises(AssertionError):
+            check_open_exchange_title(other.replace(TITLE, "# Another name", 1))
+
+    def test_open_exchange_link_fails_without_the_url(self):
+        for page in (README, OPEN_EXCHANGE):
+            with self.subTest(page=page.name):
+                text = read(page)
+                self.assertIn(OPEN_EXCHANGE_URL, text)
+                with self.assertRaises(AssertionError):
+                    check_open_exchange_link(text.replace(OPEN_EXCHANGE_URL, "https://example.invalid/"))
+
     def test_data_nature_fails_when_a_synthetic_file_reads_as_measured(self):
         copy = self.broken("| `zones.csv` | Synthetic |", "| `zones.csv` | Synthetic, measured |")
         with self.assertRaises(AssertionError):
@@ -300,8 +333,10 @@ class TestCheckersDiscriminate(unittest.TestCase):
             check_bonus(copy, ROOT)
 
     def test_bonus_fails_on_a_claim_with_a_dead_link(self):
-        copy = self.broken("| Online Demo | 2 | Not claimed | Not deployed |",
-                           "| Online Demo | 2 | Claimed | [demo](docs/no-such-page.md) |")
+        row = next(line for line in section(self.text, "## Bonus Table").split("\n")
+                   if line.startswith("| Video |"))
+        self.assertIn("Not claimed", row)
+        copy = self.broken(row, "| Video | 3 | Claimed | [video](docs/no-such-page.md) |")
         with self.assertRaises(AssertionError):
             check_bonus(copy, ROOT)
 

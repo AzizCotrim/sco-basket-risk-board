@@ -4,6 +4,7 @@
 The polish is CSS plus one class name added by the script: no word, figure, order, filter, request or
 aria attribute of the page changes. The script and the markup are compared with the page of commit
 ee47da6, the last one before the polish. The measured criteria are in scripts/briefing_layout_check.py.
+The author changed the display name on 2026-12-14, so the markup may differ by the three headings of RENAMED.
 
 Usage: python3 -I scripts/test_briefing_polish.py
 """
@@ -66,6 +67,14 @@ BEFORE = "    return " + COMPONENTS_TABLE
 AFTER = ("    var wrap = " + COMPONENTS_TABLE +
          '    wrap.firstChild.classList.add("components");\n'
          "    return wrap;\n")
+
+
+# the display name in the markup, as ee47da6 has it and as the page has it
+RENAMED = (
+    ("<title>Basket Risk Board</title>", "<title>Basket Radar</title>"),
+    ("<h1>Basket Risk Board</h1>", "<h1>Basket Radar</h1>"),
+    ('<h2 id="h-board">Basket Risk Board</h2>', '<h2 id="h-board">Basket Radar</h2>'),
+)
 
 
 def base_page():
@@ -192,7 +201,11 @@ class Unchanged(Loaded):
         check_script(block(self.base, "script"), block(self.page, "script"))
 
     def test_markup_is_unchanged(self):
-        self.assertEqual(markup(self.page), markup(self.base))
+        expected = markup(self.base)
+        for old, new in RENAMED:
+            self.assertEqual(expected.count(old), 1, old)
+            expected = expected.replace(old, new)
+        self.assertEqual(markup(self.page), expected)
 
     def test_replaced_rules_are_gone(self):
         self.assertEqual(find(self.rules, None, "button:disabled"), [])
