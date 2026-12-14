@@ -31,7 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Lot API** - `/lots/next` and `/baskets/{id}/packable` with the answer key for 10 lot queries (12-11 to 12-13) (completed 2026-12-05)
 - [x] **Phase 5: Monday Briefing** - `web/index.html` with 4 KPIs, cube + SCO KPI, each KPI pointing to affected baskets, plus the Power BI report (12-12 to 12-13) (completed 2026-12-07)
 - [ ] **Phase 6: Packaging and Demo** - Clean-clone install, IPM package, local demo mode, humidity evaluation, README with Bonus Table, Open Exchange submission, online demo (12-14 to 12-18)
-- [ ] **Phase 7: Community Idea DPI-I-767 API docs**
+- [x] **Phase 7: Community Idea DPI-I-767 API docs** (completed 2026-12-14)
 
 ## Phase Details
 
@@ -380,7 +380,7 @@ Author decisions (2026-12-08): approved as Phase 7; the author states the "Commu
 Open points for discuss: how routes are added (UrlMap is not assumed to be inherited), use of the hand-written docs/openapi.json versus a generated spec, offline swagger-ui assets and their license, the demo proxy allow-list, and an honest "how it helps Sam" text.
 **Requirements**: BON-01
 **Depends on:** Phase 4
-**Plans:** 6/6 plans executed
+**Plans:** 6/6 plans complete
 
 Plans:
 **Wave 1**

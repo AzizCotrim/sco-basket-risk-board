@@ -254,3 +254,9 @@ BROWSER-CHECK: not reported. The author chose `claim` without describing the bro
 D13-DATE-CHECK: D13-GREEN 07-03 (et=2026-12-10), 07-04 and 07-05 (et=2026-12-14) shown in the question; no D13-LATE line; the author chose `claim` under the extended deadline of 2026-12-14.
 README-DECISION: claim 2026-12-14 (the author's answer to the dialog was the option "claim (Recomendado)", wording unchanged)
 APPLIED: claim 2026-12-14
+
+## Author checks after verification (2026-12-14)
+
+IDEA-STATUS-RECHECK: the author reports the portal still shows "community" (`continua como community`), read as Community Opportunity, the status recorded at 07-01.
+BROWSER-CHECK: pass. Private window, screenshots in the session: GET /lots/next?item=PART002 answered 200; GET /baskets/PROD002/packable answered 200 (a first try with id=PART002 answered the expected 404 "basket has no bill of materials").
+A10: the author reports no error (`nao deu erro`); the Console screenshot shows only that expected 404 and no Content-Security-Policy message. The Issues panel (11 issues) content was not reported.

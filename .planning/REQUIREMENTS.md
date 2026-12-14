@@ -77,7 +77,7 @@ Mandatory: apps without an online demo are not approved by the experts. Built an
 
 Target: all 29 bonus points (table in PROJECT.md). A bonus that threatens the MVP or the packaging is cut first.
 
-- [ ] **BON-01**: A "Community Opportunity" idea from ideas.intersystems.com that fits is chosen by 2026-12-06 and implemented by 2026-12-20; without a reasonable fit, the 4 points are dropped
+- [x] **BON-01**: A "Community Opportunity" idea from ideas.intersystems.com that fits is chosen by 2026-12-06 and implemented by 2026-12-20; without a reasonable fit, the 4 points are dropped
 - [ ] **BON-02**: The setup problems that belong to SCO are reported with reproduction steps in github.com/intersystems-community/sco-bug-reports (2026-12-04 to 2026-12-06)
 - [ ] **BON-03**: During voting: contest survey, first article (about SCO or the SCO Workbench) and second article (about the project, or a translation)
 
@@ -144,7 +144,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PKG-06 | Phase 6 | Complete |
 | DEMO-01 | Phase 6 | Complete |
 | DEMO-02 | Phase 6 | Pending |
-| BON-01 | Outside phases | Pending |
+| BON-01 | Outside phases | Complete |
 | BON-02 | Outside phases | Pending |
 | BON-03 | Outside phases (voting) | Pending |
 
