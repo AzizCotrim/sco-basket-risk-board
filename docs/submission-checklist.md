@@ -6,20 +6,18 @@ Contest dates (ET): internal delivery 2026-12-18, video 2026-12-19, **last commi
 
 **A late run never holds publication or the submission (D-12, D-33).** The repo goes public by 2026-12-16 even when the final clean-clone run or the redeploy (06-15) is still pending.
 
-## What is left for you (as of 2026-12-09)
+## What is left for you (as of 2026-12-14)
 
-Everything Claude can check is done and passes (see [Checks done](#checks-done)). What remains needs your accounts, in this order. Do not wait for the dates: each one is a ceiling.
+The repository is public, the app is on Open Exchange, the package `basket-risk-board` 1.0.0 is in the IPM registry and the application to the contest is done. What remains:
 
-| Order | Your step | Latest by | Section |
-|-------|-----------|-----------|---------|
-| 1 | Open every tracked image and confirm none shows a name, address or token | before step 2 | [1](#1-run-the-scan) |
-| 2 | Make the repo public | **2026-12-16** | [3](#3-make-the-repo-public) |
-| 3 | Open Exchange: create the app, tick "Publish in Package manager", submit for review | right after step 2, well before 2026-12-18 | [4](#4-open-exchange) |
-| 4 | Apply to the contest from the app page | **2026-12-18** | [5](#5-apply-to-the-contest) |
-| 5 | Record the video (5 minutes at most) and add its link | **2026-12-19** | [6](#6-video) |
-| 6 | After the IPM review, install once with `zpm` on a disposable instance | before 2026-12-20 | [7](#7-after-the-ipm-review) |
+| Your step | Latest by | Section |
+|-----------|-----------|---------|
+| Decide whether to publish version 1.0.1 (the registry 1.0.0 predates Play the week and the Basket Radar name) | 2026-12-16 | [4](#4-open-exchange) |
+| Record the video (5 minutes at most) and add its link | **2026-12-19** | [6](#6-video) |
+| Publish the articles and complete the survey; an article link reaches the README only before the last commit | 2026-12-20 for the README | |
+| Report the `%IPM` mapping bug (Find a Bug) | 2026-12-20 for the README | |
 
-When you have the links (repo, Open Exchange page, contest application confirmation, video or "video later"), give them to Claude: it adds them to the README and `docs/openexchange.md` and runs `test_readme.py`. The Bonus Table row Video stays unclaimed until the video link works.
+When you have the links (video, articles, bug report), give them to Claude: it adds them to the README and `docs/openexchange.md` and runs `test_readme.py`. The Bonus Table row Video stays unclaimed until the video link works.
 
 ## Checks done
 
@@ -27,9 +25,10 @@ Final publish-ready check on commit `f8d7c5b` (2026-12-09). No request was sent 
 
 | Check | Result | Date |
 |-------|--------|------|
-| Quick tests: `python3 -I -m unittest discover -s scripts -p 'test_*.py'` | 416 tests, `OK` | 2026-12-14 |
+| Quick tests: `python3 -I -m unittest discover -s scripts -p 'test_*.py'` | 447 tests, `OK` | 2026-12-14 |
 | README test: `python3 -I -m unittest discover -s scripts -p 'test_readme.py'` | 26 tests, `OK` | 2026-12-14 |
 | Publication scan: `bash scripts/scan_publish.sh` | `SCAN-PUBLISH-OK findings=0 accepted=45` | 2026-12-14 |
+| Registry install of 1.0.0 on a new instance: `zpm "repo -reset-defaults"`, `zpm "install basket-risk-board"`, then README steps b to d | `CHECK-IPM-OK checks=14`, `CHECK-HUMIDITY-OK`, `CHECK-LOTS-OK cases=13`, `CHECK-DOCS-OK checks=17`; `CHECK-BRIEFING-FAIL diffs=1` (page bytes only), `CHECK-BRIEFING-OK` after loading from the clone | 2026-12-14 |
 | Clean-clone run 2 (06-NOTES.md, "Clean-clone run 2") | `BOOTSTRAP-OK steps=ready,passwords,production,dataset-fetch,ipm,app,dataset,weather,zone-data,replay,board,checks elapsed=410s`, `CHECK-IPM-OK module=basket-risk-board version=1.0.0 checks=10` | 2026-12-09 |
 | Demo redeploy of commit `6e01648` (`scripts/deploy_demo.sh deploy --production`) | `CHECK-DEMO-OK base=https://sco.azizcotrim.tech checks=51 ca=system`, `DEPLOY-OK` | 2026-12-14 |
 
@@ -39,13 +38,13 @@ The deployed commit (`6e01648`) differs from the submitted tree only in document
 
 | # | Step | Latest by | Done when | Status |
 |---|------|-----------|-----------|--------|
-| 1 | Run the publication scan and decide each finding | as soon as 06-13 is complete | `bash scripts/scan_publish.sh` ends with `SCAN-PUBLISH-OK` | scan done 2026-12-09 (`findings=0 accepted=32`); your look at the images is still open |
+| 1 | Run the publication scan and decide each finding | as soon as 06-13 is complete | `bash scripts/scan_publish.sh` ends with `SCAN-PUBLISH-OK` | scan done 2026-12-09 (`findings=0 accepted=32`); images checked 2026-12-14 |
 | 2 | Final clean-clone run and redeploy of the demo (06-15) | before step 3 when possible, never holding it | the clean-clone run and `CHECK-DEMO-OK` pass, or the run is recorded as pending | done 2026-12-09 (`BOOTSTRAP-OK`, `CHECK-IPM-OK checks=10`, `CHECK-DEMO-OK checks=46 ca=system`) |
-| 3 | Make the repo public | 2026-12-16 | the repo opens in a private browser window without signing in | open |
-| 4 | Open Exchange: new app, with "Publish in Package manager" ticked | right after step 3, well before 2026-12-18 | the app is submitted for review | open |
-| 5 | Apply to the contest | 2026-12-18 | the application shows on the Open Exchange page | open |
+| 3 | Make the repo public | 2026-12-16 | the repo opens in a private browser window without signing in | done |
+| 4 | Open Exchange: new app, with "Publish in Package manager" ticked | right after step 3, well before 2026-12-18 | the app is submitted for review | done, 1.0.0 in the registry |
+| 5 | Apply to the contest | 2026-12-18 | the application shows on the Open Exchange page | done |
 | 6 | Record the video and add its link | 2026-12-19 | the link is on Open Exchange and in the README | open |
-| 7 | After the IPM review, install once with `zpm` | after the review, before 2026-12-20 | the install works on a disposable instance | open |
+| 7 | After the IPM review, install once with `zpm` | after the review, before 2026-12-20 | the install works on a disposable instance | done 2026-12-14 for 1.0.0 |
 
 ## 1. Run the scan
 
@@ -112,6 +111,7 @@ Add the link to the Open Exchange page and to the README (Bonus Table row Video,
 Once the registry lists the package, run once on a disposable instance (D-31):
 
 ```
+zpm "repo -reset-defaults"
 zpm "install basket-risk-board"
 ```
 

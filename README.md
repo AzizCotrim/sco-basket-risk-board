@@ -75,14 +75,21 @@ The IPM package `basket-risk-board` carries the app components only. It does not
 export SCO_CONTAINER=<your sco container>
 ```
 
-**a. Install the package.** It adds the classes, the front class, both web applications, the page, the KPI and the three production hosts, disabled. Once it is published (it is not yet), in namespace `SC`: `zpm "install basket-risk-board"`. From the clone:
+**a. Install the package.** It adds the classes, the front class, both web applications, the page, the KPI and the three production hosts, disabled. The package is published to the InterSystems community registry. IPM installed by `install_ipm.sh` has no repository configured, so set the default one first. In a terminal of namespace `SC`, after `install_ipm.sh`:
+
+```
+zpm "repo -reset-defaults"
+zpm "install basket-risk-board"
+```
+
+The registry has version 1.0.0, which is older than this repository: its page still has the former name Basket Risk Board and no Play the week button, so `check_briefing.sh` (step d) reports one difference, the page bytes. Loading from the clone over it replaces the page. To install from the clone instead:
 
 ```bash
 bash scripts/install_ipm.sh
 bash scripts/install_app.sh     # stages the module into the container and runs zpm "load"
 ```
 
-On the mandatory image IPM does not install as it is: `install_ipm.sh` redirects the `%IPM.*` routine mapping of `SC` described above. Anyone installing IPM on this image without that change meets `ERROR #5770`. An install from the registry has not been tested.
+On the mandatory image IPM does not install as it is: `install_ipm.sh` redirects the `%IPM.*` routine mapping of `SC` described above. Anyone installing IPM on this image without that change meets `ERROR #5770`. On 2026-12-14 the registry install was run on a new instance, followed by steps b to d by hand: `check_ipm.sh`, the board, the Lot API and the API documentation checks passed, and the briefing check reported only the page difference.
 
 **b. Verify the package.** It ends with `CHECK-IPM-OK` (add `--base http://localhost:<port>` for another web port):
 
@@ -129,7 +136,7 @@ bash scripts/check_lots.sh --base http://localhost:52773/api/SC/basketrisk/v1
 bash scripts/check_briefing.sh --base http://localhost:52773/basketrisk
 ```
 
-On an instance started from this repository's `compose.yaml`, which brings the `weather-mock` service that the script reads, `SCO_CONTAINER=<its sco container> bash scripts/bootstrap.sh` runs c and d exactly (an installed IPM 0.10.7 is left in place and the module is loaded again from the clone). An instance started any other way runs c and d by hand, as above. The commands of c have not been run by hand in this exact form.
+On an instance started from this repository's `compose.yaml`, which brings the `weather-mock` service that the script reads, `SCO_CONTAINER=<its sco container> bash scripts/bootstrap.sh` runs c and d exactly (an installed IPM 0.10.7 is left in place and the module is loaded again from the clone). An instance started any other way runs c and d by hand, as above. The commands of c and d were run by hand on 2026-12-14, on a new instance started from `compose.yaml`.
 
 ### Local demo mode
 
@@ -219,7 +226,7 @@ The same clean clone also passed the replay check (`CHECK-HUMIDITY-OK`, 19 trans
 | Embedded Python | 3 | Claimed | The zone humidity index: [`BasketRisk.Humidity.Risk`](src/BasketRisk/Humidity/Risk.cls) |
 | BI Visualization | 3 | Claimed | Power BI report on which supplier to chase: [template](powerbi/basket-risk-board.pbit), [ranking](powerbi/screenshots/supplier-ranking.png), [supplier selected](powerbi/screenshots/supplier-selected.png), [how to build it](docs/guide.md#power-bi) |
 | Docker | 2 | Claimed | [`compose.yaml`](compose.yaml) and [`scripts/bootstrap.sh`](scripts/bootstrap.sh); a warehouse task to try is the `curl` of the [demo script](#demo-script) |
-| IPM | 2 | Claimed (not published to the registry) | [`module.xml`](module.xml), [Install with IPM](#install-with-ipm), [`scripts/check_ipm.sh`](scripts/check_ipm.sh) |
+| IPM | 2 | Claimed (version 1.0.0 in the registry) | [`module.xml`](module.xml), [Install with IPM](#install-with-ipm), [`scripts/check_ipm.sh`](scripts/check_ipm.sh) |
 | Online Demo | 2 | Claimed | [Online demo](https://sco.azizcotrim.tech/basketrisk/index.html), no login, read requests only; [how it is deployed](docs/deploy.md) |
 | Community Idea | 4 | Claimed | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767): interactive API documentation at /docs for a %CSP.REST class in namespace SC that changes its Extends (prerequisites in the guide); on the Lot API: [API documentation](docs/guide.md#api-documentation), [component](src/BasketRisk/Docs/REST.cls), [check](scripts/check_docs.sh) |
 | Find a Bug in SCO | 2 + 1 | Not claimed | |
@@ -279,7 +286,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), used without an API k
 **Install and demo**
 
 - The install publishes ports 52773 and 1972 on all host interfaces with the default password.
-- Installing IPM on this image changes a routine mapping of namespace `SC` ([Install](#install)). IPM analytics is turned off after the install, but the installer runs with it on; what it sends then was not checked. The package is not in the registry.
+- Installing IPM on this image changes a routine mapping of namespace `SC` ([Install](#install)). IPM analytics is turned off after the install, but the installer runs with it on; what it sends then was not checked. The package in the registry is version 1.0.0, older than this repository ([Install with IPM](#install-with-ipm)).
 - The online demo runs on one small server and replays the recorded weather.
 - Demo capacity is not established. In a test of 50 requests, 10 in parallel, on the local demo, at most 1 of the 8 license units was seen in use, and that one was the session doing the reading. Why the web requests did not show is not known, so this is not proof of room for several visitors.
 - Live weather is opt-in and was not run on this install.
