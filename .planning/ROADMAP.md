@@ -380,7 +380,7 @@ Author decisions (2026-12-08): approved as Phase 7; the author states the "Commu
 Open points for discuss: how routes are added (UrlMap is not assumed to be inherited), use of the hand-written docs/openapi.json versus a generated spec, offline swagger-ui assets and their license, the demo proxy allow-list, and an honest "how it helps Sam" text.
 **Requirements**: BON-01
 **Depends on:** Phase 4
-**Plans:** 3/6 plans executed
+**Plans:** 4/6 plans executed
 
 Plans:
 **Wave 1**
@@ -393,7 +393,7 @@ Plans:
 - [x] 07-03-PLAN.md — wave 3: setup_lots.sh and the exact-state DispatchClass upgrade (D-15) applied to the author's instance, with tests and Lot/briefing regression
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 07-04-PLAN.md — wave 4: schema pruning, DocsTest, check_docs.sh and the headless render check
+- [x] 07-04-PLAN.md — wave 4: schema pruning, DocsTest, check_docs.sh and the headless render check
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 07-05-PLAN.md — wave 5: IPM module, generic probe class, bootstrap check, fresh install and demo upgrade with check_demo.sh coverage (D-10, D-12); PHASE7-GREEN

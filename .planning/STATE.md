@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 07
 current_phase_name: Community Idea DPI-I-767 API docs
 status: executing
-stopped_at: Completed 07-03-PLAN.md
-last_updated: "2026-12-10T22:49:41.016Z"
+stopped_at: Completed 07-04-PLAN.md
+last_updated: "2026-12-14T09:08:15.642Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 07 execution started
-state_head: b4251e1dcd30a06791f1a33782f14a02147229ab
+state_head: 0ee66d210b7e2ca1ad7c4eacb608e2458c945cd3
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 92
-  completed_plans: 88
+  completed_plans: 90
   percent: 71
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 ## Current Position
 
 Phase: 07 (Community Idea DPI-I-767 API docs) — EXECUTING
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 07 execution started
 
@@ -146,6 +146,7 @@ Progress: [███████░░░] 71%
 | Phase 07 P01 | 5 min | 2 tasks | 10 files |
 | Phase 07 P02 | 11min | 3 tasks | 7 files |
 | Phase 07 P03 | 5 min | 2 tasks | 4 files |
+| Phase 07 P04 | 5 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -314,6 +315,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-02: the spec server URL takes the case of the request URL, because %request.Application is lower-cased by the web server
 - [Phase 07]: 07-02: A10 (Content-Security-Policy) stays open until the Console of the docs page is read in the browser check of plan 07-06
 - [Phase 07]: 07-03: compile.sh stays unchanged (DOCS-STORAGE SC); setup_lots.sh upgrades DispatchClass only from the exact value BasketRisk.API.Lots (D-15)
+- [Phase 07]: 07-04: schema pruning also scans non-schema component kinds for $ref, so kept components never dangle
 
 ### Pending Todos
 
@@ -347,6 +349,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T09:21:10.167Z
-Stopped at: Completed 07-03-PLAN.md
+Last session: 2026-12-14T09:08:15.171Z
+Stopped at: Completed 07-04-PLAN.md
 Resume file: None
