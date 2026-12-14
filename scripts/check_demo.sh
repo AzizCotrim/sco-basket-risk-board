@@ -30,11 +30,16 @@
 # Checks, with the published login unless said otherwise:
 #   root-redirect          / redirects to /basketrisk/index.html (no login)
 #   page, data, lots       the briefing page, the briefing data and a Lot API request answer 200
+#   docs, docs-spec, docs-bundle
+#                          the interactive documentation of the Lot API, /api/SC/basketrisk/v1/docs (D-10):
+#                          the page answers 200, its specification lists exactly the two Lot paths, and the
+#                          Swagger UI script is byte for byte web/swagger-ui/swagger-ui-bundle.js
 #   *-anonymous, *-wrong-password, data-unknown-user
-#                          401 with a Basic challenge
+#                          401 with a Basic challenge (docs-anonymous and docs-wrong-password included)
 #   blocked-*              the admin and SCO paths of the instance answer 404
 #   traversal-*            traversal, encoding, double slash and semicolon paths, sent as written, answer 404
-#   method-*               POST, PUT, DELETE, PATCH and OPTIONS on the page and the Lot API answer 4xx
+#   method-*               POST, PUT, DELETE, PATCH and OPTIONS on the page, the Lot API and its
+#                          documentation answer 4xx
 #   query-login-*          a request with a login parameter name in the query string answers 404
 #   body-login-ignored     a GET whose form body names an unknown user still gets the page
 #   data-meta, data-board, data-cards
@@ -256,6 +261,32 @@ check_logins() {
   done
 }
 
+# The interactive documentation of the Lot API behind the proxy (D-10): it rides on the rule of the Lot API
+# and needs the same published login.
+check_docs() {
+  local docs=/api/SC/basketrisk/v1/docs
+  expect docs 200 "$docs" "${LOGIN[@]}"
+  request "$BASE$docs/openapi.json" "${LOGIN[@]}"
+  [ "$CODE" = 200 ] && python3 -I -c '
+import json, sys
+spec = json.load(open(sys.argv[1], encoding="utf-8"))
+sys.exit(0 if sorted(spec["paths"]) == ["/baskets/{id}/packable", "/lots/next"] else 1)
+' "$TMP/body" 2>/dev/null
+  verdict docs-spec $? "$CODE"
+  request "$BASE$docs/swagger-ui-bundle.js" "${LOGIN[@]}"
+  [ "$CODE" = 200 ] && cmp -s "$TMP/body" web/swagger-ui/swagger-ui-bundle.js
+  verdict docs-bundle $? "$CODE"
+  challenged docs-anonymous "$docs"
+  local caddy=""
+  grep -qiE $'^server:[ \t]*caddy[ \t\r]*$' "$TMP/headers" && caddy=1
+  if [ -n "$caddy" ]; then
+    challenged docs-wrong-password "$docs" -H "@$TMP/wrong"
+  else
+    echo "check_demo: wrong password not sent, the origin did not answer as Caddy" >&2
+    verdict docs-wrong-password 1 000
+  fi
+}
+
 check_blocked() {
   local entry
   for entry in portal:/csp/sys/UtilHome.csp atelier:/api/atelier/ mgmnt:/api/mgmnt/ \
@@ -275,7 +306,8 @@ check_blocked() {
 check_methods() {
   local method pair
   for method in POST PUT DELETE PATCH OPTIONS; do
-    for pair in "page /basketrisk/index.html" "lots /api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM"; do
+    for pair in "page /basketrisk/index.html" "lots /api/SC/basketrisk/v1/lots/next?item=$LOT_ITEM" \
+      "docs /api/SC/basketrisk/v1/docs"; do
       request "$BASE${pair#* }" "${LOGIN[@]}" -X "$method"
       [[ "$CODE" =~ ^4[0-9][0-9]$ ]]
       verdict "method-${method,,}-${pair%% *}" $? "$CODE"
@@ -414,6 +446,7 @@ run_load() {
 
 check_root
 check_logins
+check_docs
 check_blocked
 check_methods
 check_other_logins
