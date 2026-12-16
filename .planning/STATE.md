@@ -4,10 +4,10 @@ current_phase: 6
 current_phase_name: Packaging and Demo
 status: verifying
 stopped_at: Phase 7 complete, ready to verify Phase 6
-last_updated: "2026-12-16T10:56:09.834Z"
-last_activity: 2026-12-14
+last_updated: "2026-12-16T19:09:14.212Z"
+last_activity: 2026-12-16
 last_activity_desc: Phase 7 complete, transitioned to Phase 6
-state_head: b0090cbd85a6fefb9d93704ff8b6727d161de284
+state_head: ee72d99ff27374400b5dcec2abffeea0e37de3e7
 progress:
   total_phases: 7
   completed_phases: 5
@@ -348,6 +348,7 @@ Recent decisions affecting current work:
 | 261214-wr05 | Reset hints name the Compose project (06-REVIEW WR-05) | 2026-12-14 | 40c47ac | — |
 | 261214-101 | IPM package 1.0.1 prepared and verified on a new instance | 2026-12-14 | 582f9d8 | — |
 | 8 | Claim the Find a Bug in SCO bonus in the README (sco-bug-reports #85, #86) | 2026-12-16 | b0090cb | — |
+| 10 | Align the header buttons with the right edge of the cards | 2026-12-16 | ee72d99 | — |
 
 ## Deferred Items
 
