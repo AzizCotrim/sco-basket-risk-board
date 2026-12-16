@@ -234,6 +234,12 @@ tr.detail-row > td { position: static; }
 .history-controls { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sm); }
 .history-controls .note { margin: 0; }
 .history-status { margin-top: var(--sm); }
+/* The note is wider than its button: out of the flow, both buttons end on the edge of the cards. */
+@media (min-width: 640px) {
+  .header-actions { margin-left: auto; }
+  .history-controls { position: relative; }
+  .history-controls .note { position: absolute; top: 100%; right: 0; margin-top: var(--sm); white-space: nowrap; }
+}
 .history-view {
   margin-top: var(--md);
   padding: var(--lg);
