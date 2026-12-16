@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-07)
 Phase: 6 — Packaging and Demo
 Plan: 16
 Status: Phase complete — ready for verification
-Last activity: 2026-12-14 - Completed quick task 261214-ont: Play the week button and humidity history playback
+Last activity: 2026-12-16 - Completed quick task 261216-reg: registry install of 1.0.1 tested and docs updated
 
 Progress: [███████░░░] 71%
 
@@ -344,6 +344,7 @@ Recent decisions affecting current work:
 | 261214-nc7 | Basket Radar name, Open Exchange link, open public demo, Online Demo bonus claim | 2026-12-14 | 6dba6a9 | [261214-nc7-rename-display-name-to-basket-radar-add-](./quick/261214-nc7-rename-display-name-to-basket-radar-add-/) |
 | 261214-ont | Play the week: header button and browser-only playback of the humidity history | 2026-12-14 | 3abd3a5 | [261214-ont-play-the-week-button-browser-only-playba](./quick/261214-ont-play-the-week-button-browser-only-playba/) |
 | 261214-ipm | Docs after the IPM registry publication; registry install of 1.0.0 tested | 2026-12-14 | b92e212 | — |
+| 261216-reg | Docs after the 1.0.1 registry publication; registry install of 1.0.1 tested | 2026-12-16 | b1da90f | — |
 | 261214-wr05 | Reset hints name the Compose project (06-REVIEW WR-05) | 2026-12-14 | 40c47ac | — |
 | 261214-101 | IPM package 1.0.1 prepared and verified on a new instance | 2026-12-14 | 582f9d8 | — |
 | 8 | Claim the Find a Bug in SCO bonus in the README (sco-bug-reports #85, #86) | 2026-12-16 | b0090cb | — |
