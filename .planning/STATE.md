@@ -4,10 +4,10 @@ current_phase: 6
 current_phase_name: Packaging and Demo
 status: verifying
 stopped_at: Phase 7 complete, ready to verify Phase 6
-last_updated: "2026-12-17T19:39:43.751Z"
+last_updated: "2026-12-17T19:43:25.757Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 7 complete, transitioned to Phase 6
-state_head: 6ca984ee55a5784110f2ae5851a7bcbea262cafb
+state_head: ae7dd32038b63044fde4b3e38ec40ed3618afbce
 progress:
   total_phases: 7
   completed_phases: 5
@@ -351,6 +351,7 @@ Recent decisions affecting current work:
 | 10 | Align the header buttons with the right edge of the cards | 2026-12-16 | ee72d99 | — |
 | 11 | Add the demo video link and claim the Video bonus | 2026-12-17 | 5a59d64 | — |
 | 12 | Refresh the briefing screenshot with the Play the week button | 2026-12-17 | 6ca984e | — |
+| 13 | Replace the demo video link | 2026-12-17 | ae7dd32 | — |
 
 ## Deferred Items
 
