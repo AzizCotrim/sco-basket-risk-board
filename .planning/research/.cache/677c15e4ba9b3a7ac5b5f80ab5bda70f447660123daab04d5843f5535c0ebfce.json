@@ -1,0 +1,1 @@
+{"content":"Dynamic SQL is subject to privilege checks, embedded SQL is not; %SQL.Statement.%Prepare checks privileges by default (confirmed from class description in the container).","source":"web","provider":"websearch","confidence":"LOW","fetched_at":"2026-12-03T17:07:46.082Z","ttl":86400000,"kind":"web"}
