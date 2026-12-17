@@ -13,7 +13,7 @@ The repository is public, the app is on Open Exchange, the package `basket-risk-
 | Your step | Latest by | Section |
 |-----------|-----------|---------|
 | Record the video (5 minutes at most) and add its link | **2026-12-19** | [6](#6-video) |
-| Publish the articles and complete the survey; an article link reaches the README only before the last commit | 2026-12-20 for the README | articles published and linked 2026-12-17; survey pending |
+| Publish the articles and complete the survey; an article link reaches the README only before the last commit | 2026-12-20 for the README | articles published and linked 2026-12-17; survey submitted 2026-12-17 |
 
 When you have the links (video, articles), give them to Claude: it adds them to the README and `docs/openexchange.md` and runs `test_readme.py`. The Bonus Table row Video stays unclaimed until the video link works.
 

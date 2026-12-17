@@ -233,7 +233,7 @@ The same clean clone also passed the replay check (`CHECK-HUMIDITY-OK`, 19 trans
 | Community Idea | 4 | Claimed | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767): interactive API documentation at /docs for a %CSP.REST class in namespace SC that changes its Extends (prerequisites in the guide); on the Lot API: [API documentation](docs/guide.md#api-documentation), [component](src/BasketRisk/Docs/REST.cls), [check](scripts/check_docs.sh) |
 | Find a Bug in SCO | 2 + 1 | Claimed | [#85](https://github.com/intersystems-community/sco-bug-reports/issues/85) and [#86](https://github.com/intersystems-community/sco-bug-reports/issues/86), both on the Scenario Analysis template import |
 | Video | 3 | Claimed | [Demo video](https://youtu.be/PGkb_XK4Zw0) |
-| Survey | 1 | Not claimed | |
+| Survey | 1 | Claimed | Submitted on 2026-12-17 ([bonus list](CONTEST_DESCRIPTION.md)) |
 | First Article | 2 | Claimed | [From a Humid Dock to a Late Store Order](https://community.intersystems.com/post/humid-dock-late-store-order-following-bill-materials-supply-chain-orchestrator) |
 | Second Article | 1 | Claimed | [Portuguese translation](https://pt.community.intersystems.com/post/de-uma-doca-%C3%BAmida-um-pedido-de-loja-atrasado-seguindo-lista-de-materiais-no-supply-chain) |
 
