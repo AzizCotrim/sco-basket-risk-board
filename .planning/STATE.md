@@ -4,10 +4,10 @@ current_phase: 6
 current_phase_name: Packaging and Demo
 status: verifying
 stopped_at: Phase 7 complete, ready to verify Phase 6
-last_updated: "2026-12-17T20:28:54.233Z"
+last_updated: "2026-12-17T20:37:41.498Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 7 complete, transitioned to Phase 6
-state_head: 488cdf3a71f9e13390f3eb68cfab5ccdf8ecc57b
+state_head: 316ad839dc1d5ae9c6a3da4ddcdd1127109b2259
 progress:
   total_phases: 7
   completed_phases: 5
@@ -356,6 +356,7 @@ Recent decisions affecting current work:
 | 15 | Bump the package version to 1.0.2 for the Open Exchange release | 2026-12-17 | e21a76a | — |
 | 16 | Claim the survey bonus in the Bonus Table (survey submitted 2026-12-17) | 2026-12-17 | 817b4fc | — |
 | 17 | Test the 1.0.2 registry install and update the texts | 2026-12-17 | 488cdf3 | — |
+| 18 | Mark the demo video as published on Open Exchange | 2026-12-17 | 316ad83 | — |
 
 ## Deferred Items
 
