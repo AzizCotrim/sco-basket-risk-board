@@ -4,10 +4,10 @@ current_phase: 6
 current_phase_name: Packaging and Demo
 status: verifying
 stopped_at: Phase 7 complete, ready to verify Phase 6
-last_updated: "2026-12-17T20:04:51.333Z"
+last_updated: "2026-12-17T20:16:29.374Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 7 complete, transitioned to Phase 6
-state_head: 202548c925dfe79f4b427a9a3dc190afbaca0327
+state_head: e21a76a707b488290fdbfc310e545bac99eec47d
 progress:
   total_phases: 7
   completed_phases: 5
@@ -353,6 +353,7 @@ Recent decisions affecting current work:
 | 12 | Refresh the briefing screenshot with the Play the week button | 2026-12-17 | 6ca984e | — |
 | 13 | Replace the demo video link | 2026-12-17 | ae7dd32 | — |
 | 14 | Link the two articles and claim the article bonuses | 2026-12-17 | 202548c | — |
+| 15 | Bump the package version to 1.0.2 for the Open Exchange release | 2026-12-17 | e21a76a | — |
 
 ## Deferred Items
 
