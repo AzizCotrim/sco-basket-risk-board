@@ -84,14 +84,14 @@ zpm "repo -reset-defaults"
 zpm "install basket-risk-board"
 ```
 
-The registry has version 1.0.1; this repository is at 1.0.2, with no change to the application code. To install from the clone instead:
+The registry has version 1.0.2, the version of this repository. To install from the clone instead:
 
 ```bash
 bash scripts/install_ipm.sh
 bash scripts/install_app.sh     # stages the module into the container and runs zpm "load"
 ```
 
-On the mandatory image IPM does not install as it is: `install_ipm.sh` redirects the `%IPM.*` routine mapping of `SC` described above. Anyone installing IPM on this image without that change meets `ERROR #5770`. On 2026-12-16 the registry install of 1.0.1 was run on a new instance, followed by steps b to d by hand: `check_ipm.sh`, the board, the Lot API, the briefing and the API documentation checks passed.
+On the mandatory image IPM does not install as it is: `install_ipm.sh` redirects the `%IPM.*` routine mapping of `SC` described above. Anyone installing IPM on this image without that change meets `ERROR #5770`. On 2026-12-17 the registry install of 1.0.2 was run on a new instance, followed by steps b to d by hand: `check_ipm.sh`, the board, the Lot API, the briefing and the API documentation checks passed.
 
 **b. Verify the package.** It ends with `CHECK-IPM-OK` (add `--base http://localhost:<port>` for another web port):
 
@@ -228,7 +228,7 @@ The same clean clone also passed the replay check (`CHECK-HUMIDITY-OK`, 19 trans
 | Embedded Python | 3 | Claimed | The zone humidity index: [`BasketRisk.Humidity.Risk`](src/BasketRisk/Humidity/Risk.cls) |
 | BI Visualization | 3 | Claimed | Power BI report on which supplier to chase: [template](powerbi/basket-risk-board.pbit), [ranking](powerbi/screenshots/supplier-ranking.png), [supplier selected](powerbi/screenshots/supplier-selected.png), [how to build it](docs/guide.md#power-bi) |
 | Docker | 2 | Claimed | [`compose.yaml`](compose.yaml) and [`scripts/bootstrap.sh`](scripts/bootstrap.sh); a warehouse task to try is the `curl` of the [demo script](#demo-script) |
-| IPM | 2 | Claimed (version 1.0.1 in the registry) | [`module.xml`](module.xml), [Install with IPM](#install-with-ipm), [`scripts/check_ipm.sh`](scripts/check_ipm.sh) |
+| IPM | 2 | Claimed (version 1.0.2 in the registry) | [`module.xml`](module.xml), [Install with IPM](#install-with-ipm), [`scripts/check_ipm.sh`](scripts/check_ipm.sh) |
 | Online Demo | 2 | Claimed | [Online demo](https://sco.azizcotrim.tech/basketrisk/index.html), no login, read requests only; [how it is deployed](docs/deploy.md) |
 | Community Idea | 4 | Claimed | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767): interactive API documentation at /docs for a %CSP.REST class in namespace SC that changes its Extends (prerequisites in the guide); on the Lot API: [API documentation](docs/guide.md#api-documentation), [component](src/BasketRisk/Docs/REST.cls), [check](scripts/check_docs.sh) |
 | Find a Bug in SCO | 2 + 1 | Claimed | [#85](https://github.com/intersystems-community/sco-bug-reports/issues/85) and [#86](https://github.com/intersystems-community/sco-bug-reports/issues/86), both on the Scenario Analysis template import |

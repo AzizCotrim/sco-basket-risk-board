@@ -23,7 +23,7 @@ Three commands from a clean clone on Linux or WSL2: [README, Install](https://gi
 
 ## IPM
 
-The package `basket-risk-board` is published to the InterSystems community registry, version 1.0.1. IPM installed by `scripts/install_ipm.sh` has no repository configured, so in namespace `SC` run `zpm "repo -reset-defaults"` and then `zpm "install basket-risk-board"`. The package carries the app components only (no data, production hosts disabled); the remaining steps come from the repository: [README, Install with IPM](https://github.com/AzizCotrim/sco-basket-risk-board#install-with-ipm). On the mandatory SCO image IPM does not install as it is: the routine mapping `%IPM.*` of namespace `SC` points to `IRISSYS` and has to be redirected to `SC` first (the repository's `scripts/install_ipm.sh` does it), otherwise the installer fails with `ERROR #5770`.
+The package `basket-risk-board` is published to the InterSystems community registry, version 1.0.2. IPM installed by `scripts/install_ipm.sh` has no repository configured, so in namespace `SC` run `zpm "repo -reset-defaults"` and then `zpm "install basket-risk-board"`. The package carries the app components only (no data, production hosts disabled); the remaining steps come from the repository: [README, Install with IPM](https://github.com/AzizCotrim/sco-basket-risk-board#install-with-ipm). On the mandatory SCO image IPM does not install as it is: the routine mapping `%IPM.*` of namespace `SC` points to `IRISSYS` and has to be redirected to `SC` first (the repository's `scripts/install_ipm.sh` does it), otherwise the installer fails with `ERROR #5770`.
 
 ## Data
 
