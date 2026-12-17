@@ -234,8 +234,8 @@ The same clean clone also passed the replay check (`CHECK-HUMIDITY-OK`, 19 trans
 | Find a Bug in SCO | 2 + 1 | Claimed | [#85](https://github.com/intersystems-community/sco-bug-reports/issues/85) and [#86](https://github.com/intersystems-community/sco-bug-reports/issues/86), both on the Scenario Analysis template import |
 | Video | 3 | Claimed | [Demo video](https://youtu.be/PGkb_XK4Zw0) |
 | Survey | 1 | Not claimed | |
-| First Article | 2 | Not claimed | |
-| Second Article | 1 | Not claimed | |
+| First Article | 2 | Claimed | [From a Humid Dock to a Late Store Order](https://community.intersystems.com/post/humid-dock-late-store-order-following-bill-materials-supply-chain-orchestrator) |
+| Second Article | 1 | Claimed | [Portuguese translation](https://pt.community.intersystems.com/post/de-uma-doca-%C3%BAmida-um-pedido-de-loja-atrasado-seguindo-lista-de-materiais-no-supply-chain) |
 
 ## Data
 

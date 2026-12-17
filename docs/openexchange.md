@@ -12,6 +12,11 @@ Demo video: https://youtu.be/PGkb_XK4Zw0
 
 The online demo is at https://sco.azizcotrim.tech/basketrisk/index.html. It opens without a login and serves read requests only. To run the same read-only demo on your machine, `bash scripts/demo_up.sh --local` starts it at http://localhost:8080 (details in the [README, Local demo mode](https://github.com/AzizCotrim/sco-basket-risk-board#local-demo-mode)).
 
+## Articles
+
+- [From a Humid Dock to a Late Store Order](https://community.intersystems.com/post/humid-dock-late-store-order-following-bill-materials-supply-chain-orchestrator)
+- [Portuguese translation](https://pt.community.intersystems.com/post/de-uma-doca-%C3%BAmida-um-pedido-de-loja-atrasado-seguindo-lista-de-materiais-no-supply-chain)
+
 ## Install
 
 Three commands from a clean clone on Linux or WSL2: [README, Install](https://github.com/AzizCotrim/sco-basket-risk-board#install). The app's page on Open Exchange: https://openexchange.intersystems.com/package/sco-basket-risk-board
