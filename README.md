@@ -84,7 +84,7 @@ zpm "repo -reset-defaults"
 zpm "install basket-risk-board"
 ```
 
-The registry has version 1.0.1, the version of this repository. To install from the clone instead:
+The registry has version 1.0.1; this repository is at 1.0.2, with no change to the application code. To install from the clone instead:
 
 ```bash
 bash scripts/install_ipm.sh

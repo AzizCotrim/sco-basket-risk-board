@@ -15,7 +15,7 @@
   <Document name="basket-risk-board.ZPM">
     <Module>
       <Name>basket-risk-board</Name>
-      <Version>1.0.1</Version>
+      <Version>1.0.2</Version>
       <Description>Basket Radar: which gift baskets and which store orders are at risk this week, on InterSystems Supply Chain Orchestrator.</Description>
       <Packaging>module</Packaging>
       <SourcesRoot>src</SourcesRoot>

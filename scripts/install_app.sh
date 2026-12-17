@@ -13,7 +13,7 @@
 # stops half way keeps what it did; running the script again completes it. Safe to rerun. A host lock
 # serializes the work on the one container.
 #
-# Output: the IPM lines, then "INSTALL-APP-OK module=basket-risk-board version=1.0.1" (exit 0) or
+# Output: the IPM lines, then "INSTALL-APP-OK module=basket-risk-board version=1.0.2" (exit 0) or
 # "INSTALL-APP-FAIL <reason>" (exit 1; 2 when the lock cannot be taken).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -21,7 +21,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export SCO_CONTAINER="${SCO_CONTAINER:-sco-ce-setup-sco-1}"
 export IRIS_NS=SC
 MODULE=basket-risk-board
-VERSION=1.0.1
+VERSION=1.0.2
 STAGE=/tmp/basketrisk-module
 
 fail() { echo "INSTALL-APP-FAIL $*"; exit 1; }

@@ -12,7 +12,7 @@
 #                 password is never printed.
 #
 # Checks, one line each ("OK <check> <found>" or "FAIL <check> <found>"):
-#   module             zpm "list" shows basket-risk-board 1.0.1
+#   module             zpm "list" shows basket-risk-board 1.0.2
 #   front-class        BasketRiskFront.Briefing is compiled
 #   front-mapping      namespace SC maps the package BasketRiskFront to IRISLOCALDATA
 #   lots-front-class   BasketRiskFront.Lots is compiled
@@ -26,14 +26,14 @@
 #   signed-in-api      an unknown item reaches the API, which answers its own 404 body
 #   signed-in-docs     the Lot API documentation page answers 200
 #
-# Output: the check lines, then "CHECK-IPM-OK module=basket-risk-board version=1.0.1 checks=<n>"
+# Output: the check lines, then "CHECK-IPM-OK module=basket-risk-board version=1.0.2 checks=<n>"
 # (exit 0) or "CHECK-IPM-FAIL <failed checks>" (exit 1). Exit 2: usage error.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 export SCO_CONTAINER="${SCO_CONTAINER:-sco-ce-setup-sco-1}"
 MODULE=basket-risk-board
-VERSION=1.0.1
+VERSION=1.0.2
 BASE="http://localhost:${BASKETRISK_WEB_PORT:-52773}"
 USER_NAME="${BASKETRISK_API_USER:-superuser}"
 PASSWORD="${BASKETRISK_API_PASSWORD:-SYS}"
