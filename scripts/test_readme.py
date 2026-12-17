@@ -334,9 +334,9 @@ class TestCheckersDiscriminate(unittest.TestCase):
 
     def test_bonus_fails_on_a_claim_with_a_dead_link(self):
         row = next(line for line in section(self.text, "## Bonus Table").split("\n")
-                   if line.startswith("| Video |"))
+                   if line.startswith("| Survey |"))
         self.assertIn("Not claimed", row)
-        copy = self.broken(row, "| Video | 3 | Claimed | [video](docs/no-such-page.md) |")
+        copy = self.broken(row, "| Survey | 1 | Claimed | [survey](docs/no-such-page.md) |")
         with self.assertRaises(AssertionError):
             check_bonus(copy, ROOT)
 

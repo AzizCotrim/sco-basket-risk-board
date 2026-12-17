@@ -43,7 +43,7 @@ The deployed commit (`6e01648`) is behind the submitted tree in documentation, i
 | 3 | Make the repo public | 2026-12-16 | the repo opens in a private browser window without signing in | done |
 | 4 | Open Exchange: new app, with "Publish in Package manager" ticked | right after step 3, well before 2026-12-18 | the app is submitted for review | done, 1.0.1 in the registry |
 | 5 | Apply to the contest | 2026-12-18 | the application shows on the Open Exchange page | done |
-| 6 | Record the video and add its link | 2026-12-19 | the link is on Open Exchange and in the README | open |
+| 6 | Record the video and add its link | 2026-12-19 | the link is on Open Exchange and in the README | in the README 2026-12-17; Open Exchange page pending |
 | 7 | After the IPM review, install once with `zpm` | after the review, before 2026-12-20 | the install works on a disposable instance | done 2026-12-14 for 1.0.0 and 2026-12-16 for 1.0.1 |
 
 ## 1. Run the scan
