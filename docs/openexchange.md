@@ -8,7 +8,7 @@ Basket Radar helps Sam, the warehouse manager of CrunchCo Distribution, see whic
 
 ## Demo
 
-Demo video (under a minute): https://youtu.be/c9_Y1BMPjj0
+Demo video: https://youtu.be/PGkb_XK4Zw0
 
 The online demo is at https://sco.azizcotrim.tech/basketrisk/index.html. It opens without a login and serves read requests only. To run the same read-only demo on your machine, `bash scripts/demo_up.sh --local` starts it at http://localhost:8080 (details in the [README, Local demo mode](https://github.com/AzizCotrim/sco-basket-risk-board#local-demo-mode)).
 

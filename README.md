@@ -8,7 +8,7 @@ Basket Radar helps Sam, the warehouse manager of CrunchCo Distribution, see whic
 
 ## For judges: two minutes
 
-**[Watch the demo video](https://youtu.be/c9_Y1BMPjj0)** (under a minute).
+**[Watch the demo video](https://youtu.be/PGkb_XK4Zw0)**.
 
 The online demo at **https://sco.azizcotrim.tech/basketrisk/index.html** opens without a login and serves read requests only. Or run it from a clone, either installed ([Install](#install): three commands, about 7 minutes plus the first image download) or in [local demo mode](#local-demo-mode) (the same open, read-only demo on http://localhost:8080).
 
@@ -232,7 +232,7 @@ The same clean clone also passed the replay check (`CHECK-HUMIDITY-OK`, 19 trans
 | Online Demo | 2 | Claimed | [Online demo](https://sco.azizcotrim.tech/basketrisk/index.html), no login, read requests only; [how it is deployed](docs/deploy.md) |
 | Community Idea | 4 | Claimed | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767): interactive API documentation at /docs for a %CSP.REST class in namespace SC that changes its Extends (prerequisites in the guide); on the Lot API: [API documentation](docs/guide.md#api-documentation), [component](src/BasketRisk/Docs/REST.cls), [check](scripts/check_docs.sh) |
 | Find a Bug in SCO | 2 + 1 | Claimed | [#85](https://github.com/intersystems-community/sco-bug-reports/issues/85) and [#86](https://github.com/intersystems-community/sco-bug-reports/issues/86), both on the Scenario Analysis template import |
-| Video | 3 | Claimed | [Demo video](https://youtu.be/c9_Y1BMPjj0) |
+| Video | 3 | Claimed | [Demo video](https://youtu.be/PGkb_XK4Zw0) |
 | Survey | 1 | Not claimed | |
 | First Article | 2 | Not claimed | |
 | Second Article | 1 | Not claimed | |
